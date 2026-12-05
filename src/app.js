@@ -3538,7 +3538,6 @@ const WX_CITIES = [
   { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, base: 'kgs', bank: 'nbkr' },
   { id: 'tbilisi', name: 'Тбилиси', lat: 41.7151, lon: 44.8271, base: 'gel', bank: 'nbg' },
   { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs', bank: 'nbt' },
-  { id: 'khujand', name: 'Худжанд', lat: 40.2826, lon: 69.6222, base: 'tjs', bank: 'nbt' },
   { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt', bank: 'nbk' },
   { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt', bank: 'nbk' },
   { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs', bank: 'cbu' },
