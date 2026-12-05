@@ -95,7 +95,7 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   appended by `.github/workflows/nbkr.yml` → `tools/nbkr.py` (several runs a
   day, commits to gh-pages only when the rate changes; the schedule only
   fires if gh-pages is the repo's default branch). Not touched by build.py.
-  City = `state.wxCity` (`WX_CITIES`, prefs, «Настройки»). Runs when a
+  City = `state.wxCity` (`WX_CITIES`, prefs; chips «Город» in the weather form, `cityChips`, refetch on change). Runs when a
   weather form is built with empty temps, on date input (debounced) and
   chips; overwrites only empty/default fields or the previous auto values
   (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker

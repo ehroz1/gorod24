@@ -3471,7 +3471,11 @@ function buildWeatherFields(slide) {
         h('span', { class: 'muted small', text: FIELD_INFO.day.hint })),
       day,
       chips('day', day, [['Сегодня', ruDayMonth()], ['Завтра', ruDayMonth(tomorrow)]]),
-      buildWxStatus(slide),
+      buildWxStatus(slide)),
+    h('div', { class: 'field' },
+      h('span', { class: 'field-label' }, h('span', { text: 'Город' }),
+        h('span', { class: 'muted small', text: 'для погоды и курсов' })),
+      cityChips(slide),
       h('div', { class: 'wx-beta', text: 'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Open-Meteo и НБКР.' })),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
@@ -3518,6 +3522,23 @@ const WX_FORECAST_DAYS = 15;        // Open-Meteo: прогноз на 16 дне
 const WX_PAST_DAYS = 90;            // старше — из архива
 const CUR_CODES = { '$': 'usd', '€': 'eur', '₽': 'rub', '₸': 'kzt', '¥': 'cny', '£': 'gbp', '₺': 'try', '₩': 'krw', '₴': 'uah', 'сом': 'kgs' };
 const RU_MONTHS = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+
+/* Город — общий для всех сторис (запоминается в настройках браузера);
+   сменили — сразу подтягиваем погоду и курсы для этого слайда. */
+function cityChips(slide) {
+  const list = h('div', { class: 'chips wx-cities' });
+  for (const c of WX_CITIES) {
+    const b = h('button', { type: 'button', class: 'chip-btn' + (c.id === wxCity().id ? ' on' : ''), text: c.name });
+    b.addEventListener('click', () => {
+      state.wxCity = c.id;
+      savePrefs();
+      list.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      autoWeather(slide);
+    });
+    list.append(b);
+  }
+  return list;
+}
 
 function wxCity() {
   return WX_CITIES.find(c => c.id === state.wxCity) || WX_CITIES[0];
@@ -3669,7 +3690,7 @@ function fillWxStatus(box, slide) {
   const st = wxStatus.get(slide.id) || {};
   box.replaceChildren(
     h('span', { class: 'wx-status-text muted small' + (st.error ? ' warn' : ''),
-      text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || `Погода и курсы подтянутся по дате · ${wxCity().name}` }),
+      text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || 'Погода и курсы подтянутся по дате и городу' }),
     btn('btn btn-ghost btn-sm', 'arrow-clockwise', 'Обновить', () => autoWeather(slide, { force: true })));
   box.classList.toggle('busy', Boolean(st.busy));
 }
@@ -4080,14 +4101,6 @@ function buildSettingsForm() {
     h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Размер поста 4:5' }),
       segControl([[1440, '1440×1800 · как в макете'], [1080, '1080×1350']], state.exportWidth, v => { state.exportWidth = v; savePrefs(); scheduleRender(); })),
     h('p', { class: 'field-hint', text: 'Рилс всегда 1080×1920.' })));
-
-  const citySel = h('select', { class: 'input', 'aria-label': 'Город' },
-    WX_CITIES.map(c => h('option', { value: c.id, text: `${c.name} · ${c.base.toUpperCase()}` })));
-  citySel.value = wxCity().id;
-  citySel.addEventListener('change', () => { state.wxCity = citySel.value; savePrefs(); });
-  root.append(section('Погода и курсы', null,
-    h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Город' }), citySel,
-      h('span', { class: 'field-hint', text: 'Для сторис «Погода»: температура утром, днём и вечером (Open-Meteo) и курсы к местной валюте подтягиваются по дате. Курсы сома — официальные НБКР (обновляются несколько раз в день), остальных валют — рыночные.' }))));
 
   const fontLine = (kind, name) => {
     const bundled = BUNDLED_FONTS[kind];
