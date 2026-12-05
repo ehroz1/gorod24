@@ -3540,6 +3540,7 @@ const WX_CITIES = [
   { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs', bank: 'nbt' },
   { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt', bank: 'nbk' },
   { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt', bank: 'nbk' },
+  { id: 'baku', name: 'Баку', lat: 40.4093, lon: 49.8671, base: 'azn', bank: 'cbar' },
   { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs', bank: 'cbu' },
 ];
 const WX_HOURS = { tMorn: 9, tDay: 14, tEve: 19 };
@@ -3652,7 +3653,7 @@ async function fetchWeather(city, date) {
 
 /*
  * Официальные курсы нацбанков (WX_BANKS, банк — у города в WX_CITIES).
- * НБКР, НБТ, НБК браузеру данные не отдают (нет CORS) — их раз в несколько
+ * НБКР, НБТ, НБК, ЦБ Азербайджана браузеру данные не отдают (нет CORS) — их раз в несколько
  * часов дописывает в rates/<банк>.json GitHub Actions (tools/rates.py),
  * курс на дату = последний установленный не позже неё (выходные —
  * пятничный). ЦБ Узбекистана и НБГ читаем напрямую, на любую дату.
@@ -3662,6 +3663,7 @@ const WX_BANKS = {
   nbkr: { name: 'НБКР', file: 'rates/nbkr.json' },
   nbt: { name: 'НБТ', file: 'rates/nbt.json' },
   nbk: { name: 'НБК', file: 'rates/nbk.json' },
+  cbar: { name: 'ЦБ Азербайджана', file: 'rates/cbar.json' },
   cbu: { name: 'ЦБ Узбекистана', direct: fetchCbu },
   nbg: { name: 'НБГ', direct: fetchNbg },
 };

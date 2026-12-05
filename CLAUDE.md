@@ -92,9 +92,9 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   signs → codes `CUR_CODES`) — only as a fallback: first the official rate
   of the city's national bank (`fetchBankRates`, `WX_BANKS`, `city.bank`).
   ЦБ Узбекистана (cbu.uz) and НБГ (nbg.gov.ge) allow CORS → read directly by
-  date (`fetchCbu`, `fetchNbg`; future date → today's). НБКР, НБТ, НБК have
-  no CORS → `rates/<bank>.json` (same origin, latest entry ≤ date), written
-  by `tools/rates.py` (НБТ/НБК have dated archives: `--since` backfills;
+  date (`fetchCbu`, `fetchNbg`; future date → today's). НБКР, НБТ, НБК, ЦБ
+  Азербайджана (cbar) have no CORS → `rates/<bank>.json` (same origin, latest entry ≤ date), written
+  by `tools/rates.py` (НБТ/НБК/cbar have dated archives: `--since` backfills;
   НБКР only today) via `tools/rates-job.sh`, run by
   `.github/workflows/nbkr.yml` several times a day; commits to gh-pages only
   when something changed. The schedule fires from the repo's default branch

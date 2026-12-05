@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Официальные курсы нацбанков → rates/<банк>.json (для сторис «Погода»).
 
-Сайты НБКР (Кыргызстан), НБТ (Таджикистан) и НБК (Казахстан) не отдают
+Сайты НБКР (Кыргызстан), НБТ (Таджикистан), НБК (Казахстан) и ЦБ
+Азербайджана не отдают
 данные браузеру (нет CORS), поэтому GitHub Actions (tools/rates-job.sh)
 несколько раз в день скачивает курсы и дописывает их в файлы, которые
 GitHub Pages раздаёт рядом с приложением. ЦБ Узбекистана и НБГ (Грузия)
@@ -12,7 +13,7 @@ GitHub Pages раздаёт рядом с приложением. ЦБ Узбе�
 переписывается, только если пришло что-то новое.
 
     python3 tools/rates.py                      # последние дни и завтра
-    python3 tools/rates.py --since 2026-09-01   # заполнить архив (НБТ, НБК)
+    python3 tools/rates.py --since 2026-09-01   # заполнить архив (НБТ, НБК, ЦБА)
 """
 import datetime as dt
 import json
@@ -65,8 +66,22 @@ def nbk(day):
     return f'{y}-{m}-{d}', rates
 
 
-BANKS = {'nbkr': nbkr, 'nbt': nbt, 'nbk': nbk}
-DATED = {'nbt', 'nbk'}   # у этих есть архив по дате
+def cbar(day):
+    """ЦБ Азербайджана: курсы на любую дату (в выходные — последний)."""
+    y, m, d = day.split('-')
+    root = ET.fromstring(get(f'https://www.cbar.az/currencies/{d}.{m}.{y}.xml'))
+    d, m, y = root.attrib['Date'].split('.')
+    rates = {}
+    for v in root.iter('Valute'):
+        try:   # у металлов номинал «1 t.u.» — пропускаем
+            rates[v.attrib['Code'].upper()] = num(v.findtext('Value')) / num(v.findtext('Nominal'))
+        except ValueError:
+            pass
+    return f'{y}-{m}-{d}', rates
+
+
+BANKS = {'nbkr': nbkr, 'nbt': nbt, 'nbk': nbk, 'cbar': cbar}
+DATED = {'nbt', 'nbk', 'cbar'}   # у этих есть архив по дате
 
 
 def update(bank, days):
