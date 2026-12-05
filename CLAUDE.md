@@ -89,12 +89,19 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   `WX_HOURS`, `wmoEmoji` from the daily WMO code), rates from
   `@fawazahmed0/currency-api` on jsDelivr, fallback `*.currency-api.pages.dev`
   (`fetchRates`: dated file for past dates, `latest` otherwise; currency
-  signs → codes `CUR_CODES`). NBKR's XML has no CORS, so for KGS
-  `fetchNbkr` first reads `rates/nbkr.json` (same origin, latest entry ≤
-  date; market rates only for dates before the file starts). The file is
-  appended by `.github/workflows/nbkr.yml` → `tools/nbkr.py` (several runs a
-  day, commits to gh-pages only when the rate changes; the schedule only
-  fires if gh-pages is the repo's default branch). Not touched by build.py.
+  signs → codes `CUR_CODES`) — only as a fallback: first the official rate
+  of the city's national bank (`fetchBankRates`, `WX_BANKS`, `city.bank`).
+  ЦБ Узбекистана (cbu.uz) and НБГ (nbg.gov.ge) allow CORS → read directly by
+  date (`fetchCbu`, `fetchNbg`; future date → today's). НБКР, НБТ, НБК have
+  no CORS → `rates/<bank>.json` (same origin, latest entry ≤ date), written
+  by `tools/rates.py` (НБТ/НБК have dated archives: `--since` backfills;
+  НБКР only today) via `tools/rates-job.sh`, run by
+  `.github/workflows/nbkr.yml` several times a day; commits to gh-pages only
+  when something changed. The schedule fires from the repo's default branch
+  (`claude/happy-wozniak-rtf1xj`), which holds a copy of the workflow that
+  still runs `python3 tools/nbkr.py` (kept as a shim that runs the whole
+  job script) — change the logic in gh-pages, not there.
+  Not touched by build.py.
   City = `state.wxCity` (`WX_CITIES`, prefs; chips «Город» in the weather form, `cityChips`, refetch on change). Runs when a
   weather form is built with empty temps, on date input (debounced) and
   chips; overwrites only empty/default fields or the previous auto values

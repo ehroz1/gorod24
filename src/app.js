@@ -3476,7 +3476,9 @@ function buildWeatherFields(slide) {
       h('span', { class: 'field-label' }, h('span', { text: 'Город' }),
         h('span', { class: 'muted small', text: 'для погоды и курсов' })),
       cityChips(slide),
-      h('div', { class: 'wx-beta', text: 'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Open-Meteo и НБКР.' })),
+      h('div', { class: 'wx-beta' },
+        'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
+        h('a', { href: 'https://t.me/hhrrzz1', target: '_blank', rel: 'noopener', text: '@hhrrzz1' }), '.')),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
         h('span', { class: 'muted small', text: FIELD_INFO.tMorn.hint })),
@@ -3501,20 +3503,20 @@ function buildWeatherFields(slide) {
  * времени, эмодзи — по коду погоды за день (WMO). Курсы: открытый
  * currency-api (jsDelivr, запасной адрес — Cloudflare Pages) — сколько
  * местной валюты за 1 $ / € / ₽…; на прошедшую дату — архив того дня, на
- * сегодня и вперёд — последний известный. Для сома сначала курс НБКР
- * (fetchNbkr), рыночный — только если на эту дату его нет.
+ * сегодня и вперёд — последний известный. Сначала — официальный курс
+ * нацбанка страны (fetchBankRates), рыночный — только если его нет.
  * Перезаписываются только пустые поля, значения по умолчанию и то, что
  * подставили в прошлый раз (slide.opts.wx.vals) — набранное руками не
  * трогаем; «Обновить» перезаписывает всё.
  */
 const WX_CITIES = [
-  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, base: 'kgs' },
-  { id: 'osh', name: 'Ош', lat: 40.5283, lon: 72.7985, base: 'kgs' },
-  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs' },
-  { id: 'khujand', name: 'Худжанд', lat: 40.2826, lon: 69.6222, base: 'tjs' },
-  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt' },
-  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt' },
-  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs' },
+  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, base: 'kgs', bank: 'nbkr' },
+  { id: 'tbilisi', name: 'Тбилиси', lat: 41.7151, lon: 44.8271, base: 'gel', bank: 'nbg' },
+  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs', bank: 'nbt' },
+  { id: 'khujand', name: 'Худжанд', lat: 40.2826, lon: 69.6222, base: 'tjs', bank: 'nbt' },
+  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt', bank: 'nbk' },
+  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt', bank: 'nbk' },
+  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs', bank: 'cbu' },
 ];
 const WX_HOURS = { tMorn: 9, tDay: 14, tEve: 19 };
 const WX_TYPE_DELAY = 800;          // пауза после ввода даты, мс
@@ -3625,38 +3627,78 @@ async function fetchWeather(city, date) {
 }
 
 /*
- * Курсы НБКР (только сом): rates/nbkr.json рядом с приложением — его раз в
- * несколько часов дописывает GitHub Actions (tools/nbkr.py), потому что
- * сайт НБКР браузеру данные не отдаёт. Курс на дату = последний
- * установленный не позже неё (выходные — пятничный); дата раньше начала
- * файла → null, тогда берём рыночный.
+ * Официальные курсы нацбанков (WX_BANKS, банк — у города в WX_CITIES).
+ * НБКР, НБТ, НБК браузеру данные не отдают (нет CORS) — их раз в несколько
+ * часов дописывает в rates/<банк>.json GitHub Actions (tools/rates.py),
+ * курс на дату = последний установленный не позже неё (выходные —
+ * пятничный). ЦБ Узбекистана и НБГ читаем напрямую, на любую дату.
+ * Нет курса банка (дата раньше файла, сбой) → рыночный (currency-api).
  */
-const NBKR_URL = 'rates/nbkr.json';
-let nbkrLoad = null;
-function loadNbkr() {
-  if (!nbkrLoad) {
-    nbkrLoad = fetch(NBKR_URL, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    nbkrLoad.then(j => { if (!j) nbkrLoad = null; });   // не вышло — попробуем в следующий раз
-    setTimeout(() => { nbkrLoad = null; }, 30 * 60e3);  // курс мог обновиться
+const WX_BANKS = {
+  nbkr: { name: 'НБКР', file: 'rates/nbkr.json' },
+  nbt: { name: 'НБТ', file: 'rates/nbt.json' },
+  nbk: { name: 'НБК', file: 'rates/nbk.json' },
+  cbu: { name: 'ЦБ Узбекистана', direct: fetchCbu },
+  nbg: { name: 'НБГ', direct: fetchNbg },
+};
+const bankFiles = new Map();   // файл → Promise<json|null>
+function loadBankFile(file) {
+  if (!bankFiles.has(file)) {
+    const p = fetch(file, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    p.then(j => { if (!j) bankFiles.delete(file); });             // не вышло — попробуем в следующий раз
+    setTimeout(() => bankFiles.delete(file), 30 * 60e3);           // курс мог обновиться
+    bankFiles.set(file, p);
   }
-  return nbkrLoad;
+  return bankFiles.get(file);
 }
-async function fetchNbkr(date) {
-  const j = await loadNbkr();
+async function fetchBankFile(bank, date) {
+  const j = await loadBankFile(bank.file);
   const days = j && j.rates ? Object.keys(j.rates).sort() : [];
   const iso = isoDate(date);
   const day = days.filter(d => d <= iso).pop();
   if (!day) return null;
   const table = j.rates[day];
-  return { date: day, source: 'НБКР', rate: code => table[code.toUpperCase()] || null };
+  return { date: day, rate: code => table[code.toUpperCase()] || null };
+}
+/* ЦБ Узбекистана: [{Ccy, Nominal, Rate, Date: «05.12.2026»}] */
+async function fetchCbu(iso) {
+  const j = await wxFetchJson(`https://cbu.uz/ru/arkhiv-kursov-valyut/json/all/${iso}/`);
+  if (!Array.isArray(j) || !j.length) return null;
+  const table = {};
+  for (const c of j) table[c.Ccy.toUpperCase()] = parseFloat(c.Rate) / (parseFloat(c.Nominal) || 1);
+  return { date: j[0].Date.split('.').reverse().join('-'), table };
+}
+/* НБГ: [{date, currencies: [{code, quantity, rate}]}] */
+async function fetchNbg(iso) {
+  const j = await wxFetchJson(`https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/?date=${iso}`);
+  const list = j && j[0] && j[0].currencies;
+  if (!list || !list.length) return null;
+  const table = {};
+  for (const c of list) table[c.code.toUpperCase()] = c.rate / (c.quantity || 1);
+  return { date: String(j[0].date).slice(0, 10), table };
+}
+async function fetchBankDirect(bank, date) {
+  // на будущую дату курса ещё нет — берём сегодняшний
+  const tries = [isoDate(date)];
+  if (daysFromToday(date) > 0) tries.push(isoDate(new Date()));
+  for (const iso of tries) {
+    const got = await bank.direct(iso).catch(() => null);
+    if (got && got.table.USD > 0) return { date: got.date, rate: code => got.table[code.toUpperCase()] || null };
+  }
+  return null;
+}
+async function fetchBankRates(city, date) {
+  const bank = WX_BANKS[city.bank];
+  if (!bank) return null;
+  const got = bank.direct ? await fetchBankDirect(bank, date) : await fetchBankFile(bank, date);
+  return got && Object.assign(got, { source: bank.name, official: true });
 }
 
-/* Курсы: { rate(code), date, source } — местной валюты за единицу. */
-async function fetchRates(base, date) {
-  if (base === 'kgs') {
-    const nb = await fetchNbkr(date);
-    if (nb) return nb;
-  }
+/* Курсы: { rate(code), date, source, official } — местной валюты за единицу. */
+async function fetchRates(city, date) {
+  const nb = await fetchBankRates(city, date);
+  if (nb) return nb;
+  const base = city.base;
   const tag = daysFromToday(date) >= 0 ? 'latest' : isoDate(date);
   const path = `/v1/currencies/${base}.json`;
   let j;
@@ -3667,10 +3709,12 @@ async function fetchRates(base, date) {
   }
   const table = j && j[base];
   if (!table) throw new Error('нет курсов');
-  return { date: j.date, source: 'рыночные', rate: code => (table[code] > 0 ? 1 / table[code] : null) };
+  return { date: j.date, source: 'рыночные', official: false, rate: code => (table[code] > 0 ? 1 / table[code] : null) };
 }
+/* 87,45 · 1,055 · 12 084,47 — запятая, тысячи через пробел. */
 function formatRate(v) {
-  return v.toFixed(v >= 10 ? 2 : v >= 0.1 ? 3 : 4).replace('.', ',');
+  const [int, frac] = v.toFixed(v >= 10 ? 2 : v >= 0.1 ? 3 : 4).split('.');
+  return int.replace(/\B(?=(\d{3})+$)/g, ' ') + ',' + frac;
 }
 function curCode(sym) {
   const t = String(sym || '').trim().toLowerCase();
@@ -3716,7 +3760,7 @@ async function autoWeather(slide, { force = false } = {}) {
   setWxStatus(slide, { busy: true });
 
   const codes = WEATHER_RATES.map(([cur]) => curCode(slide.fields[cur]));
-  const [w, r] = await Promise.allSettled([fetchWeather(city, date), codes.some(Boolean) ? fetchRates(city.base, date) : Promise.reject(new Error('нет знаков валют'))]);
+  const [w, r] = await Promise.allSettled([fetchWeather(city, date), codes.some(Boolean) ? fetchRates(city, date) : Promise.reject(new Error('нет знаков валют'))]);
   if (wxToken.get(slide.id) !== token) return;
   wxToken.delete(slide.id);
   const vals = {};
@@ -3757,7 +3801,7 @@ async function autoWeather(slide, { force = false } = {}) {
   else errs.push('погода: ' + wxErr(w.reason));
   if (r.status === 'fulfilled') {
     const rd = r.value.date ? parseRuDate(r.value.date.split('-').reverse().join('.')) : null;
-    parts.push('курсы ' + (r.value.source === 'НБКР' ? 'НБКР' : '(рыночные)') + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
+    parts.push('курсы ' + (r.value.official ? r.value.source : '(рыночные)') + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
   } else errs.push('курсы: ' + wxErr(r.reason));
   setWxStatus(slide, {
     error: errs.length > 0,
