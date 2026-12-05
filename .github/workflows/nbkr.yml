@@ -1,0 +1,29 @@
+# Официальные курсы нацбанков для сторис «Погода» (НБКР, НБТ, НБК):
+# tools/rates-job.sh → rates/*.json в ветке gh-pages.
+# По расписанию GitHub запускает задачи только из ветки по умолчанию —
+# там лежит копия этого файла; вся логика — в скрипте из gh-pages.
+name: Курсы нацбанков
+
+on:
+  schedule:
+    - cron: '17 1,4,7,10,13 * * *'   # 7:17, 10:17, 13:17, 16:17, 19:17 по Бишкеку
+  workflow_dispatch:
+  push:
+    branches: [gh-pages]
+    paths: [.github/workflows/nbkr.yml, tools/rates.py, tools/rates-job.sh, tools/nbkr.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nbkr
+  cancel-in-progress: false
+
+jobs:
+  rates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - run: bash tools/rates-job.sh
