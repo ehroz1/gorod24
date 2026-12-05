@@ -2033,6 +2033,25 @@ function stageBox() {
   return { w: Math.max(40, w), h: Math.max(40, hh) };
 }
 
+/* текстовое описание холста для скринридеров: номер, макет и тексты слайда */
+function describeStage(slide, L) {
+  const n = state.project.slides.length;
+  const parts = [];
+  for (const k of slideFields(slide, L)) {
+    const t = String(slide.fields[k] || '').replace(/\s+/g, ' ').trim();
+    if (!t || (slide.opts && slide.opts.hidden && slide.opts.hidden[k])) continue;
+    const info = FIELD_INFO[baseKey(k)];
+    parts.push((info ? info.label + ': ' : '') + t);
+  }
+  const label = `Слайд ${state.current + 1} из ${n}, макет «${L.name}». ` +
+    (parts.length ? parts.join('. ') : 'Текст пока не заполнен.') +
+    (slide.photo ? ' Есть фото.' : '');
+  if (el.stageCanvas.getAttribute('aria-label') !== label) {
+    el.stageCanvas.setAttribute('role', 'img');
+    el.stageCanvas.setAttribute('aria-label', label);
+  }
+}
+
 function renderStage() {
   const slide = currentSlide();
   if (!slide) return;
@@ -2046,6 +2065,7 @@ function renderStage() {
   el.stageCanvas.style.height = cssH + 'px';
   const res = paintSlide(el.stageCanvas, slide, state.current, cssW);
   state.lastRender = { res, cssW, cssH, scale: cssW / L.W, layout: L };
+  describeStage(slide, L);
   state.overflow[state.current] = Boolean(res.overflow);
   renderOverlay();
   renderTextMarks();
@@ -3407,13 +3427,18 @@ function buildSlideForm() {
   // слайд
   const wide = isWide();
   // на телефоне — строкой иконок (то же есть в меню по нажатию на миниатюру)
-  const act = (cls, icon, label, fn) => btn(cls, icon, label, fn, label);
-  root.append(section('Слайд', null, h('div', { class: 'actions-grid' },
-    act('btn btn-outline', 'plus', 'Новый слайд', () => openLayoutSheet('add')),
-    act('btn btn-outline', 'copy', 'Дублировать', () => duplicateSlide()),
+  // на телефоне подпись короткая (под иконкой), полное название — в aria-label и title
+  const act = (cls, icon, label, fn, short) => {
+    const b = btn(cls, icon, wide ? label : (short || label), fn, label);
+    b.setAttribute('aria-label', label);
+    return b;
+  };
+  root.append(section('Слайд', null, h('div', { class: 'actions-grid slide-actions' },
+    act('btn btn-outline', 'plus', 'Новый слайд', () => openLayoutSheet('add'), 'Новый'),
+    act('btn btn-outline', 'copy', 'Дублировать', () => duplicateSlide(), 'Копия'),
     act('btn btn-outline', wide ? 'arrow-up' : 'arrow-left', wide ? 'Выше' : 'Левее', () => moveSlide(i, i - 1)),
     act('btn btn-outline', wide ? 'arrow-down' : 'arrow-right', wide ? 'Ниже' : 'Правее', () => moveSlide(i, i + 1)),
-    act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide()))));
+    act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide(), 'Удалить'))));
 
   return root;
 }
@@ -3857,12 +3882,52 @@ function loadPrefs() {
 /* ------------------------------------------------------------ шторка */
 
 let sheetOnClose = null;
+let dialogOpener = null;
+
+/* пока открыто окно, остальная страница недоступна ни Tab-ом, ни скринридеру */
+function setPageInert(on) {
+  for (const id of ['home', 'editor', 'installBanner']) {
+    const n = document.getElementById(id);
+    if (n) n.inert = on;
+  }
+}
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+function dialogFocusables(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE)).filter(n => !n.closest('[hidden]') && n.offsetParent !== null);
+}
+/* фокус внутрь окна; на «поле ввода» не ставим — на iOS это открыло бы клавиатуру */
+function enterDialog(card) {
+  const a = document.activeElement;
+  dialogOpener = a && a !== document.body ? a : dialogOpener;
+  setPageInert(true);
+  card.setAttribute('tabindex', '-1');
+  card.focus({ preventScroll: true });
+}
+function leaveDialog() {
+  setPageInert(false);
+  const o = dialogOpener;
+  dialogOpener = null;
+  if (o && o.isConnected && !isEditable(o) && o.focus) o.focus({ preventScroll: true });
+}
+function trapTab(e, root) {
+  const items = dialogFocusables(root);
+  if (!items.length) { e.preventDefault(); root.focus(); return; }
+  const first = items[0], last = items[items.length - 1];
+  if (!root.contains(document.activeElement) || document.activeElement === root) {
+    e.preventDefault(); (e.shiftKey ? last : first).focus(); return;
+  }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
 function openSheet(title, content, onClose = null) {
+  const wasOpen = !el.sheet.hidden;
   el.sheetTitle.textContent = title;
   el.sheetBody.replaceChildren(content);
   el.sheet.hidden = false;
   sheetOnClose = onClose;
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!wasOpen) enterDialog(el.sheet.querySelector('.sheet-card'));
+  else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 function closeSheet() {
   if (el.sheet.hidden) return;
@@ -3870,6 +3935,7 @@ function closeSheet() {
   el.sheetBody.replaceChildren();
   const cb = sheetOnClose;
   sheetOnClose = null;
+  leaveDialog();
   if (cb) cb();
 }
 
@@ -4454,6 +4520,7 @@ function openViewer() {
   stopPlayback();
   const slides = state.project.slides;
   viewer.el.hidden = false;
+  enterDialog(viewer.el);
   const boxW = viewer.track.clientWidth, boxH = viewer.track.clientHeight;
   viewer.track.replaceChildren(...slides.map((slide, i) => {
     const L = layoutOf(slide);
@@ -4473,6 +4540,7 @@ function closeViewer() {
   const i = viewerIndex();
   viewer.el.hidden = true;
   viewer.track.replaceChildren();
+  leaveDialog();
   selectSlide(i);
 }
 
@@ -5073,6 +5141,10 @@ function wireEvents() {
   ['gesturestart', 'gesturechange'].forEach(t => el.stage.addEventListener(t, e => e.preventDefault()));
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      if (!el.sheet.hidden) { trapTab(e, el.sheet.querySelector('.sheet-card')); return; }
+      if (!viewer.el.hidden) { trapTab(e, viewer.el); return; }
+    }
     if (e.key === 'Escape') {
       if (!el.sheet.hidden) { closeSheet(); e.preventDefault(); }
       else if (!viewer.el.hidden) { closeViewer(); e.preventDefault(); }
