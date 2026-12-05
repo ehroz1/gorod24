@@ -89,7 +89,12 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   `WX_HOURS`, `wmoEmoji` from the daily WMO code), rates from
   `@fawazahmed0/currency-api` on jsDelivr, fallback `*.currency-api.pages.dev`
   (`fetchRates`: dated file for past dates, `latest` otherwise; currency
-  signs → codes `CUR_CODES`). NBKR's XML has no CORS, hence market rates.
+  signs → codes `CUR_CODES`). NBKR's XML has no CORS, so for KGS
+  `fetchNbkr` first reads `rates/nbkr.json` (same origin, latest entry ≤
+  date; market rates only for dates before the file starts). The file is
+  appended by `.github/workflows/nbkr.yml` → `tools/nbkr.py` (several runs a
+  day, commits to gh-pages only when the rate changes; the schedule only
+  fires if gh-pages is the repo's default branch). Not touched by build.py.
   City = `state.wxCity` (`WX_CITIES`, prefs, «Настройки»). Runs when a
   weather form is built with empty temps, on date input (debounced) and
   chips; overwrites only empty/default fields or the previous auto values

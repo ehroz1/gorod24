@@ -3496,8 +3496,8 @@ function buildWeatherFields(slide) {
  * времени, эмодзи — по коду погоды за день (WMO). Курсы: открытый
  * currency-api (jsDelivr, запасной адрес — Cloudflare Pages) — сколько
  * местной валюты за 1 $ / € / ₽…; на прошедшую дату — архив того дня, на
- * сегодня и вперёд — последний известный. Сайт НБКР браузеру данные не
- * отдаёт (нет CORS), рыночный курс отличается от него на сотые.
+ * сегодня и вперёд — последний известный. Для сома сначала курс НБКР
+ * (fetchNbkr), рыночный — только если на эту дату его нет.
  * Перезаписываются только пустые поля, значения по умолчанию и то, что
  * подставили в прошлый раз (slide.opts.wx.vals) — набранное руками не
  * трогаем; «Обновить» перезаписывает всё.
@@ -3602,8 +3602,39 @@ async function fetchWeather(city, date) {
   return out;
 }
 
-/* Курсы: { usd: 87.45, … } — местной валюты за единицу, и дата курса. */
+/*
+ * Курсы НБКР (только сом): rates/nbkr.json рядом с приложением — его раз в
+ * несколько часов дописывает GitHub Actions (tools/nbkr.py), потому что
+ * сайт НБКР браузеру данные не отдаёт. Курс на дату = последний
+ * установленный не позже неё (выходные — пятничный); дата раньше начала
+ * файла → null, тогда берём рыночный.
+ */
+const NBKR_URL = 'rates/nbkr.json';
+let nbkrLoad = null;
+function loadNbkr() {
+  if (!nbkrLoad) {
+    nbkrLoad = fetch(NBKR_URL, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    nbkrLoad.then(j => { if (!j) nbkrLoad = null; });   // не вышло — попробуем в следующий раз
+    setTimeout(() => { nbkrLoad = null; }, 30 * 60e3);  // курс мог обновиться
+  }
+  return nbkrLoad;
+}
+async function fetchNbkr(date) {
+  const j = await loadNbkr();
+  const days = j && j.rates ? Object.keys(j.rates).sort() : [];
+  const iso = isoDate(date);
+  const day = days.filter(d => d <= iso).pop();
+  if (!day) return null;
+  const table = j.rates[day];
+  return { date: day, source: 'НБКР', rate: code => table[code.toUpperCase()] || null };
+}
+
+/* Курсы: { rate(code), date, source } — местной валюты за единицу. */
 async function fetchRates(base, date) {
+  if (base === 'kgs') {
+    const nb = await fetchNbkr(date);
+    if (nb) return nb;
+  }
   const tag = daysFromToday(date) >= 0 ? 'latest' : isoDate(date);
   const path = `/v1/currencies/${base}.json`;
   let j;
@@ -3614,7 +3645,7 @@ async function fetchRates(base, date) {
   }
   const table = j && j[base];
   if (!table) throw new Error('нет курсов');
-  return { date: j.date, rate: code => (table[code] > 0 ? 1 / table[code] : null) };
+  return { date: j.date, source: 'рыночные', rate: code => (table[code] > 0 ? 1 / table[code] : null) };
 }
 function formatRate(v) {
   return v.toFixed(v >= 10 ? 2 : v >= 0.1 ? 3 : 4).replace('.', ',');
@@ -3704,7 +3735,7 @@ async function autoWeather(slide, { force = false } = {}) {
   else errs.push('погода: ' + wxErr(w.reason));
   if (r.status === 'fulfilled') {
     const rd = r.value.date ? parseRuDate(r.value.date.split('-').reverse().join('.')) : null;
-    parts.push('курсы' + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
+    parts.push('курсы ' + (r.value.source === 'НБКР' ? 'НБКР' : '(рыночные)') + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
   } else errs.push('курсы: ' + wxErr(r.reason));
   setWxStatus(slide, {
     error: errs.length > 0,
@@ -4055,7 +4086,7 @@ function buildSettingsForm() {
   citySel.addEventListener('change', () => { state.wxCity = citySel.value; savePrefs(); });
   root.append(section('Погода и курсы', null,
     h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Город' }), citySel,
-      h('span', { class: 'field-hint', text: 'Для сторис «Погода»: температура утром, днём и вечером (Open-Meteo) и курсы к местной валюте подтягиваются по дате. Курсы — рыночные, от курса нацбанка могут отличаться на сотые.' }))));
+      h('span', { class: 'field-hint', text: 'Для сторис «Погода»: температура утром, днём и вечером (Open-Meteo) и курсы к местной валюте подтягиваются по дате. Курсы сома — официальные НБКР (обновляются несколько раз в день), остальных валют — рыночные.' }))));
 
   const fontLine = (kind, name) => {
     const bundled = BUNDLED_FONTS[kind];
