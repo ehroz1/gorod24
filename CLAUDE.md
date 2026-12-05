@@ -451,7 +451,15 @@ against the Figma screenshots and matches (line breaks differ only where
 
 ### Theme
 
-App chrome only (slides are fixed brand colors). CSS variables on `:root`,
+App chrome only (slides are fixed brand colors). The chrome speaks the brand's language:
+pure black, Inter (`G24Body`) for UI text via `--ui`, Bravo Pro via `--head`
+for headings (project name, slide name, panel sections, sheet titles —
+`.section-title > span:first-child`, so action buttons stay in Inter).
+Selection = the slides' marker: selected tab / segment / chip / current
+slide number sit on a `--mark` (#FEF3BD) plate with black text and a
+`--mark-edge`; there is no blue. `--red` is the brand oxblood (#700004,
+lighter in dark), primary button is black with cream text (cream with black
+in dark), focus ring = `--focus` in the text colour. CSS variables on `:root`,
 dark values duplicated in `@media (prefers-color-scheme: dark)
 :root:not([data-theme="light"])` and `:root[data-theme="dark"]` — keep both in
 sync. Saved choice (`g24.theme.v1`) is applied by an inline script in `<head>`.
