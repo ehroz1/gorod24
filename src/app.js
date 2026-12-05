@@ -123,6 +123,7 @@ const state = {
   contrastFor: null,     // id слайда, для которого посчитан contrast
   exportFormat: 'png',
   exportWidth: 1440,
+  wxCity: 'bishkek',   // город для погоды и курсов (WX_CITIES)
   exportStory: false,    // окно «Сохранить»: посты сторис 9:16 (не запоминается)
   undo: [],
   redo: [],
@@ -3444,14 +3445,24 @@ function buildWeatherFields(slide) {
     for (const [label, value] of options) {
       const b = h('button', { type: 'button', class: 'chip-btn', text: label });
       b.dataset.value = value;
-      b.addEventListener('click', () => { control.value = value; setField(key, value); syncChips(); });
+      b.addEventListener('click', () => {
+        control.value = value; setField(key, value); syncChips();
+        if (key === 'day') autoWeather(slide);
+      });
       list.append(b);
     }
+    list.dataset.key = key;
     chipSets.push([key, list]);
     return list;
   };
   const tomorrow = new Date(Date.now() + 864e5);
   const day = input('day');
+  // дату поменяли — через паузу подтягиваем погоду и курсы на неё
+  let dayTimer = 0;
+  day.addEventListener('input', () => {
+    clearTimeout(dayTimer);
+    dayTimer = setTimeout(() => autoWeather(slide), WX_TYPE_DELAY);
+  });
   const wicon = input('wicon', 'wx-emoji');
   const ficon = input('ficon', 'wx-emoji');
   const out = [
@@ -3459,7 +3470,8 @@ function buildWeatherFields(slide) {
       h('span', { class: 'field-label' }, h('span', { text: 'Дата' }),
         h('span', { class: 'muted small', text: FIELD_INFO.day.hint })),
       day,
-      chips('day', day, [['Сегодня', ruDayMonth()], ['Завтра', ruDayMonth(tomorrow)]])),
+      chips('day', day, [['Сегодня', ruDayMonth()], ['Завтра', ruDayMonth(tomorrow)]]),
+      buildWxStatus(slide)),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
         h('span', { class: 'muted small', text: FIELD_INFO.tMorn.hint })),
@@ -3473,7 +3485,248 @@ function buildWeatherFields(slide) {
         [input(cur, 'wx-cur'), input(rate)]).flat())),
   ];
   syncChips();
+  // новый слайд погоды (температура ещё не набрана) — заполняем сразу
+  if (!WEATHER_ROWS.some(([key]) => (slide.fields[key] || '').trim())) setTimeout(() => autoWeather(slide), 0);
   return out;
+}
+
+/*
+ * Погода и курсы из сети — по дате из поля «Дата» и городу из «Настроек».
+ * Погода: Open-Meteo (без ключа, CORS): температура в WX_HOURS по местному
+ * времени, эмодзи — по коду погоды за день (WMO). Курсы: открытый
+ * currency-api (jsDelivr, запасной адрес — Cloudflare Pages) — сколько
+ * местной валюты за 1 $ / € / ₽…; на прошедшую дату — архив того дня, на
+ * сегодня и вперёд — последний известный. Сайт НБКР браузеру данные не
+ * отдаёт (нет CORS), рыночный курс отличается от него на сотые.
+ * Перезаписываются только пустые поля, значения по умолчанию и то, что
+ * подставили в прошлый раз (slide.opts.wx.vals) — набранное руками не
+ * трогаем; «Обновить» перезаписывает всё.
+ */
+const WX_CITIES = [
+  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, base: 'kgs' },
+  { id: 'osh', name: 'Ош', lat: 40.5283, lon: 72.7985, base: 'kgs' },
+  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs' },
+  { id: 'khujand', name: 'Худжанд', lat: 40.2826, lon: 69.6222, base: 'tjs' },
+  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt' },
+  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt' },
+  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs' },
+];
+const WX_HOURS = { tMorn: 9, tDay: 14, tEve: 19 };
+const WX_TYPE_DELAY = 800;          // пауза после ввода даты, мс
+const WX_FORECAST_DAYS = 15;        // Open-Meteo: прогноз на 16 дней вперёд
+const WX_PAST_DAYS = 90;            // старше — из архива
+const CUR_CODES = { '$': 'usd', '€': 'eur', '₽': 'rub', '₸': 'kzt', '¥': 'cny', '£': 'gbp', '₺': 'try', '₩': 'krw', '₴': 'uah', 'сом': 'kgs' };
+const RU_MONTHS = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+
+function wxCity() {
+  return WX_CITIES.find(c => c.id === state.wxCity) || WX_CITIES[0];
+}
+
+/* «5 декабря», «5 дек», «05.12», «5.12.2026» → Date (год — ближайший к сегодня). */
+function parseRuDate(text) {
+  const t = String(text || '').toLowerCase().replace(/ё/g, 'е');
+  let day, month, year = null;
+  let m = t.match(/(\d{1,2})\s*([а-я]+)/);
+  if (m) {
+    month = RU_MONTHS.findIndex(r => new RegExp('^' + r).test(m[2]) || (r.length > 3 && m[2].length >= 3 && r.startsWith(m[2])));
+    day = +m[1];
+  } else if ((m = t.match(/(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?/))) {
+    day = +m[1]; month = +m[2] - 1;
+    if (m[3]) year = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  }
+  if (!(month >= 0 && month < 12) || !(day >= 1 && day <= 31)) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let d;
+  if (year) d = new Date(year, month, day);
+  else {
+    // из трёх лет — ближайший к сегодня
+    d = [-1, 0, 1].map(k => new Date(today.getFullYear() + k, month, day))
+      .sort((a, b) => Math.abs(a - today) - Math.abs(b - today))[0];
+  }
+  return d.getDate() === day ? d : null;   // «31 ноября» и т. п.
+}
+function isoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function daysFromToday(d) {
+  const now = new Date();
+  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+}
+
+/* Код погоды WMO → эмодзи из WEATHER_ICONS. */
+function wmoEmoji(code) {
+  if (code === 0) return '☀️';
+  if (code === 1) return '🌤️';
+  if (code === 2) return '⛅';
+  if (code === 3) return '☁️';
+  if (code === 45 || code === 48) return '🌫️';
+  if (code >= 51 && code <= 57) return '🌦️';
+  if (code >= 61 && code <= 67) return '🌧️';
+  if (code === 75 || code === 86) return '❄️';
+  if ((code >= 71 && code <= 77) || code === 85) return '🌨️';
+  if (code >= 80 && code <= 82) return '🌦️';
+  if (code >= 95) return '⛈️';
+  return null;
+}
+
+const wxCache = new Map();   // url → Promise<json>
+function wxFetchJson(url) {
+  if (!wxCache.has(url)) {
+    const p = fetch(url, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+    p.catch(() => wxCache.delete(url));
+    wxCache.set(url, p);
+  }
+  return wxCache.get(url);
+}
+
+async function fetchWeather(city, date) {
+  const off = daysFromToday(date);
+  if (off > WX_FORECAST_DAYS) throw new Error(`прогноз — только на ${WX_FORECAST_DAYS + 1} дней вперёд`);
+  const iso = isoDate(date);
+  const host = off < -WX_PAST_DAYS ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
+  const j = await wxFetchJson(`${host}?latitude=${city.lat}&longitude=${city.lon}&hourly=temperature_2m&daily=weather_code&timezone=auto&start_date=${iso}&end_date=${iso}`);
+  const out = {};
+  const icon = wmoEmoji(j.daily && j.daily.weather_code && j.daily.weather_code[0]);
+  if (icon) out.wicon = icon;
+  const times = (j.hourly && j.hourly.time) || [];
+  for (const [key, hour] of Object.entries(WX_HOURS)) {
+    const i = times.indexOf(`${iso}T${String(hour).padStart(2, '0')}:00`);
+    const v = i >= 0 ? j.hourly.temperature_2m[i] : null;
+    if (typeof v === 'number') out[key] = formatTemp(String(Math.round(v) || 0));
+  }
+  if (!out.tDay) throw new Error('нет данных на эту дату');
+  return out;
+}
+
+/* Курсы: { usd: 87.45, … } — местной валюты за единицу, и дата курса. */
+async function fetchRates(base, date) {
+  const tag = daysFromToday(date) >= 0 ? 'latest' : isoDate(date);
+  const path = `/v1/currencies/${base}.json`;
+  let j;
+  try {
+    j = await wxFetchJson(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${tag}${path}`);
+  } catch {
+    j = await wxFetchJson(`https://${tag}.currency-api.pages.dev${path}`);
+  }
+  const table = j && j[base];
+  if (!table) throw new Error('нет курсов');
+  return { date: j.date, rate: code => (table[code] > 0 ? 1 / table[code] : null) };
+}
+function formatRate(v) {
+  return v.toFixed(v >= 10 ? 2 : v >= 0.1 ? 3 : 4).replace('.', ',');
+}
+function curCode(sym) {
+  const t = String(sym || '').trim().toLowerCase();
+  return CUR_CODES[t] || (/^[a-z]{3}$/.test(t) ? t : null);
+}
+
+const wxStatus = new Map();   // slide.id → { busy, text, error }
+const wxToken = new Map();    // slide.id → последний запрос (старые ответы отбрасываем)
+
+function buildWxStatus(slide) {
+  const box = h('div', { class: 'wx-status' });
+  box.dataset.slide = slide.id;
+  fillWxStatus(box, slide);
+  return box;
+}
+function fillWxStatus(box, slide) {
+  const st = wxStatus.get(slide.id) || {};
+  box.replaceChildren(
+    h('span', { class: 'wx-status-text muted small' + (st.error ? ' warn' : ''),
+      text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || `Погода и курсы подтянутся по дате · ${wxCity().name}` }),
+    btn('btn btn-ghost btn-sm', 'arrow-clockwise', 'Обновить', () => autoWeather(slide, { force: true })));
+  box.classList.toggle('busy', Boolean(st.busy));
+}
+function setWxStatus(slide, st) {
+  wxStatus.set(slide.id, st);
+  document.querySelectorAll('.wx-status').forEach(box => {
+    if (box.dataset.slide === slide.id) fillWxStatus(box, slide);
+  });
+}
+
+async function autoWeather(slide, { force = false } = {}) {
+  const date = parseRuDate(slide.fields.day);
+  if (!date) {
+    setWxStatus(slide, { error: true, text: 'Не понял дату — напишите, например, «5 декабря»' });
+    return;
+  }
+  const city = wxCity();
+  const key = isoDate(date) + '|' + city.id;
+  const prev = slide.opts.wx || {};
+  if (!force && prev.key === key) return;
+  const token = {};
+  wxToken.set(slide.id, token);
+  setWxStatus(slide, { busy: true });
+
+  const codes = WEATHER_RATES.map(([cur]) => curCode(slide.fields[cur]));
+  const [w, r] = await Promise.allSettled([fetchWeather(city, date), codes.some(Boolean) ? fetchRates(city.base, date) : Promise.reject(new Error('нет знаков валют'))]);
+  if (wxToken.get(slide.id) !== token) return;
+  wxToken.delete(slide.id);
+  const vals = {};
+  if (w.status === 'fulfilled') Object.assign(vals, w.value);
+  if (r.status === 'fulfilled') {
+    WEATHER_RATES.forEach(([, rate], i) => {
+      const v = codes[i] && r.value.rate(codes[i]);
+      if (v) vals[rate] = formatRate(v);
+    });
+  }
+  // слайд могли удалить или закрыть проект, пока ждали ответ
+  const alive = state.project && state.project.slides.includes(slide);
+  if (alive && Object.keys(vals).length) {
+    const defs = layoutOf(slide).defaults ? layoutOf(slide).defaults() : {};
+    const old = prev.vals || {};
+    const keep = Object.assign({}, old);
+    let changed = false;
+    for (const [k, v] of Object.entries(vals)) {
+      const cur = (slide.fields[k] || '').trim();
+      const free = force || !cur || cur === old[k] || cur === defs[k];
+      if (!free) continue;
+      if (!changed) { pushUndo('wx:' + slide.id); changed = true; }
+      slide.fields[k] = v;
+      setFmt(slide, k, null);
+      keep[k] = v;
+    }
+    slide.opts.wx = { key, vals: keep };
+    if (changed) syncWxInputs(slide);
+    scheduleRender();
+    scheduleSave();
+  } else if (alive) {
+    slide.opts.wx = { key, vals: prev.vals || {} };
+  }
+
+  const parts = [];
+  const errs = [];
+  if (w.status === 'fulfilled') parts.push('погода ' + city.name);
+  else errs.push('погода: ' + wxErr(w.reason));
+  if (r.status === 'fulfilled') {
+    const rd = r.value.date ? parseRuDate(r.value.date.split('-').reverse().join('.')) : null;
+    parts.push('курсы' + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
+  } else errs.push('курсы: ' + wxErr(r.reason));
+  setWxStatus(slide, {
+    error: errs.length > 0,
+    text: (parts.length ? '✓ ' + parts.join(', ') : '') + (parts.length && errs.length ? ' · ' : '') + errs.join(' · '),
+  });
+}
+function wxErr(e) {
+  const m = e && e.message || '';
+  return /HTTP|fetch|network|load/i.test(m) || e instanceof TypeError ? 'нет связи' : m || 'ошибка';
+}
+
+/* Подставили значения — обновляем поля формы (кроме того, где сейчас курсор). */
+function syncWxInputs(slide) {
+  if (currentSlide() !== slide) return;
+  el.panel.querySelectorAll('[data-field]').forEach(c => {
+    const k = c.dataset.field;
+    if (c !== document.activeElement && 'value' in c && k in slide.fields) c.value = slide.fields[k] || '';
+  });
+  el.panel.querySelectorAll('.chips[data-key]').forEach(list => {
+    const v = (slide.fields[list.dataset.key] || '').trim();
+    list.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.value === v));
+  });
 }
 
 /*
@@ -3796,6 +4049,14 @@ function buildSettingsForm() {
       segControl([[1440, '1440×1800 · как в макете'], [1080, '1080×1350']], state.exportWidth, v => { state.exportWidth = v; savePrefs(); scheduleRender(); })),
     h('p', { class: 'field-hint', text: 'Рилс всегда 1080×1920.' })));
 
+  const citySel = h('select', { class: 'input', 'aria-label': 'Город' },
+    WX_CITIES.map(c => h('option', { value: c.id, text: `${c.name} · ${c.base.toUpperCase()}` })));
+  citySel.value = wxCity().id;
+  citySel.addEventListener('change', () => { state.wxCity = citySel.value; savePrefs(); });
+  root.append(section('Погода и курсы', null,
+    h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Город' }), citySel,
+      h('span', { class: 'field-hint', text: 'Для сторис «Погода»: температура утром, днём и вечером (Open-Meteo) и курсы к местной валюте подтягиваются по дате. Курсы — рыночные, от курса нацбанка могут отличаться на сотые.' }))));
+
   const fontLine = (kind, name) => {
     const bundled = BUNDLED_FONTS[kind];
     const user = state.userFonts[kind];
@@ -3846,12 +4107,13 @@ function buildSettingsForm() {
 }
 
 function savePrefs() {
-  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth });
+  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity });
 }
 function loadPrefs() {
   const p = readJson(STORE_PREFS, {});
   if (p.exportFormat === 'png' || p.exportFormat === 'jpeg') state.exportFormat = p.exportFormat;
   if (p.exportWidth === 1440 || p.exportWidth === 1080) state.exportWidth = p.exportWidth;
+  if (WX_CITIES.some(c => c.id === p.wxCity)) state.wxCity = p.wxCity;
 }
 
 /* ------------------------------------------------------------ шторка */

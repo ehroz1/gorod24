@@ -83,6 +83,18 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   middle = the stories' position). Form: `buildWeatherFields` (compact
   grid, «Сегодня / Завтра» and emoji chips `WEATHER_ICONS` /
   `MONEY_ICONS`); quick edit uses the generic `buildField`.
+  **Auto-fill** (`autoWeather`, app.js): the date text is parsed
+  (`parseRuDate`, nearest year), weather from Open-Meteo (`fetchWeather`:
+  forecast ≤16 days ahead, archive API for >90 days back; temps at
+  `WX_HOURS`, `wmoEmoji` from the daily WMO code), rates from
+  `@fawazahmed0/currency-api` on jsDelivr, fallback `*.currency-api.pages.dev`
+  (`fetchRates`: dated file for past dates, `latest` otherwise; currency
+  signs → codes `CUR_CODES`). NBKR's XML has no CORS, hence market rates.
+  City = `state.wxCity` (`WX_CITIES`, prefs, «Настройки»). Runs when a
+  weather form is built with empty temps, on date input (debounced) and
+  chips; overwrites only empty/default fields or the previous auto values
+  (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
+  skips cross-origin requests.
 - Photos: `drawPhotoRect` / `drawPhotoQuad` (rotated slot, `bleed` hides the
   black placeholder edge) → `drawCover` = object-fit: cover with
   `transform {zoom, x, y}`; `x/y` are design units from centre, clamped so no
