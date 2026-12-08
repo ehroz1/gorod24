@@ -26,19 +26,20 @@ const FONT_FAMILY = {
   title: "'G24TitleUser', 'G24Title', 'G24Body', sans-serif",      // Bravo Pro
   display: "'G24DisplayUser', 'G24Display', 'G24Body', sans-serif", // Nauryz Red Keds
   body: "'G24Body', sans-serif",                        // Inter
+  accent: "'G24Accent', 'G24Body', sans-serif",         // Raleway (WE project)
 };
 
 // Высота прописных в долях кегля — по макету (высоты текстовых блоков
 // с text-box-trim): Bravo Pro 150px → 105, Nauryz 115px → 82, Inter 60px → 44.
 // Реальная высота меряется в браузере (capRatio), эти числа — запас на
 // случай, если measureText не отдаёт actualBoundingBoxAscent.
-const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727 };
+const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727, accent: 0.71 };
 
 // Сжатие по горизонтали для запасных шрифтов. Bravo Pro очень узкий, и
 // запасной Oswald без сжатия ломал бы строки совсем не так, как в макете.
 // Пока настоящий шрифт не добавлен, app.js ставит сюда < 1; с настоящим
 // шрифтом всегда 1.
-const FONT_STRETCH = { title: 1, display: 1, body: 1 };
+const FONT_STRETCH = { title: 1, display: 1, body: 1, accent: 1 };
 const INTER_LEAD = 1.21;   // «normal» межстрочный у Inter в Figma
 
 const WHITE = '#ffffff';
@@ -162,7 +163,7 @@ function expandRuns(runs, length) {
 
 function fontSpec(st, size, f = 0) {
   const italic = st.italic || (f & ITALIC);
-  return `${italic ? 'italic ' : ''}${f & BOLD ? 700 : 400} ${size}px ${FONT_FAMILY[st.font]}`;
+  return `${italic ? 'italic ' : ''}${f & BOLD ? 700 : (st.weight || 400)} ${size}px ${FONT_FAMILY[st.font]}`;
 }
 
 /* Ширина куска строки: без форматирования — одним замером, с ним — по
@@ -849,6 +850,10 @@ const T = {
   wrow108: { font: 'title', size: 108, lead: 121, track: 4 },
   wrate110: { font: 'title', size: 110, lead: 121, track: 0 },
   wicon150: { font: 'body', size: 150 },
+  // WE project — анонс статьи (Raleway): сняты с примеров сторис
+  we64: { font: 'accent', size: 64, lead: 70, track: 0, weight: 700 },
+  we43: { font: 'accent', size: 43, lead: 48, track: 0, weight: 500 },
+  weMore43: { font: 'accent', size: 43, lead: 48, track: 0, weight: 700 },
 };
 
 /* ------------------------------------------------------- поля слайда */
@@ -947,7 +952,7 @@ function fieldBlock(ctx, slide, env, layout, key, st, group, maxWidth, transform
   let runs = f.ghost ? null : fieldRuns(slide, key, text);
   // жирный и курсив есть только у Inter: у заголовков (Bravo Pro, Nauryz) и
   // полей из layout.plain остаются цвет и маркер
-  if (runs && (st.font !== 'body' || (layout.plain && layout.plain.includes(baseKey(key))))) {
+  if (runs && ((st.font !== 'body' && st.font !== 'accent') || (layout.plain && layout.plain.includes(baseKey(key))))) {
     runs = runs.map(([len, fl]) => [len, fl & ~STYLE_BITS]);
     if (!runs.some(r => r[1])) runs = null;
   }
@@ -1520,6 +1525,63 @@ function renderWeather(ctx, slide, env, L) {
  * frame — у рамки под фото (стопка, полароид) можно менять место и размер
  * (slide.opts.frame, см. frameOf); значение — подпись раздела в форме.
  */
+/*
+ * WE project — анонс статьи, сторис 1080×1920 (не из Figma — сняты с
+ * примеров владельца): фото сверху на всю ширину, под ним на белом
+ * заголовок Raleway Bold 64/70 и текст Raleway Medium 43/48, внизу
+ * «Подробнее ›». Текст прижат к низу (последняя строка — над кнопкой),
+ * фото занимает всё, что выше, как в «Коммерции» (com-top). Без логотипа.
+ */
+const WE_X = 90, WE_W = 935;
+const WE_TEXT_BOTTOM = 1620;   // базовая линия последней строки текста
+const WE_PHOTO_GAP = 110;      // от низа фото до верха заголовка
+const WE_MORE_TOP = 1703;      // верх прописных «Подробнее»
+const WE_BAND_MIN = 560, WE_BAND_MAX = 1100;
+
+function drawChevron(ctx, x, capTop, h, color) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, capTop - h * 0.06);
+  ctx.lineTo(x + h * 0.48, capTop + h * 0.5);
+  ctx.lineTo(x, capTop + h * 1.06);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderWeArticle(ctx, slide, env, L) {
+  const { W, H } = L;
+  const align = textAlign(slide, L), valign = textVAlign(slide, L);
+  ctx.fillStyle = paper(slide); ctx.fillRect(0, 0, W, H);
+  const title = fieldBlock(ctx, slide, env, L, 'title', T.we64, 'title', WE_W);
+  const body = fieldBlock(ctx, slide, env, L, 'body', T.we43, 'body', WE_W);
+  const more = fieldBlock(ctx, slide, env, L, 'more', T.weMore43, 'body', WE_W);
+  const items = [{ block: title }, { block: body, gapAbove: 60 }];
+  const h = stackDown(items, 0);
+  const bottom = more.lines.length ? WE_TEXT_BOTTOM : WE_MORE_TOP + 40;
+  let textTop = bottom - h;
+  let band = textTop - WE_PHOTO_GAP;
+  if (band > WE_BAND_MAX) {
+    // мало текста: фото не больше WE_BAND_MAX, текст — сверху / по центру / снизу
+    band = WE_BAND_MAX;
+    textTop = placeIn(h, band + WE_PHOTO_GAP, bottom, valign);
+  }
+  if (band < WE_BAND_MIN) { band = WE_BAND_MIN; textTop = band + WE_PHOTO_GAP; }
+  stackDown(items, textTop);
+  const overflow = (real(title) || real(body)) && textTop + h > bottom + 4;
+  const photo = drawPhotoRect(ctx, env, 0, 0, W, band);
+  drawBlock(ctx, title, WE_X, items[0].top, BLACK, align, alphaOf(title));
+  drawBlock(ctx, body, WE_X, items[1].top, BLACK, align, alphaOf(body));
+  if (more.lines.length) {
+    drawBlock(ctx, more, WE_X, WE_MORE_TOP, BLACK, 'left', alphaOf(more));
+    const w = Math.max(...more.lines.map(l => l.width || 0));
+    ctx.globalAlpha = alphaOf(more);
+    drawChevron(ctx, WE_X + w + 26, WE_MORE_TOP, more.cap || 31, BLACK);
+    ctx.globalAlpha = 1;
+  }
+  return { overflow, photo };
+}
+
 const POST = [1440, 1800];
 
 const LAYOUTS = {
@@ -1639,6 +1701,14 @@ const LAYOUTS = {
     ph: { day: () => ruDayMonth(), wicon: '☀️', ficon: '💵', tMorn: '+12', tDay: '+18', tEve: '+14',
           curA: '$', curB: '€', curC: '₽', rateA: '87,45', rateB: '102,16', rateC: '1,046' },
     render: renderWeather,
+  },
+  'we-article': {
+    name: 'WE project — анонс статьи', short: 'Анонс', size: [1080, 1920],
+    fields: ['title', 'body', 'more'], photo: true, align: 'left', valign: 'bottom', noLogo: true,   // логотипа в анонсе нет
+    defaults: () => ({ more: 'Подробнее' }),
+    ph: { title: 'Заголовок статьи в две-три строки', more: 'Подробнее',
+          body: 'Пара предложений о том, о чём статья и почему её стоит прочитать.' },
+    render: renderWeArticle,
   },
 };
 
