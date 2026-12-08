@@ -107,6 +107,15 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   chips; overwrites only empty/default fields or the previous auto values
   (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
   skips cross-origin requests.
+- **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`, project `weproject` —
+  its own screen from the hub tile «WeProject»):
+  not in Figma — measured from the owner's example stories. Raleway
+  (`brand/fonts/accent.ttf` Medium 500, `accent-bold.ttf` Bold 700 →
+  family `G24Accent`, font key `accent`; `st.weight` picks 500/700, bold
+  runs work). Title 64/70 Bold, body 43/48 Medium, x 90, width 935; text
+  bottom-anchored at `WE_TEXT_BOTTOM` (title shrinks to `WE_TITLE_MIN` if that saves a line), photo band above it (`WE_BAND_*`),
+  field `more` («Подробнее», optional) + chevron at `WE_MORE_TOP`. No
+  logo (`noLogo` hides the logo picker).
 - Photos: `drawPhotoRect` / `drawPhotoQuad` (rotated slot, `bleed` hides the
   black placeholder edge) → `drawCover` = object-fit: cover with
   `transform {zoom, x, y}`; `x/y` are design units from centre, clamped so no

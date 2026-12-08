@@ -61,6 +61,9 @@ const RUBRICS = [
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
   { id: 'weather', name: 'Погода', desc: 'Сторис: погода и курсы валют, 1080×1920',
     slides: ['weather'], card: 'weather', layouts: ['weather'] },
+  // WeProject — свой экран в хабе
+  { id: 'we', project: 'weproject', name: 'Анонс статьи', desc: 'Сторис: анонс статьи — фото, заголовок, текст, «Подробнее»',
+    slides: ['we-article'], card: 'we-article', layouts: ['we-article'] },
   // WE Sport — телеграм-канал @wesportmedia (свой экран в хабе, project)
   { id: 'wesport', project: 'wesport', name: 'Пост в канал', desc: 'Карточка 1280×720: вид спорта, фото, плашки',
     slides: ['ws-post'], card: 'ws-post', layouts: ['ws-post'] },
@@ -68,6 +71,7 @@ const RUBRICS = [
 /* Проекты в хабе, у которых есть экран с рубриками и черновиками. */
 const PROJECTS = {
   gorod24: { name: 'Город 24', sub: 'обложки и карусели', hash: '#gorod24', magic: true },
+  weproject: { name: 'WeProject', sub: 'анонсы статей для сторис', hash: '#weproject', magic: false },
   wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false },
 };
 function rubricProject(r) { return (r && r.project) || 'gorod24'; }
@@ -86,6 +90,7 @@ const FIELD_INFO = {
   date: { label: 'Дата и время', group: 'body', hint: '🗓️ добавится сам', optional: true },
   place: { label: 'Место', multiline: true, group: 'body', hint: '📍 добавится сам', optional: true },
   price: { label: 'Цена', group: 'body', hint: '💵 добавится сам', optional: true },
+  more: { label: 'Кнопка', group: 'body', hint: 'например «Подробнее»', optional: true },
   badge: { label: 'Плашка', group: 'body', hint: 'например «Премьера: 17 сентября»', optional: true },
   // погода (сторис)
   day: { label: 'Дата', group: 'title', hint: 'ставится сама, можно поправить' },
@@ -509,7 +514,7 @@ function missingFonts() {
 
 async function loadFonts() {
   const specs = ['400 40px G24Sport', '400 40px G24SportLabel', '400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
-    '700 40px G24Body', 'italic 700 40px G24Body'];
+    '700 40px G24Body', 'italic 700 40px G24Body', '500 40px G24Accent', '700 40px G24Accent'];
   if (document.fonts && document.fonts.load) {
     await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
   }
@@ -2339,7 +2344,7 @@ function syncSlideSelection(scroll) {
  * FONT_FAMILY) и выбиваются из заголовка — предупреждаем под полем и в
  * плашке под превью. Шрифт, загруженный вручную, не проверяем.
  */
-const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter' };
+const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter', accent: 'Raleway' };
 
 function glyphIssues(slide, texts) {
   const out = {};
@@ -3400,15 +3405,17 @@ function buildSlideForm() {
     look.push(btn('btn btn-ghost btn-sm look-all', null, 'Так же на всех слайдах', () => setTextLayoutAll()));
   }
   // логотип: одна из 8 точек на схеме слайда
-  const spot = logoSpot(slide, L);
-  look.push(h('div', { class: 'look-row logo-row' },
-    h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип' }),
-      h('span', { class: 'field-hint', text: LOGO_SPOT_NAMES[spot] })),
-    logoPicker(L, spot, v => setLogoSpot(v))));
-  if (slide.opts.logo && state.project.slides.some(x => logoSpot(x, layoutOf(x)) !== spot)) {
-    look.push(btn('btn btn-ghost btn-sm look-all', null, 'Логотип так же на всех слайдах', () => setLogoSpotAll()));
+  if (!L.noLogo) {
+    const spot = logoSpot(slide, L);
+    look.push(h('div', { class: 'look-row logo-row' },
+      h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип' }),
+        h('span', { class: 'field-hint', text: LOGO_SPOT_NAMES[spot] })),
+      logoPicker(L, spot, v => setLogoSpot(v))));
+    if (slide.opts.logo && state.project.slides.some(x => logoSpot(x, layoutOf(x)) !== spot)) {
+      look.push(btn('btn btn-ghost btn-sm look-all', null, 'Логотип так же на всех слайдах', () => setLogoSpotAll()));
+    }
+    // коллаборация: логотип партнёра рядом с нашим (только обложки постов)
   }
-  // коллаборация: логотип партнёра рядом с нашим (только обложки постов)
   if (L.collab) {
     const id = slide.opts.collab;
     const p = id ? partners.get(id) : null;
@@ -5607,7 +5614,7 @@ async function openBgSheet(thenRemove = false) {
  * и на Android возвращает в хаб.
  */
 const HUB_PROJECTS = [
-  { id: 'weproject', name: 'WeProject', desc: 'Посты и карусели', partner: 'weproject' },
+  { id: 'weproject', name: 'WeProject', desc: 'Анонсы статей для сторис', partner: 'weproject', ready: true },
   { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
   { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
   { id: 'edubridge', name: 'EduBridge', desc: 'Посты и карусели', partner: 'edubridge' },
@@ -5724,7 +5731,7 @@ function renderHome() {
   el.homeName.textContent = proj.name;
   el.homeSub.textContent = proj.sub;
   el.magicSection.hidden = !proj.magic;
-  const wesport = state.hubProject === 'wesport';
+  const wesport = state.hubProject === 'wesport' || state.hubProject === 'weproject';
   el.brandLogo.classList.toggle('sport', wesport);
   if (wesport) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: 'WE' }));
   else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));

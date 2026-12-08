@@ -181,6 +181,16 @@ def main() -> int:
         faces.append(font_face("G24Body", body_bold_italic, italic=True, weight=700))
         print(f"шрифт Inter Bold It.   {body_bold_italic.name}")
 
+    # Raleway (Medium 500 и Bold 700) — шаблон «WE project — анонс статьи»
+    accent = find_one(FONTS, ["accent", "raleway_medium", "raleway"], FONT_EXT)
+    accent_bold = find_one(FONTS, ["accent_bold", "raleway_bold"], FONT_EXT)
+    if accent:
+        faces.append(font_face("G24Accent", accent, weight=500))
+        font_missing["accent"] = missing_chars(accent)
+        print(f"шрифт Raleway Medium   {accent.name}")
+    if accent_bold:
+        faces.append(font_face("G24Accent", accent_bold, weight=700))
+        print(f"шрифт Raleway Bold     {accent_bold.name}")
     # WE Sport (@wesportmedia): Bebas Neue Cyrillic — от владельца,
     # Unbounded Black — Google Fonts (OFL)
     for key, family, stems, label in (
