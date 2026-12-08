@@ -387,6 +387,15 @@ a.hub-tile { text-decoration: none; }
 .hub-tg-text small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .hub-mark.small { font-size: 18px; color: #fff; }
 /* WE Sport: виды спорта и цвет фона */
+.sport-pick { position: relative; display: block; }
+.sport-pick .sport-dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.sport-pick .sport-select {
+  width: 100%; height: var(--h-lg); padding: 0 40px 0 42px !important; font-size: 16px; font-weight: 600;
+  appearance: none; -webkit-appearance: none; border-radius: 12px; border: 1px solid var(--control-line);
+  background: var(--input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%2385858D'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E") no-repeat right 14px center / 18px;
+  color: var(--text);
+}
+.sport-select:focus-visible { outline: none; box-shadow: var(--focus); }
 .sport-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sport-chip {
   display: inline-flex; align-items: center; gap: 7px; height: var(--h-sm); padding: 0 11px 0 8px;

@@ -482,7 +482,7 @@ against the Figma screenshots and matches (line breaks differ only where
   `SPORT_PRESETS` (22: colour, word, tag, ink) + `SPORT_WORD_XS` — the
   word's x per card, fitted against the SVG (cards without a photo match
   with 0 differing pixels). Slide opts: `sport`, `bg` (own colour → word
-  ink by luminance), `wordX`. Form: `buildSportPicker` / `setSport`
+  ink by luminance), `wordX`. Form: `buildSportPicker` (native `<select>` + colour dot) / `setSport`
   (replaces word/tag only if empty or another preset's value),
   `buildSportLook`; `L.sport` skips the generic «Оформление» and the
   contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),

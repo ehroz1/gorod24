@@ -3473,14 +3473,13 @@ function buildSlideForm() {
  */
 function buildSportPicker(slide) {
   const st = sportStyle(slide);
-  const chips = h('div', { class: 'sport-chips', role: 'radiogroup', 'aria-label': 'Вид спорта' });
-  for (const p of SPORT_PRESETS) {
-    const on = p.id === st.preset.id;
-    chips.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), class: 'sport-chip' + (on ? ' on' : ''),
-      onclick: () => setSport(p.id) },
-      h('span', { class: 'sport-dot', style: `background:${p.color}` }), p.label.replace('\n', ' ')));
-  }
-  return h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }), chips);
+  // выпадающий список (системный — на телефоне открывается колесом/листом);
+  // кружок цвета рядом, в самих пунктах цвет показать нельзя
+  const select = h('select', { class: 'input sport-select', 'aria-label': 'Вид спорта' },
+    SPORT_PRESETS.map(p => h('option', { value: p.id, selected: p.id === st.preset.id, text: p.label.replace('\n', ' ') })));
+  select.addEventListener('change', () => setSport(select.value));
+  return h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }),
+    h('span', { class: 'sport-pick' }, h('span', { class: 'sport-dot', style: `background:${st.preset.color}` }), select));
 }
 
 function setSport(id) {
