@@ -84,7 +84,7 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   grid, «Сегодня / Завтра» and emoji chips `WEATHER_ICONS` /
   `MONEY_ICONS`); quick edit uses the generic `buildField`.
   **Auto-fill** (`autoWeather`, app.js): the date text is parsed
-  (`parseRuDate`, nearest year), weather from Open-Meteo (`fetchWeather`:
+  (`parseRuDate`, nearest year), weather from Gismeteo or Open-Meteo (`state.wxSource`, `WX_SOURCES`, switch in the weather form; default Gismeteo: `fetchGismeteo` parses the day page `weather-<city.gm>/[tomorrow|N-day]/` read directly — the site sends CORS `*` — 8 three-hourly slots in UTC → `city.tz`, temps interpolated at `WX_HOURS`, icon by the 14:00 description `gmEmoji`; only today + 9 days, otherwise or on any failure `fetchWeather` falls back to Open-Meteo and says so in the status; Open-Meteo = `fetchOpenMeteo`:
   forecast ≤16 days ahead, archive API for >90 days back; temps at
   `WX_HOURS`, `wmoEmoji` from the daily WMO code), rates from
   `@fawazahmed0/currency-api` on jsDelivr, fallback `*.currency-api.pages.dev`

@@ -124,6 +124,7 @@ const state = {
   exportFormat: 'png',
   exportWidth: 1440,
   wxCity: 'bishkek',   // город для погоды и курсов (WX_CITIES)
+  wxSource: 'gismeteo', // откуда погода: gismeteo | openmeteo (WX_SOURCES)
   exportStory: false,    // окно «Сохранить»: посты сторис 9:16 (не запоминается)
   undo: [],
   redo: [],
@@ -3501,8 +3502,11 @@ function buildWeatherFields(slide) {
       h('span', { class: 'field-label' }, h('span', { text: 'Город' }),
         h('span', { class: 'muted small', text: 'для погоды и курсов' })),
       cityChips(slide),
+      h('span', { class: 'field-label' }, h('span', { text: 'Источник погоды' }),
+        h('span', { class: 'muted small', text: 'Gismeteo — до 10 дней вперёд' })),
+      segControl(WX_SOURCES, state.wxSource, v => { state.wxSource = v; savePrefs(); autoWeather(slide); }, 'Источник погоды'),
       h('div', { class: 'wx-beta' },
-        'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
+        'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Gismeteo / Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
         h('a', { href: 'https://t.me/hhrrzz1', target: '_blank', rel: 'noopener', text: '@hhrrzz1' }), '.')),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
@@ -3535,15 +3539,17 @@ function buildWeatherFields(slide) {
  * трогаем; «Обновить» перезаписывает всё.
  */
 const WX_CITIES = [
-  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, base: 'kgs', bank: 'nbkr' },
-  { id: 'tbilisi', name: 'Тбилиси', lat: 41.7151, lon: 44.8271, base: 'gel', bank: 'nbg' },
-  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, base: 'tjs', bank: 'nbt' },
-  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, base: 'kzt', bank: 'nbk' },
-  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, base: 'kzt', bank: 'nbk' },
-  { id: 'baku', name: 'Баку', lat: 40.4093, lon: 49.8671, base: 'azn', bank: 'cbar' },
-  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, base: 'uzs', bank: 'cbu' },
+  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, tz: 'Asia/Bishkek', gm: 'bishkek-5327', base: 'kgs', bank: 'nbkr' },
+  { id: 'tbilisi', name: 'Тбилиси', lat: 41.7151, lon: 44.8271, tz: 'Asia/Tbilisi', gm: 'tbilisi-5277', base: 'gel', bank: 'nbg' },
+  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, tz: 'Asia/Dushanbe', gm: 'dushanbe-5358', base: 'tjs', bank: 'nbt' },
+  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, tz: 'Asia/Almaty', gm: 'almaty-5205', base: 'kzt', bank: 'nbk' },
+  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, tz: 'Asia/Almaty', gm: 'astana-5164', base: 'kzt', bank: 'nbk' },
+  { id: 'baku', name: 'Баку', lat: 40.4093, lon: 49.8671, tz: 'Asia/Baku', gm: 'baku-5302', base: 'azn', bank: 'cbar' },
+  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, tz: 'Asia/Tashkent', gm: 'tashkent-5331', base: 'uzs', bank: 'cbu' },
 ];
 const WX_HOURS = { tMorn: 9, tDay: 14, tEve: 19 };
+const WX_SOURCES = [['gismeteo', 'Gismeteo'], ['openmeteo', 'Open-Meteo']];
+const GM_DAYS = 9;                  // Gismeteo: страницы дней — сегодня и ещё 9 вперёд
 const WX_TYPE_DELAY = 800;          // пауза после ввода даты, мс
 const WX_FORECAST_DAYS = 15;        // Open-Meteo: прогноз на 16 дней вперёд
 const WX_PAST_DAYS = 90;            // старше — из архива
@@ -3632,7 +3638,7 @@ function wxFetchJson(url) {
   return wxCache.get(url);
 }
 
-async function fetchWeather(city, date) {
+async function fetchOpenMeteo(city, date) {
   const off = daysFromToday(date);
   if (off > WX_FORECAST_DAYS) throw new Error(`прогноз — только на ${WX_FORECAST_DAYS + 1} дней вперёд`);
   const iso = isoDate(date);
@@ -3649,6 +3655,93 @@ async function fetchWeather(city, date) {
   }
   if (!out.tDay) throw new Error('нет данных на эту дату');
   return out;
+}
+
+/*
+ * Gismeteo: у сайта нет открытого API, но страницы прогноза отдаются с
+ * CORS «*» — читаем страницу дня напрямую: 8 отметок через 3 часа (время
+ * в UTC, переводим в пояс города), температура между ближайшими отметками
+ * считается линейно. Значок дня — по описанию погоды в 14:00. Только
+ * сегодня и ещё GM_DAYS дней вперёд — дальше и в прошлом Gismeteo не
+ * показывает (тогда падаем на Open-Meteo, см. fetchWeather).
+ */
+function gmSlug(off) { return off === 0 ? '' : off === 1 ? 'tomorrow/' : `${off + 1}-day/`; }
+
+function gmEmoji(text) {
+  const t = String(text || '').toLowerCase();
+  if (/гроз/.test(t)) return '⛈️';
+  if (/снег|метел|град/.test(t)) return /дожд/.test(t) ? '🌨️' : '❄️';
+  if (/небольшой дождь|морос/.test(t)) return '🌦️';
+  if (/дожд|ливень/.test(t)) return '🌧️';
+  if (/туман|дымк/.test(t)) return '🌫️';
+  if (/безоблач|ясно/.test(t)) return '☀️';
+  if (/малооблач/.test(t)) return '🌤️';
+  if (/пасмурн/.test(t)) return '☁️';
+  if (/облачно/.test(t)) return '⛅';
+  return null;
+}
+
+/* Местные часы (дробные) для метки времени в поясе tz → { day: 'YYYY-MM-DD', h }. */
+function localParts(ts, tz) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const o = {};
+  for (const p of f.formatToParts(new Date(ts * 1000))) o[p.type] = p.value;
+  return { day: `${o.year}-${o.month}-${o.day}`, h: +o.hour + +o.minute / 60 };
+}
+
+async function fetchGismeteo(city, date) {
+  const off = daysFromToday(date);
+  if (off < 0 || off > GM_DAYS) throw new Error(`Gismeteo показывает только сегодня и ${GM_DAYS} дней вперёд`);
+  const url = `https://www.gismeteo.ru/weather-${city.gm}/${gmSlug(off)}`;
+  if (!wxCache.has(url)) {
+    const p = fetch(url, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    });
+    p.catch(() => wxCache.delete(url));
+    wxCache.set(url, p);
+  }
+  const doc = new DOMParser().parseFromString(await wxCache.get(url), 'text/html');
+  const stamps = [...doc.querySelectorAll('.widget-row-datetime-time [timestamp]')].slice(0, 8).map(e => +e.getAttribute('timestamp'));
+  const temps = [...doc.querySelectorAll('.widget-row-chart-temperature-air temperature-value')].map(e => parseFloat(e.getAttribute('value')));
+  const tips = [...doc.querySelectorAll('.widget-row-icon .row-item')].map(e => e.getAttribute('data-tooltip'));
+  const iso = isoDate(date);
+  const pts = stamps.map((ts, i) => ({ ...localParts(ts, city.tz), t: temps[i], tip: tips[i] }))
+    .filter(x => x.day === iso && Number.isFinite(x.t));
+  if (pts.length < 3) throw new Error('Gismeteo: нет данных на эту дату');
+  const at = hour => {
+    let lo = null, hi = null;
+    for (const x of pts) {
+      if (x.h <= hour) lo = x;
+      if (x.h >= hour && !hi) hi = x;
+    }
+    if (lo && hi && lo !== hi) return lo.t + (hi.t - lo.t) * (hour - lo.h) / (hi.h - lo.h);
+    const x = lo || hi;
+    return Math.abs(x.h - hour) <= 3 ? x.t : null;
+  };
+  const out = {};
+  for (const [key, hour] of Object.entries(WX_HOURS)) {
+    const v = at(hour);
+    if (v != null) out[key] = formatTemp(String(Math.round(v) || 0));
+  }
+  if (!out.tDay) throw new Error('Gismeteo: нет данных на эту дату');
+  const noon = pts.reduce((a, b) => (Math.abs(b.h - 14) < Math.abs(a.h - 14) ? b : a));
+  const icon = gmEmoji(noon.tip);
+  if (icon) out.wicon = icon;
+  return out;
+}
+
+/* Выбранный источник; Gismeteo не ответил / нет даты → Open-Meteo. */
+async function fetchWeather(city, date) {
+  if (state.wxSource === 'gismeteo') {
+    try {
+      return { vals: await fetchGismeteo(city, date), source: 'Gismeteo' };
+    } catch (e) {
+      const vals = await fetchOpenMeteo(city, date);
+      return { vals, source: 'Open-Meteo', note: wxErr(e) };
+    }
+  }
+  return { vals: await fetchOpenMeteo(city, date), source: 'Open-Meteo' };
 }
 
 /*
@@ -3778,7 +3871,7 @@ async function autoWeather(slide, { force = false } = {}) {
     return;
   }
   const city = wxCity();
-  const key = isoDate(date) + '|' + city.id;
+  const key = isoDate(date) + '|' + city.id + '|' + state.wxSource;
   const prev = slide.opts.wx || {};
   if (!force && prev.key === key) return;
   const token = {};
@@ -3790,7 +3883,7 @@ async function autoWeather(slide, { force = false } = {}) {
   if (wxToken.get(slide.id) !== token) return;
   wxToken.delete(slide.id);
   const vals = {};
-  if (w.status === 'fulfilled') Object.assign(vals, w.value);
+  if (w.status === 'fulfilled') Object.assign(vals, w.value.vals);
   if (r.status === 'fulfilled') {
     WEATHER_RATES.forEach(([, rate], i) => {
       const v = codes[i] && r.value.rate(codes[i]);
@@ -3823,7 +3916,7 @@ async function autoWeather(slide, { force = false } = {}) {
 
   const parts = [];
   const errs = [];
-  if (w.status === 'fulfilled') parts.push('погода ' + city.name);
+  if (w.status === 'fulfilled') parts.push(`погода ${city.name} · ${w.value.source}` + (w.value.note ? ` (Gismeteo недоступен: ${w.value.note})` : ''));
   else errs.push('погода: ' + wxErr(w.reason));
   if (r.status === 'fulfilled') {
     const rd = r.value.date ? parseRuDate(r.value.date.split('-').reverse().join('.')) : null;
@@ -4222,13 +4315,14 @@ function buildSettingsForm() {
 }
 
 function savePrefs() {
-  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity });
+  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity, wxSource: state.wxSource });
 }
 function loadPrefs() {
   const p = readJson(STORE_PREFS, {});
   if (p.exportFormat === 'png' || p.exportFormat === 'jpeg') state.exportFormat = p.exportFormat;
   if (p.exportWidth === 1440 || p.exportWidth === 1080) state.exportWidth = p.exportWidth;
   if (WX_CITIES.some(c => c.id === p.wxCity)) state.wxCity = p.wxCity;
+  if (WX_SOURCES.some(o => o[0] === p.wxSource)) state.wxSource = p.wxSource;
 }
 
 /* ------------------------------------------------------------ шторка */
