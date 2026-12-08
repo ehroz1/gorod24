@@ -69,6 +69,22 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   Inter 42) and match the node positions within 1px, but colours — white
   text, white pill badge with black text — are assumptions; re-check them
   against a screenshot when the quota allows.
+- **Коллажи — рубрика «Коллажи для сайта» (проект WeProject, id `wecollage`)** (`COLLAGES` в `render.js`, 10 макетов
+  `col-*`, размеры и число ячеек — из файла «коллажи.svg» владельца): сетки
+  равных ячеек без полей, без текста/логотипа; «Мобилка» (вертикальные
+  1000×1220, 1134×1220) и «Десктоп» (горизонтальные 1000×448/506/594) — разное число фото.
+  Единственные макеты с несколькими фото: `slide.cells[i]` (объект как
+  `slide.photo`) + `slide.cell` — выбранная ячейка; `slide.photo` всегда =
+  фото выбранной ячейки (вкладка «Фото», жесты, коррекция работают как есть),
+  `syncCells` переносит его в `cells` (в `envFor`, `normalizeSlides`).
+  `env.cells[i] = {photo, transform}`, `renderCollage` отдаёт `res.photo`
+  (выбранная) и `res.cells`; нажатие на другую ячейку на превью выбирает её
+  (`cellAt`, `selectCell`), форма — `buildCellSection`. `slidePhotoIds` —
+  все фото слайда (загрузка, чистка). Видео в коллаж нельзя; экспорт 1:1
+  по размеру макета, ячейки декодируются по одной (`renderExport`).
+  Число ячеек 1…10: `slide.opts.count` (`setCellCount`) перекрывает сетку
+  макета — `collageCells(slide, L)` берёт `autoCells` (ряды из `COLLAGE_ROWS`
+  под рамку: высокая/широкая); везде использовать её, не `L.cells`.
 - **Погода — сторис** (`weather`, 1080×1920, rubric `weather`): not in
   Figma — measured from the owner's finished stories (date Bravo Pro 168,
   rows 108 / track 4, rates 110, logo `WEATHER_LOGO`; the overlay matched
@@ -107,6 +123,15 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   chips; overwrites only empty/default fields or the previous auto values
   (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
   skips cross-origin requests.
+- **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`, project `weproject` —
+  its own screen from the hub tile «WeProject»):
+  not in Figma — measured from the owner's example stories. Raleway
+  (`brand/fonts/accent.ttf` Medium 500, `accent-bold.ttf` Bold 700 →
+  family `G24Accent`, font key `accent`; `st.weight` picks 500/700, bold
+  runs work). Title 64/70 Bold, body 43/48 Medium, x 90, width 935; text
+  bottom-anchored at `WE_TEXT_BOTTOM` (title shrinks to `WE_TITLE_MIN` if that saves a line), photo band above it (`WE_BAND_*`),
+  field `more` («Подробнее», optional) + chevron at `WE_MORE_TOP`. No
+  logo (`noLogo` hides the logo picker).
 - Photos: `drawPhotoRect` / `drawPhotoQuad` (rotated slot, `bleed` hides the
   black placeholder edge) → `drawCover` = object-fit: cover with
   `transform {zoom, x, y}`; `x/y` are design units from centre, clamped so no
@@ -129,7 +154,9 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 - **Brand tone** (`slide.opts.tone === 'brand'`, «Фирменный цвет»):
   every render function takes light text/arrows from `ink(slide)` and
   plates / white card backgrounds from `paper(slide)`, which return
-  `BRAND_CREAM` (#FEF3BD) instead of white. Logos keep `WHITE`/`BLACK`
+  `brandColor(slide)` instead of white — `slide.opts.toneColor` (own colour,
+  picker «Цвет» under the switch, `setToneColor`; «на всех слайдах» copies it)
+  or `BRAND_CREAM` (#FEF3BD) by default. Logos keep `WHITE`/`BLACK`
   (they pick the tinted asset), dark text on plates stays black. New
   layouts must use `ink()`/`paper()` rather than `WHITE` for those roles.
 - **Frame position** (`L.frame` = section title, on fav-card and ev-card):
@@ -245,7 +272,7 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 
 ### Fonts
 
-Families: `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
+Families: `G24Sport` / `G24SportLabel` (WE Sport, see above), `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
 (Inter 4.0: 400 and 700, normal and italic — `body*.ttf`, the 700 faces are
 for bold/italic inside fields). `build.py` embeds `brand/fonts/title.*`
 (Bravo Pro 1.101 — replaced BravoRG, same metrics and advance widths, adds Ҷҷ Əə ₸; 1.101 only fixes the orientation of the schwa glyphs Ә ә Ə ə) / `display.*` (NauryzRedKeds.ttf) — both supplied by the owner
@@ -458,6 +485,48 @@ against the Figma screenshots and matches (line breaks differ only where
   shows «Доступна новая версия» → `updateApp()`: save, remember the open
   draft in `sessionStorage` (`reopenAfterUpdate` on start), refetch the page
   with `cache: 'reload'`, `location.reload()`.
+
+- **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
+  owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
+  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`; EduBridge is a link to edubridge.picta.cc), `HUB_TELEGRAM`
+  (WE Sport + 3 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
+  сборник креатора, Photoroom; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
+  mostly stubs; theme and install work). Only Город 24 is live; stubs call
+  `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
+  `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser
+  back returns to the hub via `popstate`); `btnHub` on the Город 24 home.
+
+- **WE Sport** (`ws-post`, 1280×720, rubric `wesport`, `project: 'wesport'`;
+  hub → Телеграм → «WE Sport @wesportmedia», `#wesport`): posts for the
+  Telegram channel, measured from the owner's SVG of 22 cards (not Figma).
+  `renderSport`: bg colour, huge word (Bebas Neue Cyrillic
+  `brand/fonts/sport-title.ttf` → `G24Sport`, 787 = cap 551, top 41) at
+  10 % (`SPORT_WORD_ALPHA`; esports 7 %; dark grey on light bgs), cutout
+  photo (`drawSportPhoto`: fits the height, bottom-anchored, no side
+  cropping — not `drawCover`), pills «WE SPORT» and the sport tag
+  (Unbounded Black 22, `sport-label.ttf` → `G24SportLabel`, white box with
+  a 4-unit inner #111 border, right-aligned, two lines allowed).
+  `SPORT_PRESETS` (22: colour, word, tag, ink) + `SPORT_WORD_XS` — the
+  word's x per card, fitted against the SVG (cards without a photo match
+  with 0 differing pixels). Slide opts: `sport`, `bg` (own colour → word
+  ink by luminance), `wordX`. Form: `buildSportPicker` (native `<select>` + colour dot) / `setSport`
+  (replaces word/tag only if empty or another preset's value),
+  `buildSportLook`; `L.sport` skips the generic «Оформление» and the
+  contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),
+  `rubricProject()` / `layoutProject()` filter rubrics, drafts and the
+  layout sheet; `state.hubProject`.
+- **Background removal** (`removeSlideBackground`, button «Убрать фон» in
+  the photo section; hub settings → «Удаление фона» → `openBgSheet`):
+  BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on
+  onnxruntime-web 1.22.0 (JSEP; 1.31's C++ WebGPU EP needs 10 storage buffers per shader, Safari/Mac allow 9) from jsDelivr, own GPUDevice with the adapter's max limits, **WebGPU only** — on WASM the
+  model hits the 4 GB heap (`std::bad_alloc`, verified). fp16 (490 MB) if
+  the adapter has `shader-f16`, else fp32 (973 MB). Downloaded once with
+  progress/cancel into Cache Storage `BG_CACHE`; input RGB 1024² with
+  ImageNet mean/std, output logits → sigmoid → alpha at full size. The
+  result is stored as a new PNG photo (`importPhoto` keeps PNG/WebP as PNG
+  so alpha survives). Without WebGPU the sheet links to Photoroom. The
+  pipeline was checked against native onnxruntime; real-GPU inference
+  could not be run in the cloud container (SwiftShader, no f16).
 
 ### Mobile layout (the priority)
 
