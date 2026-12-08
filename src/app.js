@@ -103,7 +103,7 @@ const FIELD_LABELS = {
 };
 
 const el = {};
-['home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
+['hub', 'hubLogo', 'hubProjects', 'hubTelegram', 'hubSites', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
  'docName', 'docRubric', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
@@ -111,7 +111,7 @@ const el = {};
   .forEach(id => { el[id] = document.getElementById(id); });
 
 const state = {
-  screen: 'home',
+  screen: 'hub',         // hub (все проекты) → home (Город 24) → editor
   project: null,
   current: 0,
   tab: 'slide',
@@ -306,9 +306,9 @@ function wireInstallBanner() {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (state.screen === 'home') showInstallBanner('android');
+    if (state.screen !== 'editor') showInstallBanner('android');
   });
-  if (isIosDevice()) setTimeout(() => { if (state.screen === 'home') showInstallBanner('ios'); }, 1500);
+  if (isIosDevice()) setTimeout(() => { if (state.screen !== 'editor') showInstallBanner('ios'); }, 1500);
   document.getElementById('installBannerAction').addEventListener('click', async () => {
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
@@ -436,6 +436,8 @@ async function setLogoFrom(src) {
   assets.logoMass = inkMass(trimmed);
   const img2 = h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' });
   el.brandLogo.replaceChildren(img2);
+  const tileLogo = document.getElementById('hubLogoGorod24');
+  if (tileLogo) tileLogo.replaceChildren(h('img', { src: img2.src, alt: '' }));
 }
 
 async function loadBrand() {
@@ -5273,6 +5275,109 @@ function openMagicSheet() {
   setTimeout(() => area.focus(), 250);
 }
 
+/* ------------------------------------------------- главный экран (хаб) */
+/*
+ * Одна ссылка на все конструкторы. Пока работает только «Город 24»,
+ * остальные плитки — заглушки («Скоро»). Логотипы проектов берём из
+ * BUNDLED_PARTNERS (brand/partners/, белые версии). Вход в Город 24
+ * пишет #gorod24 в адрес: ссылку можно сохранить, «Назад» в браузере
+ * и на Android возвращает в хаб.
+ */
+const HUB_PROJECTS = [
+  { id: 'weproject', name: 'WeProject', desc: 'Посты и карусели', partner: 'weproject' },
+  { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
+  { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
+  { id: 'edubridge', name: 'EduBridge', desc: 'Посты и карусели', partner: 'edubridge' },
+];
+const HUB_TELEGRAM = ['Кнопка 1', 'Кнопка 2', 'Кнопка 3', 'Кнопка 4'];
+const HUB_SITES = [
+  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta' },
+  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A' },
+];
+const HUB_HASH = { gorod24: '#gorod24' };
+
+function partnerSrc(id) {
+  const p = (typeof BUNDLED_PARTNERS !== 'undefined' ? BUNDLED_PARTNERS : []).find(x => x.id === id);
+  return p ? p.src : null;
+}
+
+function soon(name) { say(name + ' — раздел в разработке'); }
+
+function hubTile(item, onclick) {
+  const plate = h('span', { class: 'hub-plate', id: item.id === 'gorod24' ? 'hubLogoGorod24' : null, 'aria-hidden': 'true' });
+  const src = item.partner && partnerSrc(item.partner);
+  if (item.id === 'gorod24' && assets.logoWhite) plate.append(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
+  else if (src) plate.append(h('img', { src, alt: '', class: 'wide' }));
+  else if (item.icon) plate.append(iconSpan(item.icon));
+  else plate.append(h('span', { class: 'hub-mark', text: item.mark || item.name[0] }));
+  return h('button', { type: 'button', class: 'hub-tile' + (item.ready ? ' ready' : ''), onclick },
+    plate,
+    h('span', { class: 'hub-tile-text' },
+      h('span', { class: 'hub-name', text: item.name }),
+      h('span', { class: 'hub-desc', text: item.desc })),
+    item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
+}
+
+function renderHub() {
+  const umbrella = partnerSrc('wemedia');
+  el.hubLogo.replaceChildren(...(umbrella ? [h('img', { src: umbrella, alt: '', class: 'wide' })] : []));
+  el.hubProjects.replaceChildren(...HUB_PROJECTS.map(p =>
+    hubTile(p, () => (p.ready ? openGorod24() : soon(p.name)))));
+  el.hubTelegram.replaceChildren(...HUB_TELEGRAM.map(name =>
+    h('button', { type: 'button', class: 'hub-tg-btn', onclick: () => soon('Телеграм') },
+      iconSpan('telegram-logo'), h('span', { text: name }))));
+  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p, () => soon(p.name))));
+}
+
+function setHash(hash, push) {
+  const url = location.pathname + location.search + hash;
+  if ((location.hash || '') === hash) return;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch { /* file:// и т.п. */ }
+}
+
+function showScreen(name) {
+  el.hub.hidden = name !== 'hub';
+  el.home.hidden = name !== 'home';
+  el.editor.hidden = name !== 'editor';
+}
+
+function showHub() {
+  if (state.screen === 'editor') showHome();
+  state.screen = 'hub';
+  showScreen('hub');
+  setHash('', false);
+  renderHub();
+  window.scrollTo(0, 0);
+}
+
+function openGorod24() {
+  setHash(HUB_HASH.gorod24, true);
+  showHome();
+}
+
+function openHubSettings() {
+  const row = (icon, title, sub, onclick, badge) =>
+    h('button', { type: 'button', class: 'hub-row', onclick },
+      h('span', { class: 'hub-row-ico' }, iconSpan(icon)),
+      h('span', { class: 'hub-tile-text' },
+        h('span', { class: 'hub-name', text: title }),
+        h('span', { class: 'hub-desc', text: sub })),
+      badge ? h('span', { class: 'hub-soon', text: badge }) : iconSpan('caret-right'));
+  const install = () => {
+    closeSheet();
+    if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
+    if (isStandaloneDisplay()) say('Конструктор уже установлен');
+    else showInstallBanner(isIosDevice() ? 'ios' : 'android');
+  };
+  const body = h('div', { class: 'hub-rows' },
+    row('download-simple', 'Дополнения', 'Шрифты, шаблоны и наборы для проектов', () => soon('Дополнения'), 'Скоро'),
+    row('arrow-right', 'Вход', 'Черновики на всех устройствах', () => soon('Вход'), 'Скоро'),
+    row('sliders-horizontal', 'Настройки', 'Общие для всех проектов конструктора', () => soon('Настройки'), 'Скоро'),
+    row('moon', 'Тема', 'Светлая или тёмная', () => { toggleTheme(); }),
+    row('upload-simple', 'Установить на телефон', 'Иконка на экране, работает без интернета', install));
+  openSheet('Дополнения и настройки', body);
+}
+
 /* ------------------------------------------------------------ стартовый */
 
 function renderHome() {
@@ -5379,8 +5484,8 @@ function showHome() {
   state.screen = 'home';
   state.project = null;
   freeMedia();
-  el.editor.hidden = true;
-  el.home.hidden = false;
+  showScreen('home');
+  setHash(HUB_HASH.gorod24, false);
   document.body.classList.remove('editing');
   renderHome();
   window.scrollTo(0, 0);
@@ -5389,8 +5494,7 @@ function showHome() {
 function showEditor() {
   state.screen = 'editor';
   hideInstallBanner();
-  el.home.hidden = true;
-  el.editor.hidden = false;
+  showScreen('editor');
   document.body.classList.add('editing');
   refreshEditor(true);
   // один раз: текст можно править нажатием прямо на превью
@@ -5461,6 +5565,14 @@ function wireEvents() {
   document.getElementById('btnImportProject').addEventListener('click', importProjectFile);
   document.getElementById('btnMagic').addEventListener('click', openMagicSheet);
   document.getElementById('btnHome').addEventListener('click', showHome);
+  document.getElementById('btnHub').addEventListener('click', showHub);
+  document.getElementById('btnHubSettings').addEventListener('click', openHubSettings);
+  document.getElementById('btnHubSettingsRow').addEventListener('click', openHubSettings);
+  // «Назад» браузера / Android: из Города 24 — в хаб, по ссылке с #gorod24 — обратно
+  window.addEventListener('popstate', () => {
+    if (location.hash === HUB_HASH.gorod24) { if (state.screen === 'hub') showHome(); }
+    else if (state.screen !== 'hub') showHub();
+  });
   document.getElementById('btnExport').addEventListener('click', openExportSheet);
   el.btnUndo.addEventListener('click', undo);
   el.btnRedo.addEventListener('click', redo);
@@ -5594,7 +5706,8 @@ async function start() {
   wireInstallBanner();
   openDb();
   await Promise.all([loadFonts(), loadBrand()]);
-  renderHome();
+  if (location.hash === HUB_HASH.gorod24) showHome();
+  else renderHub();
   reopenAfterUpdate();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('service-worker.js').catch(() => { /* офлайна не будет — не страшно */ });

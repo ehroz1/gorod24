@@ -459,6 +459,16 @@ against the Figma screenshots and matches (line breaks differ only where
   draft in `sessionStorage` (`reopenAfterUpdate` on start), refetch the page
   with `cache: 'reload'`, `location.reload()`.
 
+- **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
+  owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
+  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`), `HUB_TELEGRAM`
+  (4 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
+  сборник креатора) and «Дополнения, вход и настройки» (`openHubSettings`,
+  mostly stubs; theme and install work). Only Город 24 is live; stubs call
+  `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
+  `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser
+  back returns to the hub via `popstate`); `btnHub` on the Город 24 home.
+
 ### Mobile layout (the priority)
 
 - `<900px`: fixed editor sized to the **visual viewport** (`syncViewport` →
