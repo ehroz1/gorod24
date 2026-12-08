@@ -26,34 +26,23 @@ const FONT_FAMILY = {
   title: "'G24TitleUser', 'G24Title', 'G24Body', sans-serif",      // Bravo Pro
   display: "'G24DisplayUser', 'G24Display', 'G24Body', sans-serif", // Nauryz Red Keds
   body: "'G24Body', sans-serif",                        // Inter
-<<<<<<< HEAD
   accent: "'G24Accent', 'G24Body', sans-serif",         // Raleway (WE project)
-=======
   // WE Sport (телеграм @wesportmedia)
   sport: "'G24Sport', 'G24Body', sans-serif",            // Bebas Neue Cyrillic
   sportLabel: "'G24SportLabel', 'G24Body', sans-serif",   // Unbounded Black
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
 };
 
 // Высота прописных в долях кегля — по макету (высоты текстовых блоков
 // с text-box-trim): Bravo Pro 150px → 105, Nauryz 115px → 82, Inter 60px → 44.
 // Реальная высота меряется в браузере (capRatio), эти числа — запас на
 // случай, если measureText не отдаёт actualBoundingBoxAscent.
-<<<<<<< HEAD
-const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727, accent: 0.71 };
-=======
-const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727, sport: 0.70, sportLabel: 0.75 };
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
+const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727, sport: 0.70, sportLabel: 0.75, accent: 0.71 };
 
 // Сжатие по горизонтали для запасных шрифтов. Bravo Pro очень узкий, и
 // запасной Oswald без сжатия ломал бы строки совсем не так, как в макете.
 // Пока настоящий шрифт не добавлен, app.js ставит сюда < 1; с настоящим
 // шрифтом всегда 1.
-<<<<<<< HEAD
-const FONT_STRETCH = { title: 1, display: 1, body: 1, accent: 1 };
-=======
-const FONT_STRETCH = { title: 1, display: 1, body: 1, sport: 1, sportLabel: 1 };
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
+const FONT_STRETCH = { title: 1, display: 1, body: 1, sport: 1, sportLabel: 1, accent: 1 };
 const INTER_LEAD = 1.21;   // «normal» межстрочный у Inter в Figma
 
 const WHITE = '#ffffff';
@@ -1866,15 +1855,14 @@ const LAYOUTS = {
           curA: '$', curB: '€', curC: '₽', rateA: '87,45', rateB: '102,16', rateC: '1,046' },
     render: renderWeather,
   },
-<<<<<<< HEAD
   'we-article': {
     name: 'WE project — анонс статьи', short: 'Анонс', size: [1080, 1920],
-    fields: ['title', 'body', 'more'], photo: true, align: 'left', valign: 'bottom', noLogo: true,   // логотипа в анонсе нет
+    fields: ['title', 'body', 'more'], photo: true, align: 'left', valign: 'bottom', noLogo: true, project: 'weproject',   // логотипа в анонсе нет
     defaults: () => ({ more: 'Подробнее' }),
     ph: { title: 'Заголовок статьи в две-три строки', more: 'Подробнее',
           body: 'Пара предложений о том, о чём статья и почему её стоит прочитать.' },
     render: renderWeArticle,
-=======
+  },
   'ws-post': {
     name: 'WE Sport — пост', short: 'Пост', size: [SPORT_W, SPORT_H],
     fields: ['word', 'tag'], photo: true, sport: true, project: 'wesport', fixedAlign: true, noLook: true,
@@ -1882,7 +1870,6 @@ const LAYOUTS = {
     defaults: () => ({ word: SPORT_PRESETS[0].word, tag: SPORT_PRESETS[0].label }),
     ph: { word: 'ФУТБОЛ', tag: 'Футбол' },
     render: renderSport,
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
   },
 };
 

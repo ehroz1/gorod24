@@ -107,7 +107,8 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   chips; overwrites only empty/default fields or the previous auto values
   (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
   skips cross-origin requests.
-- **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`):
+- **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`, project `weproject` —
+  its own screen from the hub tile «WeProject»):
   not in Figma — measured from the owner's example stories. Raleway
   (`brand/fonts/accent.ttf` Medium 500, `accent-bold.ttf` Bold 700 →
   family `G24Accent`, font key `accent`; `st.weight` picks 500/700, bold

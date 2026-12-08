@@ -61,18 +61,17 @@ const RUBRICS = [
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
   { id: 'weather', name: 'Погода', desc: 'Сторис: погода и курсы валют, 1080×1920',
     slides: ['weather'], card: 'weather', layouts: ['weather'] },
-<<<<<<< HEAD
-  { id: 'we', name: 'WEproject', desc: 'Сторис: анонс статьи — фото, заголовок, текст, «Подробнее»',
+  // WeProject — свой экран в хабе
+  { id: 'we', project: 'weproject', name: 'Анонс статьи', desc: 'Сторис: анонс статьи — фото, заголовок, текст, «Подробнее»',
     slides: ['we-article'], card: 'we-article', layouts: ['we-article'] },
-=======
   // WE Sport — телеграм-канал @wesportmedia (свой экран в хабе, project)
   { id: 'wesport', project: 'wesport', name: 'Пост в канал', desc: 'Карточка 1280×720: вид спорта, фото, плашки',
     slides: ['ws-post'], card: 'ws-post', layouts: ['ws-post'] },
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
 ];
 /* Проекты в хабе, у которых есть экран с рубриками и черновиками. */
 const PROJECTS = {
   gorod24: { name: 'Город 24', sub: 'обложки и карусели', hash: '#gorod24', magic: true },
+  weproject: { name: 'WeProject', sub: 'анонсы статей для сторис', hash: '#weproject', magic: false },
   wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false },
 };
 function rubricProject(r) { return (r && r.project) || 'gorod24'; }
@@ -514,13 +513,8 @@ function missingFonts() {
 }
 
 async function loadFonts() {
-<<<<<<< HEAD
-  const specs = ['400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
-    '700 40px G24Body', 'italic 700 40px G24Body', '500 40px G24Accent', '700 40px G24Accent'];
-=======
   const specs = ['400 40px G24Sport', '400 40px G24SportLabel', '400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
-    '700 40px G24Body', 'italic 700 40px G24Body'];
->>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
+    '700 40px G24Body', 'italic 700 40px G24Body', '500 40px G24Accent', '700 40px G24Accent'];
   if (document.fonts && document.fonts.load) {
     await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
   }
@@ -5604,7 +5598,7 @@ async function openBgSheet(thenRemove = false) {
  * и на Android возвращает в хаб.
  */
 const HUB_PROJECTS = [
-  { id: 'weproject', name: 'WeProject', desc: 'Посты и карусели', partner: 'weproject' },
+  { id: 'weproject', name: 'WeProject', desc: 'Анонсы статей для сторис', partner: 'weproject', ready: true },
   { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
   { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
   { id: 'edubridge', name: 'EduBridge', desc: 'Посты и карусели', partner: 'edubridge' },
@@ -5721,7 +5715,7 @@ function renderHome() {
   el.homeName.textContent = proj.name;
   el.homeSub.textContent = proj.sub;
   el.magicSection.hidden = !proj.magic;
-  const wesport = state.hubProject === 'wesport';
+  const wesport = state.hubProject === 'wesport' || state.hubProject === 'weproject';
   el.brandLogo.classList.toggle('sport', wesport);
   if (wesport) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: 'WE' }));
   else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
