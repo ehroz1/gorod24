@@ -5793,7 +5793,7 @@ const HUB_PROJECTS = [
   { id: 'weproject', name: 'WeProject', desc: 'Анонсы статей для сторис', partner: 'weproject', ready: true },
   { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
   { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
-  { id: 'edubridge', name: 'EduBridge', desc: 'Посты и карусели', partner: 'edubridge' },
+  { id: 'edubridge', name: 'EduBridge', desc: 'edubridge.picta.cc', partner: 'edubridge', url: 'https://edubridge.picta.cc' },
 ];
 // project — открывает экран проекта (PROJECTS), иначе заглушка
 const HUB_TELEGRAM = [

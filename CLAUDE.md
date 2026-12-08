@@ -488,7 +488,7 @@ against the Figma screenshots and matches (line breaks differ only where
 
 - **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
   owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
-  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`), `HUB_TELEGRAM`
+  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`; EduBridge is a link to edubridge.picta.cc), `HUB_TELEGRAM`
   (WE Sport + 3 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
   сборник креатора, Photoroom; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
   mostly stubs; theme and install work). Only Город 24 is live; stubs call
