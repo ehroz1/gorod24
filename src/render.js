@@ -26,19 +26,22 @@ const FONT_FAMILY = {
   title: "'G24TitleUser', 'G24Title', 'G24Body', sans-serif",      // Bravo Pro
   display: "'G24DisplayUser', 'G24Display', 'G24Body', sans-serif", // Nauryz Red Keds
   body: "'G24Body', sans-serif",                        // Inter
+  // WE Sport (телеграм @wesportmedia)
+  sport: "'G24Sport', 'G24Body', sans-serif",            // Bebas Neue Cyrillic
+  sportLabel: "'G24SportLabel', 'G24Body', sans-serif",   // Unbounded Black
 };
 
 // Высота прописных в долях кегля — по макету (высоты текстовых блоков
 // с text-box-trim): Bravo Pro 150px → 105, Nauryz 115px → 82, Inter 60px → 44.
 // Реальная высота меряется в браузере (capRatio), эти числа — запас на
 // случай, если measureText не отдаёт actualBoundingBoxAscent.
-const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727 };
+const CAP_DEFAULT = { title: 0.70, display: 0.713, body: 0.727, sport: 0.70, sportLabel: 0.75 };
 
 // Сжатие по горизонтали для запасных шрифтов. Bravo Pro очень узкий, и
 // запасной Oswald без сжатия ломал бы строки совсем не так, как в макете.
 // Пока настоящий шрифт не добавлен, app.js ставит сюда < 1; с настоящим
 // шрифтом всегда 1.
-const FONT_STRETCH = { title: 1, display: 1, body: 1 };
+const FONT_STRETCH = { title: 1, display: 1, body: 1, sport: 1, sportLabel: 1 };
 const INTER_LEAD = 1.21;   // «normal» межстрочный у Inter в Figma
 
 const WHITE = '#ffffff';
@@ -1508,6 +1511,156 @@ function renderWeather(ctx, slide, env, L) {
   return { overflow, photo };
 }
 
+
+/* ------------------------------------------------------------ WE Sport */
+/*
+ * Посты телеграм-канала @wesportmedia, 1280×720 (макет — 22 карточки
+ * «Frame 2136139974», размеры сняты с SVG). Цветной фон, огромное слово
+ * Bebas Neue (белое 10 %, на светлых фонах — тёмное 10 %), вырезанное фото
+ * спортсмена, плашки «WE SPORT» (слева) и вид спорта (справа, белая с
+ * чёрной обводкой 4). Слово начинается за левым краем и обрезается — так в
+ * макете. Цвет и слово задаются видом спорта (SPORT_PRESETS) или вручную.
+ */
+const SPORT_W = 1280, SPORT_H = 720;
+const SPORT_WORD = { font: 'sport', size: 787, lead: 700, track: 0 };    // прописные 551: 41 → 592
+const SPORT_WORD_TOP = 41;
+const SPORT_WORD_X = -120;          // слово уходит за левый край (свой цвет / неизвестный вид)
+const SPORT_WORD_ALPHA = 0.1;
+const SPORT_TAG = { font: 'sportLabel', size: 22, lead: 28.5, track: 0 };
+const SPORT_PILL = { x: 50, y: 633, w: 186, h: 47 };   // «WE SPORT»
+const SPORT_LABEL = { right: 1230, bottom: 680, padX: 18, padY: 15, border: 4, minH: 47 };
+const SPORT_DARK = '#111111';
+
+// где начинается слово в каждой карточке макета (подобрано по SVG до пикселя)
+const SPORT_WORD_XS = {
+  football: -136, tennis: -90, esports: -151, cricket: -144, hockey: -181, handball: -793,
+  volleyball: -184, tabletennis: -122, basketball: -92, baseball: -125, rugby: -81, golf: -44,
+  f1: -311, motorsport: -102, amfootball: -478, athletics: -141, chess: -170, boxing: -37,
+  combat: -133, cycling: -52, swimming: -152, shooting: -109,
+};
+// фон, слово на фоне, подпись (с переносом, как в макете), цвет слова (на светлых
+// фонах — тёмный) и его прозрачность, если не 10 %
+const SPORT_PRESETS = [
+  ['football', '#2FA05A', 'ФУТБОЛ', 'Футбол'],
+  ['tennis', '#BFD03F', 'ТЕННИС', 'Теннис'],
+  ['esports', '#7B5BD6', 'КИБЕРСПОРТ', 'Киберспорт', WHITE, 0.07],
+  ['cricket', '#D8C27A', 'КРИКЕТ', 'Крикет'],
+  ['hockey', '#8DD3FF', 'ХОККЕЙ', 'Хоккей'],
+  ['handball', '#E72B80', 'ГАНДБОЛ', 'Гандбол'],
+  ['volleyball', '#438EFF', 'ВОЛЕЙБОЛ', 'Волейбол'],
+  ['tabletennis', '#FF5238', 'НАСТОЛЬНЫЙ', 'Настольный\nтеннис'],
+  ['basketball', '#FF822F', 'БАСКЕТБОЛ', 'Баскетбол'],
+  ['baseball', '#9E2B33', 'БЕЙСБОЛ', 'Бейсбол'],
+  ['rugby', '#AC6513', 'РЕГБИ', 'Регби'],
+  ['golf', '#A1E66A', 'ГОЛЬФ', 'Гольф'],
+  ['f1', '#F81504', 'ФОРМУЛА-1', 'Формула-1'],
+  ['motorsport', '#9AA3AD', 'АВТОСПОРТ', 'Автоспорт'],
+  ['amfootball', '#5B3420', 'АМЕРИКАНСКИЙ', 'Американский\nфутбол'],
+  ['athletics', '#F48C6E', 'ЛЁГКАЯ', 'Легкая\nатлетика'],
+  ['chess', '#E8E2C8', 'ШАХМАТЫ', 'Шахматы', '#000000'],
+  ['boxing', '#B32030', 'БОКС', 'Бокс'],
+  ['combat', '#2B2B2B', 'СМЕШАННЫЕ', 'Единоборства'],
+  ['cycling', '#FFCD35', 'ВЕЛОСПОРТ', 'Велоспорт', '#626262'],
+  ['swimming', '#19C1D2', 'ПЛАВАНИЕ', 'Плавание'],
+  ['shooting', '#DDDDDD', 'СТРЕЛЬБА', 'Стрельба', '#969696'],
+].map(([id, color, word, label, ink, alpha]) => ({
+  id, color, word, label, ink: ink || WHITE, alpha: alpha || SPORT_WORD_ALPHA, x: SPORT_WORD_XS[id] ?? SPORT_WORD_X }));
+const SPORT_BY_ID = Object.fromEntries(SPORT_PRESETS.map(p => [p.id, p]));
+
+function hexLuma(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+/* Цвет фона и слова: вид спорта из opts.sport, цвет можно поменять (opts.bg). */
+function sportStyle(slide) {
+  const o = (slide && slide.opts) || {};
+  const preset = SPORT_BY_ID[o.sport] || SPORT_PRESETS[0];
+  const bg = /^#[0-9a-f]{6}$/i.test(o.bg || '') ? o.bg : preset.color;
+  // свой цвет фона: на светлом слово тёмное, на тёмном — белое
+  const wordColor = o.bg && o.bg !== preset.color ? (hexLuma(bg) > 0.6 ? '#000000' : WHITE) : preset.ink;
+  return { preset, bg, wordColor, wordAlpha: o.bg && o.bg !== preset.color ? SPORT_WORD_ALPHA : preset.alpha };
+}
+
+/* Сдвиг слова по горизонтали (ползунок в форме), единицы макета. */
+function sportWordX(slide) {
+  const v = Number(slide && slide.opts && slide.opts.wordX);
+  return sportStyle(slide).preset.x + (Number.isFinite(v) ? Math.max(-1200, Math.min(600, v)) : 0);
+}
+
+/*
+ * Вырезанное фото: по высоте кадра, низом к низу, без обрезки по бокам
+ * (вокруг — цвет фона). zoom увеличивает от низа, x — сдвиг центра
+ * влево-вправо, y — только вниз (спортсмен не «висит» в воздухе).
+ */
+function drawSportPhoto(ctx, env, W, H) {
+  const img = env.photo;
+  const box = { shape: 'rect', x: 0, y: 0, w: W, h: H, deg: 0, applied: null };
+  if (!img) return box;
+  const [iw, ih] = mediaSize(img);
+  if (!iw || !ih) return box;
+  const t = env.transform || {};
+  const zoom = Math.min(Math.max(t.zoom || 1, 1), 5);
+  const s = H / ih * zoom;
+  const dw = iw * s, dh = ih * s;
+  const mx = W / 2 + dw / 2 - 80;     // от фото остаётся видно хотя бы 80
+  const ox = Math.min(Math.max(t.x || 0, -mx), mx);
+  const oy = Math.min(Math.max(t.y || 0, 0), dh * 0.8);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  if (t.flipH) {
+    ctx.translate(W / 2 + ox, 0); ctx.scale(-1, 1);
+    ctx.drawImage(img, -dw / 2, H - dh + oy, dw, dh);
+  } else {
+    ctx.drawImage(img, W / 2 + ox - dw / 2, H - dh + oy, dw, dh);
+  }
+  ctx.restore();
+  box.applied = { x: ox, y: oy, scale: s };
+  return box;
+}
+
+function renderSport(ctx, slide, env, L) {
+  const { W, H } = L;
+  const st = sportStyle(slide);
+  ctx.fillStyle = st.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // слово на фоне: одна строка — как в макете; несколько — по центру того же места
+  const word = fieldBlock(ctx, slide, env, L, 'word', SPORT_WORD, 'title', 1e6, t => t.toUpperCase());
+  const wTop = SPORT_WORD_TOP - (word.height - word.cap) / 2;
+  // подсказка (пустое поле) — тем же 10 %: слово и так фоновое
+  drawBlock(ctx, word, sportWordX(slide), wTop, st.wordColor, 'left', st.wordAlpha);
+
+  const photo = drawSportPhoto(ctx, env, W, H);
+
+  // «WE SPORT»
+  const p = SPORT_PILL;
+  ctx.fillStyle = SPORT_DARK;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  const we = textBlock(ctx, 'WE SPORT', SPORT_TAG);
+  drawBlock(ctx, we, p.x, p.y + (p.h - we.cap) / 2, WHITE, 'center', 1, p.w);
+
+  // вид спорта: белая плашка с обводкой, текст по правому краю
+  const lab = fieldBlock(ctx, slide, env, L, 'tag', SPORT_TAG, 'body', 1e6, t => t.toUpperCase());
+  let overflow = false;
+  if (lab.lines.length) {
+    const b = SPORT_LABEL;
+    const bw = lab.width + 2 * b.padX;
+    const bh = Math.max(b.minH, lab.height + 2 * b.padY);
+    const bx = b.right - bw, by = b.bottom - bh + (bh > b.minH ? (bh - b.minH) / 2 : 0);
+    ctx.fillStyle = SPORT_DARK;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = paper(slide);
+    ctx.fillRect(bx + b.border, by + b.border, bw - 2 * b.border, bh - 2 * b.border);
+    drawBlock(ctx, lab, bx + b.padX, by + (bh - lab.height) / 2, SPORT_DARK, 'right', alphaOf(lab), lab.width);
+    overflow = real(lab) && bx < p.x + p.w + 40;
+  }
+  return { overflow, photo };
+}
+
 /*
  * Все макеты. fields — какие поля есть у слайда (порядок = порядок в форме),
  * photo — есть ли место под фото, shade — есть ли «тень» (затемнение),
@@ -1639,6 +1792,14 @@ const LAYOUTS = {
     ph: { day: () => ruDayMonth(), wicon: '☀️', ficon: '💵', tMorn: '+12', tDay: '+18', tEve: '+14',
           curA: '$', curB: '€', curC: '₽', rateA: '87,45', rateB: '102,16', rateC: '1,046' },
     render: renderWeather,
+  },
+  'ws-post': {
+    name: 'WE Sport — пост', short: 'Пост', size: [SPORT_W, SPORT_H],
+    fields: ['word', 'tag'], photo: true, sport: true, project: 'wesport', fixedAlign: true, noLook: true,
+    sizeKeys: { title: 'word', body: 'tag' },
+    defaults: () => ({ word: SPORT_PRESETS[0].word, tag: SPORT_PRESETS[0].label }),
+    ph: { word: 'ФУТБОЛ', tag: 'Футбол' },
+    render: renderSport,
   },
 };
 

@@ -245,7 +245,7 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 
 ### Fonts
 
-Families: `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
+Families: `G24Sport` / `G24SportLabel` (WE Sport, see above), `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
 (Inter 4.0: 400 and 700, normal and italic — `body*.ttf`, the 700 faces are
 for bold/italic inside fields). `build.py` embeds `brand/fonts/title.*`
 (Bravo Pro 1.101 — replaced BravoRG, same metrics and advance widths, adds Ҷҷ Əə ₸; 1.101 only fixes the orientation of the schwa glyphs Ә ә Ə ə) / `display.*` (NauryzRedKeds.ttf) — both supplied by the owner
@@ -462,12 +462,44 @@ against the Figma screenshots and matches (line breaks differ only where
 - **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
   owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
   TheTech, EduBridge — logos from `BUNDLED_PARTNERS`), `HUB_TELEGRAM`
-  (4 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
-  сборник креатора; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
+  (WE Sport + 3 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
+  сборник креатора, Photoroom; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
   mostly stubs; theme and install work). Only Город 24 is live; stubs call
   `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
   `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser
   back returns to the hub via `popstate`); `btnHub` on the Город 24 home.
+
+- **WE Sport** (`ws-post`, 1280×720, rubric `wesport`, `project: 'wesport'`;
+  hub → Телеграм → «WE Sport @wesportmedia», `#wesport`): posts for the
+  Telegram channel, measured from the owner's SVG of 22 cards (not Figma).
+  `renderSport`: bg colour, huge word (Bebas Neue Cyrillic
+  `brand/fonts/sport-title.ttf` → `G24Sport`, 787 = cap 551, top 41) at
+  10 % (`SPORT_WORD_ALPHA`; esports 7 %; dark grey on light bgs), cutout
+  photo (`drawSportPhoto`: fits the height, bottom-anchored, no side
+  cropping — not `drawCover`), pills «WE SPORT» and the sport tag
+  (Unbounded Black 22, `sport-label.ttf` → `G24SportLabel`, white box with
+  a 4-unit inner #111 border, right-aligned, two lines allowed).
+  `SPORT_PRESETS` (22: colour, word, tag, ink) + `SPORT_WORD_XS` — the
+  word's x per card, fitted against the SVG (cards without a photo match
+  with 0 differing pixels). Slide opts: `sport`, `bg` (own colour → word
+  ink by luminance), `wordX`. Form: `buildSportPicker` / `setSport`
+  (replaces word/tag only if empty or another preset's value),
+  `buildSportLook`; `L.sport` skips the generic «Оформление» and the
+  contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),
+  `rubricProject()` / `layoutProject()` filter rubrics, drafts and the
+  layout sheet; `state.hubProject`.
+- **Background removal** (`removeSlideBackground`, button «Убрать фон» in
+  the photo section; hub settings → «Удаление фона» → `openBgSheet`):
+  BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on
+  onnxruntime-web 1.31.1 from jsDelivr, **WebGPU only** — on WASM the
+  model hits the 4 GB heap (`std::bad_alloc`, verified). fp16 (490 MB) if
+  the adapter has `shader-f16`, else fp32 (973 MB). Downloaded once with
+  progress/cancel into Cache Storage `BG_CACHE`; input RGB 1024² with
+  ImageNet mean/std, output logits → sigmoid → alpha at full size. The
+  result is stored as a new PNG photo (`importPhoto` keeps PNG/WebP as PNG
+  so alpha survives). Without WebGPU the sheet links to Photoroom. The
+  pipeline was checked against native onnxruntime; real-GPU inference
+  could not be run in the cloud container (SwiftShader, no f16).
 
 ### Mobile layout (the priority)
 
