@@ -346,6 +346,8 @@ span[data-icon] svg { width: 100%; height: 100%; }
 .hub-plate [data-icon] svg { width: 100%; height: 100%; }
 .hub-mark { font-weight: 900; font-size: 26px; letter-spacing: -.02em; }
 .hub-tile.ready .hub-plate { background: #000; box-shadow: 0 0 0 3px #FEF3BD; }
+a.hub-tile { text-decoration: none; }
+.hub-sites .hub-tile.ready .hub-plate { box-shadow: none; }
 .hub-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hub-name { font-weight: 800; font-size: 16px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-desc { color: var(--muted); font-size: 13px; line-height: 1.3; }

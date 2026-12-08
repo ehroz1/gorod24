@@ -463,7 +463,7 @@ against the Figma screenshots and matches (line breaks differ only where
   owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
   TheTech, EduBridge — logos from `BUNDLED_PARTNERS`), `HUB_TELEGRAM`
   (4 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
-  сборник креатора) and «Дополнения, вход и настройки» (`openHubSettings`,
+  сборник креатора; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
   mostly stubs; theme and install work). Only Город 24 is live; stubs call
   `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
   `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser

@@ -5291,8 +5291,8 @@ const HUB_PROJECTS = [
 ];
 const HUB_TELEGRAM = ['Кнопка 1', 'Кнопка 2', 'Кнопка 3', 'Кнопка 4'];
 const HUB_SITES = [
-  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta' },
-  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A' },
+  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta', url: 'https://picta.cc' },
+  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A', url: 'https://atlas.ehroz.pro' },
 ];
 const HUB_HASH = { gorod24: '#gorod24' };
 
@@ -5310,12 +5310,15 @@ function hubTile(item, onclick) {
   else if (src) plate.append(h('img', { src, alt: '', class: 'wide' }));
   else if (item.icon) plate.append(iconSpan(item.icon));
   else plate.append(h('span', { class: 'hub-mark', text: item.mark || item.name[0] }));
-  return h('button', { type: 'button', class: 'hub-tile' + (item.ready ? ' ready' : ''), onclick },
+  // сайты — обычные ссылки, открываются в новой вкладке
+  const tag = item.url ? 'a' : 'button';
+  const attrs = item.url ? { href: item.url, target: '_blank', rel: 'noopener' } : { type: 'button', onclick };
+  return h(tag, { ...attrs, class: 'hub-tile' + (item.ready || item.url ? ' ready' : '') },
     plate,
     h('span', { class: 'hub-tile-text' },
       h('span', { class: 'hub-name', text: item.name }),
       h('span', { class: 'hub-desc', text: item.desc })),
-    item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
+    item.url ? iconSpan('arrow-up-right') : item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
 }
 
 function renderHub() {
@@ -5326,7 +5329,7 @@ function renderHub() {
   el.hubTelegram.replaceChildren(...HUB_TELEGRAM.map(name =>
     h('button', { type: 'button', class: 'hub-tg-btn', onclick: () => soon('Телеграм') },
       iconSpan('telegram-logo'), h('span', { text: name }))));
-  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p, () => soon(p.name))));
+  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p)));
 }
 
 function setHash(hash, push) {
