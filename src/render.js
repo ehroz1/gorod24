@@ -1686,6 +1686,7 @@ function renderSport(ctx, slide, env, L) {
  * фото занимает всё, что выше, как в «Коммерции» (com-top). Без логотипа.
  */
 const WE_X = 90, WE_W = 935;
+const WE_TITLE_MIN = 55;      // заголовок можно уменьшить до этого кегля
 const WE_TEXT_BOTTOM = 1620;   // базовая линия последней строки текста
 const WE_PHOTO_GAP = 110;      // от низа фото до верха заголовка
 const WE_MORE_TOP = 1703;      // верх прописных «Подробнее»
@@ -1706,7 +1707,14 @@ function renderWeArticle(ctx, slide, env, L) {
   const { W, H } = L;
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
   ctx.fillStyle = paper(slide); ctx.fillRect(0, 0, W, H);
-  const title = fieldBlock(ctx, slide, env, L, 'title', T.we64, 'title', WE_W);
+  // заголовок подгоняется: если кегль чуть меньше (до WE_TITLE_MIN)
+  // экономит строку — берём его, чтобы строки заполняли ширину, как у текста
+  let title = fieldBlock(ctx, slide, env, L, 'title', T.we64, 'title', WE_W);
+  for (let sz = T.we64.size - 1; sz >= WE_TITLE_MIN && title.lines.length > 1; sz--) {
+    const st = Object.assign({}, T.we64, { size: sz, lead: T.we64.lead * sz / T.we64.size });
+    const b = fieldBlock(ctx, slide, env, L, 'title', st, 'title', WE_W);
+    if (b.lines.length < title.lines.length) title = b;
+  }
   const body = fieldBlock(ctx, slide, env, L, 'body', T.we43, 'body', WE_W);
   const more = fieldBlock(ctx, slide, env, L, 'more', T.weMore43, 'body', WE_W);
   const items = [{ block: title }, { block: body, gapAbove: 60 }];
