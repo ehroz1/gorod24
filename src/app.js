@@ -61,9 +61,22 @@ const RUBRICS = [
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
   { id: 'weather', name: 'Погода', desc: 'Сторис: погода и курсы валют, 1080×1920',
     slides: ['weather'], card: 'weather', layouts: ['weather'] },
+<<<<<<< HEAD
   { id: 'we', name: 'WEproject', desc: 'Сторис: анонс статьи — фото, заголовок, текст, «Подробнее»',
     slides: ['we-article'], card: 'we-article', layouts: ['we-article'] },
+=======
+  // WE Sport — телеграм-канал @wesportmedia (свой экран в хабе, project)
+  { id: 'wesport', project: 'wesport', name: 'Пост в канал', desc: 'Карточка 1280×720: вид спорта, фото, плашки',
+    slides: ['ws-post'], card: 'ws-post', layouts: ['ws-post'] },
+>>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
 ];
+/* Проекты в хабе, у которых есть экран с рубриками и черновиками. */
+const PROJECTS = {
+  gorod24: { name: 'Город 24', sub: 'обложки и карусели', hash: '#gorod24', magic: true },
+  wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false },
+};
+function rubricProject(r) { return (r && r.project) || 'gorod24'; }
+function layoutProject(L) { return (L && L.project) || 'gorod24'; }
 const RUBRIC_BY_ID = Object.fromEntries(RUBRICS.map(r => [r.id, r]));
 
 /* Поля формы. group: какой ползунок кегля их масштабирует. */
@@ -93,6 +106,9 @@ const FIELD_INFO = {
   rateB: { label: 'Курс, строка 2', group: 'body' },
   curC: { label: 'Валюта, строка 3', group: 'body' },
   rateC: { label: 'Курс, строка 3', group: 'body' },
+  // WE Sport
+  word: { label: 'Слово на фоне', group: 'title', hint: 'огромными буквами за спортсменом' },
+  tag: { label: 'Плашка', multiline: true, group: 'body', hint: 'Enter — вторая строка' },
 };
 // быстрый выбор эмодзи в форме погоды
 const WEATHER_ICONS = ['☀️', '🌤️', '⛅', '🌥️', '☁️', '🌦️', '🌧️', '⛈️', '🌩️', '🌨️', '❄️', '🌫️', '💨', '🌈'];
@@ -106,7 +122,7 @@ const FIELD_LABELS = {
 };
 
 const el = {};
-['home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
+['homeName', 'homeSub', 'magicSection', 'hub', 'hubLogo', 'hubProjects', 'hubTelegram', 'hubSites', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
  'docName', 'docRubric', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
@@ -114,7 +130,8 @@ const el = {};
   .forEach(id => { el[id] = document.getElementById(id); });
 
 const state = {
-  screen: 'home',
+  screen: 'hub',
+  hubProject: 'gorod24',  // чей экран рубрик открыт (PROJECTS)         // hub (все проекты) → home (Город 24) → editor
   project: null,
   current: 0,
   tab: 'slide',
@@ -309,9 +326,9 @@ function wireInstallBanner() {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (state.screen === 'home') showInstallBanner('android');
+    if (state.screen !== 'editor') showInstallBanner('android');
   });
-  if (isIosDevice()) setTimeout(() => { if (state.screen === 'home') showInstallBanner('ios'); }, 1500);
+  if (isIosDevice()) setTimeout(() => { if (state.screen !== 'editor') showInstallBanner('ios'); }, 1500);
   document.getElementById('installBannerAction').addEventListener('click', async () => {
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
@@ -439,6 +456,8 @@ async function setLogoFrom(src) {
   assets.logoMass = inkMass(trimmed);
   const img2 = h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' });
   el.brandLogo.replaceChildren(img2);
+  const tileLogo = document.getElementById('hubLogoGorod24');
+  if (tileLogo) tileLogo.replaceChildren(h('img', { src: img2.src, alt: '' }));
 }
 
 async function loadBrand() {
@@ -495,8 +514,13 @@ function missingFonts() {
 }
 
 async function loadFonts() {
+<<<<<<< HEAD
   const specs = ['400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
     '700 40px G24Body', 'italic 700 40px G24Body', '500 40px G24Accent', '700 40px G24Accent'];
+=======
+  const specs = ['400 40px G24Sport', '400 40px G24SportLabel', '400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
+    '700 40px G24Body', 'italic 700 40px G24Body'];
+>>>>>>> 5e4bfeb21724853d3bb2a4eddbc45eef62ff8394
   if (document.fonts && document.fonts.load) {
     await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
   }
@@ -915,7 +939,9 @@ async function importPhoto(file) {
   if (Math.max(w, h) > PHOTO_MAX || !plain) {
     const big = downscale(img, PHOTO_MAX);
     fw = big.width; fh = big.height;
-    blob = await canvasToBlob(big, 'image/jpeg', 0.92) || file;
+    // PNG и WebP могут быть с прозрачностью (вырезанный фон) — остаются PNG
+    const alpha = plain && /png|webp/.test(file.type);
+    blob = await canvasToBlob(big, alpha ? 'image/png' : 'image/jpeg', 0.92) || file;
     big.width = big.height = 0;
   }
   const prev = downscale(img, PREVIEW_MAX);
@@ -1433,6 +1459,7 @@ function openDraft(id) {
 function openProject(p) {
   freeMedia();
   state.project = p;
+  state.hubProject = rubricProject(rubricOf(p));   // «назад» из редактора — на экран этого проекта
   state.current = 0;
   state.undo = [];
   state.redo = [];
@@ -2388,7 +2415,8 @@ function colorLum(css) {
 function contrastIssues(slide, index, over = null) {
   const L = layoutOf(slide);
   const m = L.photo && slideMedia(slide);
-  if (!m) return [];
+  // WE Sport: тексты на плашках, слово на фоне бледное нарочно
+  if (!m || L.sport) return [];
   const s = over ? Object.assign({}, slide, {
     opts: Object.assign({}, slide.opts, over.opts),
     photo: Object.assign({}, slide.photo, over.adj ? { adj: over.adj } : {}),
@@ -3341,6 +3369,7 @@ function buildSlideForm() {
 
   // тексты
   const fields = h('div', { class: 'section' });
+  if (L.sport) fields.append(buildSportPicker(slide));
   if (L.id === 'weather') fields.append(...buildWeatherFields(slide));
   else for (const key of L.fields) fields.append(buildField(slide, key, i));
   // доп. блоки «заголовок + текст» (карточка интервью)
@@ -3420,7 +3449,8 @@ function buildSlideForm() {
     look.push(rangeRow('Затемнение', { min: 0, max: 100, value: v, unit: '%', key: 'shade',
       onInput: x => setOpt('shade', x / 100, 'shade:' + slide.id) }));
   }
-  if (look.length) root.append(section('Оформление', null, ...look));
+  if (L.sport) root.append(buildSportLook(slide));
+  else if (look.length) root.append(section('Оформление', null, ...look));
 
   // кегль и межстрочный — в пунктах (единицах макета)
   const sizeRows = buildSizeRows(slide, i);
@@ -3447,6 +3477,51 @@ function buildSlideForm() {
     act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide(), 'Удалить'))));
 
   return root;
+}
+
+/*
+ * WE Sport: вид спорта (22 из макета) задаёт фон, слово и подпись. Слово
+ * и подпись меняются, только если в них стояло значение другого вида
+ * спорта или пусто — набранное вручную не трогаем.
+ */
+function buildSportPicker(slide) {
+  const st = sportStyle(slide);
+  // выпадающий список (системный — на телефоне открывается колесом/листом);
+  // кружок цвета рядом, в самих пунктах цвет показать нельзя
+  const select = h('select', { class: 'input sport-select', 'aria-label': 'Вид спорта' },
+    SPORT_PRESETS.map(p => h('option', { value: p.id, selected: p.id === st.preset.id, text: p.label.replace('\n', ' ') })));
+  select.addEventListener('change', () => setSport(select.value));
+  return h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }),
+    h('span', { class: 'sport-pick' }, h('span', { class: 'sport-dot', style: `background:${st.preset.color}` }), select));
+}
+
+function setSport(id) {
+  const slide = currentSlide();
+  const p = SPORT_BY_ID[id];
+  if (!slide || !p) return;
+  pushUndo();
+  const auto = (v, list) => !String(v || '').trim() || list.includes(String(v).trim());
+  if (auto(slide.fields.word, SPORT_PRESETS.map(x => x.word))) slide.fields.word = p.word;
+  if (auto(slide.fields.tag, SPORT_PRESETS.map(x => x.label))) slide.fields.tag = p.label;
+  if (slide.fmt) { delete slide.fmt.word; delete slide.fmt.tag; }
+  slide.opts.sport = id;
+  delete slide.opts.bg;
+  commit({ panel: true });
+}
+
+function buildSportLook(slide) {
+  const st = sportStyle(slide);
+  const color = h('input', { type: 'color', value: st.bg, class: 'sport-color', 'aria-label': 'Цвет фона' });
+  color.addEventListener('input', () => setOpt('bg', color.value, 'bg:' + slide.id));
+  const reset = slide.opts.bg ? btn('btn btn-ghost btn-sm', null, 'Как у вида спорта', () => {
+    pushUndo(); delete slide.opts.bg; commit({ panel: true });
+  }) : null;
+  const shift = Math.round(Number(slide.opts.wordX) || 0);
+  return section('Оформление', null,
+    h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Цвет фона' }), h('span', { class: 'sport-color-row' }, reset, color)),
+    rangeRow('Слово ↔', { min: -1200, max: 600, step: 10, value: shift, unit: '', key: 'wordX',
+      onInput: x => setOpt('wordX', x, 'wordX:' + slide.id) }),
+    h('p', { class: 'field-hint', text: 'Спортсмен лучше без фона — кнопка «Убрать фон» у фото.' }));
 }
 
 /*
@@ -3925,7 +4000,8 @@ function buildPhotoSection(slide) {
   }
   const actions = h('div', { class: 'photo-actions' },
     btn('btn btn-primary btn-sm', 'image', m ? 'Заменить' : 'Выбрать фото или видео', () => pickPhotos()),
-    m ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto()) : null);
+    m ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto()) : null,
+    m && !video ? btn('btn btn-outline btn-sm', 'magic-wand', 'Убрать фон', () => removeSlideBackground()) : null);
   const rows = [h('div', { class: 'photo-row' }, thumb, actions)];
   if (video) rows.push(...buildTrimRows(slide, m));
   if (m) {
@@ -4309,7 +4385,7 @@ function openLayoutSheet(mode) {
   const r = rubricOf();
   const slide = currentSlide();
   const own = r.layouts;
-  const others = Object.keys(LAYOUTS).filter(id => !own.includes(id));
+  const others = Object.keys(LAYOUTS).filter(id => !own.includes(id) && layoutProject(LAYOUTS[id]) === rubricProject(r));
   const pick = id => {
     closeSheet();
     if (mode === 'add') addSlide(id);
@@ -4323,7 +4399,7 @@ function openLayoutSheet(mode) {
   }));
   const body = h('div', {},
     h('div', { class: 'sheet-group' }, h('h4', { text: 'Рубрика «' + r.name + '»' }), grid(own)),
-    h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты' }), grid(others)));
+    others.length ? h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты' }), grid(others)) : null);
   openSheet(mode === 'add' ? 'Новый слайд' : 'Макет слайда', body);
 }
 
@@ -5278,11 +5354,379 @@ function openMagicSheet() {
   setTimeout(() => area.focus(), 250);
 }
 
+/* ------------------------------------------------------- удаление фона */
+/*
+ * BiRefNet 1024×1024 (onnx-community/BiRefNet-ONNX) прямо в браузере через
+ * onnxruntime-web с WebGPU. Модель скачивается один раз по кнопке
+ * («Дополнения» в хабе или «Убрать фон» у фото) и лежит в Cache Storage
+ * (BG_CACHE). На WASM полная модель не помещается в 4 ГБ памяти движка
+ * (std::bad_alloc), поэтому без WebGPU — только ссылка на Photoroom.
+ * Видеокарта с shader-f16 получает fp16 (490 МБ), без неё — fp32 (973 МБ).
+ * Вход: RGB 1024×1024, нормализация ImageNet; выход — логиты маски
+ * 1×1×1024×1024 → сигмоида → альфа-канал фото в исходном размере.
+ */
+const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+const BG_REPO = 'https://huggingface.co/onnx-community/BiRefNet-ONNX/resolve/534d3c82d3bb8b2f0867db6dfbc3a525b8e42f67/onnx/';
+const BG_MODELS = {
+  fp16: { file: 'model_fp16.onnx', size: 489666272, label: 'BiRefNet 1024 · fp16' },
+  fp32: { file: 'model.onnx', size: 972666916, label: 'BiRefNet 1024 · fp32' },
+};
+const BG_CACHE = 'g24-models-v1';
+const BG_SIZE = 1024;
+const PHOTOROOM_URL = 'https://www.photoroom.com/ru/tools/background-remover';
+const bg = { variant: null, session: null, loading: null, download: null, progress: 0, ort: null };
+
+/* Какая версия модели подойдёт этому устройству: null — WebGPU нет. */
+async function bgVariant() {
+  if (bg.variant !== null) return bg.variant;
+  let v = false;
+  try {
+    const a = navigator.gpu && await navigator.gpu.requestAdapter();
+    if (a) v = a.features && a.features.has('shader-f16') ? 'fp16' : 'fp32';
+  } catch { /* нет WebGPU */ }
+  bg.variant = v;
+  return v;
+}
+
+async function bgCached(variant) {
+  if (!variant || !('caches' in window)) return null;
+  try {
+    const cache = await caches.open(BG_CACHE);
+    return await cache.match(BG_REPO + BG_MODELS[variant].file);
+  } catch { return null; }
+}
+
+/* Скачивает модель с прогрессом (onProgress(0…1)); можно прервать bgCancel(). */
+async function bgDownload(onProgress) {
+  const variant = await bgVariant();
+  if (!variant) throw new Error('Нужен браузер с WebGPU');
+  if (await bgCached(variant)) return;
+  if (bg.download) return bg.download.promise;
+  const ctrl = new AbortController();
+  const job = { ctrl, listeners: new Set(onProgress ? [onProgress] : []) };
+  bg.download = job;
+  const tell = x => { bg.progress = x; job.listeners.forEach(f => f(x)); };
+  job.promise = (async () => {
+    const url = BG_REPO + BG_MODELS[variant].file;
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok || !res.body) throw new Error('Модель не скачалась (' + res.status + ')');
+    const total = Number(res.headers.get('content-length')) || BG_MODELS[variant].size;
+    const reader = res.body.getReader();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+      tell(Math.min(got / total, 0.999));
+    }
+    const blob = new Blob(parts, { type: 'application/octet-stream' });
+    parts.length = 0;
+    const cache = await caches.open(BG_CACHE);
+    await cache.put(url, new Response(blob, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(blob.size) } }));
+    tell(1);
+  })().finally(() => { bg.download = null; });
+  return job.promise;
+}
+
+function bgCancel() { if (bg.download) bg.download.ctrl.abort(); }
+
+async function bgDelete() {
+  bg.session = null;
+  bg.loading = null;
+  try { await caches.delete(BG_CACHE); } catch { /* нет Cache Storage */ }
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+    s.onload = resolve; s.onerror = () => reject(new Error('Не загрузилась библиотека ' + src));
+    document.head.append(s);
+  });
+}
+
+async function bgSession() {
+  if (bg.session) return bg.session;
+  if (bg.loading) return bg.loading;
+  bg.loading = (async () => {
+    const variant = await bgVariant();
+    const cached = await bgCached(variant);
+    if (!cached) throw new Error('Сначала скачайте модель');
+    if (!window.ort) await loadScript(ORT_URL + 'ort.webgpu.min.js');
+    const ort = window.ort;
+    ort.env.wasm.wasmPaths = ORT_URL;
+    ort.env.wasm.numThreads = 1;   // GitHub Pages без COOP/COEP — потоков всё равно нет
+    const buf = new Uint8Array(await cached.arrayBuffer());
+    bg.session = await ort.InferenceSession.create(buf, { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' });
+    bg.ort = ort;
+    return bg.session;
+  })().catch(e => { bg.loading = null; throw e; });
+  return bg.loading;
+}
+
+/* Картинка → canvas того же размера с прозрачным фоном. */
+async function removeBackground(img) {
+  const session = await bgSession();
+  const ort = bg.ort;
+  const [w, h] = mediaSize(img);
+  const N = BG_SIZE * BG_SIZE;
+  const inp = document.createElement('canvas');
+  inp.width = inp.height = BG_SIZE;
+  const ic = inp.getContext('2d', { willReadFrequently: true });
+  ic.drawImage(img, 0, 0, BG_SIZE, BG_SIZE);
+  const px = ic.getImageData(0, 0, BG_SIZE, BG_SIZE).data;
+  const data = new Float32Array(3 * N);
+  const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < 3; k++) data[k * N + i] = (px[i * 4 + k] / 255 - MEAN[k]) / STD[k];
+  }
+  freeCanvas(inp);
+  const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', data, [1, 3, BG_SIZE, BG_SIZE]) });
+  const t = out[session.outputNames[0]];
+  const logits = t.data;
+  const half = t.type === 'float16' && !(logits instanceof Float32Array);
+  // маска 1024×1024 → в размер фото (сглаживание браузера) → альфа
+  const mc = document.createElement('canvas');
+  mc.width = mc.height = BG_SIZE;
+  const mx = mc.getContext('2d');
+  const mi = mx.createImageData(BG_SIZE, BG_SIZE);
+  for (let i = 0; i < N; i++) {
+    const v = half ? halfToFloat(logits[i]) : logits[i];
+    mi.data[i * 4 + 3] = Math.round(255 / (1 + Math.exp(-v)));
+  }
+  mx.putImageData(mi, 0, 0);
+  if (t.dispose) t.dispose();
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cx = c.getContext('2d');
+  cx.drawImage(mc, 0, 0, w, h);
+  freeCanvas(mc);
+  cx.globalCompositeOperation = 'source-in';
+  cx.drawImage(img, 0, 0, w, h);
+  return c;
+}
+
+function halfToFloat(h) {
+  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
+  if (!e) return s * m * Math.pow(2, -24);
+  if (e === 31) return m ? NaN : s * Infinity;
+  return s * Math.pow(2, e - 15) * (1 + m / 1024);
+}
+
+/* Кнопка «Убрать фон» у фото слайда. */
+async function removeSlideBackground() {
+  const slide = currentSlide();
+  const m = slide && slideMedia(slide);
+  if (!m || isVideoMedia(m)) return;
+  const variant = await bgVariant();
+  if (!variant) { openBgSheet(); return; }
+  if (!(await bgCached(variant))) { openBgSheet(true); return; }
+  const slideId = slide.id;
+  say('Убираем фон… первый раз модель готовится дольше', 60000);
+  try {
+    const img = await decodeBlob(m.blob);
+    const cut = await removeBackground(img);
+    releaseImage(img);
+    const blob = await canvasToBlob(cut, 'image/png');
+    freeCanvas(cut);
+    const file = new File([blob], 'cutout.png', { type: 'image/png' });
+    const id = await importPhoto(file);
+    const target = state.project && state.project.slides.find(x => x.id === slideId);
+    if (!target || !target.photo) return;
+    pushUndo();
+    target.photo = Object.assign({}, target.photo, { id });
+    delete target.photo.adj;
+    commit({ panel: true });
+    say('Фон убран');
+  } catch (e) {
+    say('Не получилось убрать фон: ' + ((e && e.message) || e), 6000);
+  }
+}
+
+function bgSizeText(variant) {
+  return Math.round(BG_MODELS[variant].size / 1048576) + ' МБ';
+}
+
+/* Окно «Удаление фона»: скачать / удалить модель, ссылка на Photoroom. */
+async function openBgSheet(thenRemove = false) {
+  const body = h('div', { class: 'bg-sheet' });
+  openSheet('Удаление фона', body);
+  const variant = await bgVariant();
+  const link = h('a', { class: 'btn btn-outline btn-sm', href: PHOTOROOM_URL, target: '_blank', rel: 'noopener' },
+    iconSpan('arrow-up-right'), 'Photoroom — онлайн');
+  if (!variant) {
+    body.replaceChildren(
+      h('p', { text: 'Модель BiRefNet работает на видеокарте через WebGPU, а этот браузер его не поддерживает.' }),
+      h('p', { class: 'field-hint', text: 'Подойдут Chrome или Edge на компьютере и Android, Safari 26 на iPhone и Mac. Пока можно убрать фон онлайн и загрузить PNG.' }),
+      link);
+    return;
+  }
+  const status = h('p', { class: 'field-hint' });
+  const bar = h('div', { class: 'progress' }, h('div'));
+  const actions = h('div', { class: 'bg-actions' });
+  const paint = async () => {
+    const have = Boolean(await bgCached(variant));
+    const busy = Boolean(bg.download);
+    bar.hidden = !busy;
+    bar.firstChild.style.width = Math.round(bg.progress * 100) + '%';
+    status.textContent = have ? 'Модель скачана и хранится в этом браузере.'
+      : busy ? 'Скачивается… ' + Math.round(bg.progress * 100) + '% из ' + bgSizeText(variant)
+      : 'Скачивается один раз, ' + bgSizeText(variant) + '. Дальше работает без интернета.';
+    actions.replaceChildren(...[
+      !have && !busy ? btn('btn btn-primary btn-sm', 'download-simple', 'Скачать модель', start) : null,
+      busy ? btn('btn btn-ghost btn-sm', 'x', 'Отменить', () => bgCancel()) : null,
+      have && thenRemove ? btn('btn btn-primary btn-sm', 'magic-wand', 'Убрать фон', () => { closeSheet(); removeSlideBackground(); }) : null,
+      have ? btn('btn btn-ghost btn-sm', 'trash', 'Удалить модель', async () => { await bgDelete(); paint(); }) : null,
+      link].filter(Boolean));
+  };
+  const start = () => {
+    bgDownload(() => { if (body.isConnected) paint(); })
+      .then(() => { say('Модель скачана'); if (body.isConnected) paint(); })
+      .catch(e => { if (e && e.name === 'AbortError') say('Загрузка отменена'); else say((e && e.message) || 'Не получилось скачать модель', 5000); if (body.isConnected) paint(); });
+    setTimeout(paint, 50);
+  };
+  if (bg.download) bg.download.listeners.add(() => { if (body.isConnected) paint(); });
+  body.replaceChildren(
+    h('div', { class: 'bg-model' }, h('b', { text: BG_MODELS[variant].label }),
+      h('span', { class: 'field-hint', text: 'Вырезает человека или предмет, фон становится прозрачным. Фото не уходит в интернет.' })),
+    status, bar, actions);
+  paint();
+}
+
+/* ------------------------------------------------- главный экран (хаб) */
+/*
+ * Одна ссылка на все конструкторы. Пока работает только «Город 24»,
+ * остальные плитки — заглушки («Скоро»). Логотипы проектов берём из
+ * BUNDLED_PARTNERS (brand/partners/, белые версии). Вход в Город 24
+ * пишет #gorod24 в адрес: ссылку можно сохранить, «Назад» в браузере
+ * и на Android возвращает в хаб.
+ */
+const HUB_PROJECTS = [
+  { id: 'weproject', name: 'WeProject', desc: 'Посты и карусели', partner: 'weproject' },
+  { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
+  { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
+  { id: 'edubridge', name: 'EduBridge', desc: 'Посты и карусели', partner: 'edubridge' },
+];
+// project — открывает экран проекта (PROJECTS), иначе заглушка
+const HUB_TELEGRAM = [
+  { name: 'WE Sport', desc: '@wesportmedia', project: 'wesport' },
+  { name: 'Кнопка 2' }, { name: 'Кнопка 3' }, { name: 'Кнопка 4' },
+];
+const HUB_SITES = [
+  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta', url: 'https://picta.cc' },
+  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A', url: 'https://atlas.ehroz.pro' },
+  { id: 'photoroom', name: 'Photoroom', desc: 'Удалить фон онлайн', icon: 'image',
+    url: 'https://www.photoroom.com/ru/tools/background-remover' },
+];
+function projectByHash(hash) {
+  return Object.keys(PROJECTS).find(id => PROJECTS[id].hash === hash) || null;
+}
+
+function partnerSrc(id) {
+  const p = (typeof BUNDLED_PARTNERS !== 'undefined' ? BUNDLED_PARTNERS : []).find(x => x.id === id);
+  return p ? p.src : null;
+}
+
+function soon(name) { say(name + ' — раздел в разработке'); }
+
+function hubTile(item, onclick) {
+  const plate = h('span', { class: 'hub-plate', id: item.id === 'gorod24' ? 'hubLogoGorod24' : null, 'aria-hidden': 'true' });
+  const src = item.partner && partnerSrc(item.partner);
+  if (item.id === 'gorod24' && assets.logoWhite) plate.append(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
+  else if (src) plate.append(h('img', { src, alt: '', class: 'wide' }));
+  else if (item.icon) plate.append(iconSpan(item.icon));
+  else plate.append(h('span', { class: 'hub-mark', text: item.mark || item.name[0] }));
+  // сайты — обычные ссылки, открываются в новой вкладке
+  const tag = item.url ? 'a' : 'button';
+  const attrs = item.url ? { href: item.url, target: '_blank', rel: 'noopener' } : { type: 'button', onclick };
+  return h(tag, { ...attrs, class: 'hub-tile' + (item.ready || item.url ? ' ready' : '') },
+    plate,
+    h('span', { class: 'hub-tile-text' },
+      h('span', { class: 'hub-name', text: item.name }),
+      h('span', { class: 'hub-desc', text: item.desc })),
+    item.url ? iconSpan('arrow-up-right') : item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
+}
+
+function renderHub() {
+  const umbrella = partnerSrc('wemedia');
+  el.hubLogo.replaceChildren(...(umbrella ? [h('img', { src: umbrella, alt: '', class: 'wide' })] : []));
+  el.hubProjects.replaceChildren(...HUB_PROJECTS.map(p =>
+    hubTile(p, () => (p.ready ? openProjectHome(p.id) : soon(p.name)))));
+  el.hubTelegram.replaceChildren(...HUB_TELEGRAM.map(t =>
+    h('button', { type: 'button', class: 'hub-tg-btn' + (t.project ? ' ready' : ''),
+      onclick: () => (t.project ? openProjectHome(t.project) : soon('Телеграм')) },
+      iconSpan('telegram-logo'), h('span', { class: 'hub-tg-text' }, h('span', { text: t.name }),
+        t.desc ? h('small', { text: t.desc }) : null))));
+  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p)));
+}
+
+function setHash(hash, push) {
+  const url = location.pathname + location.search + hash;
+  if ((location.hash || '') === hash) return;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch { /* file:// и т.п. */ }
+}
+
+function showScreen(name) {
+  el.hub.hidden = name !== 'hub';
+  el.home.hidden = name !== 'home';
+  el.editor.hidden = name !== 'editor';
+}
+
+function showHub() {
+  if (state.screen === 'editor') showHome();
+  state.screen = 'hub';
+  showScreen('hub');
+  setHash('', false);
+  renderHub();
+  window.scrollTo(0, 0);
+}
+
+function openProjectHome(id) {
+  state.hubProject = PROJECTS[id] ? id : 'gorod24';
+  setHash(PROJECTS[state.hubProject].hash, true);
+  showHome();
+}
+
+function openHubSettings() {
+  const row = (icon, title, sub, onclick, badge) =>
+    h('button', { type: 'button', class: 'hub-row', onclick },
+      h('span', { class: 'hub-row-ico' }, iconSpan(icon)),
+      h('span', { class: 'hub-tile-text' },
+        h('span', { class: 'hub-name', text: title }),
+        h('span', { class: 'hub-desc', text: sub })),
+      badge ? h('span', { class: 'hub-soon', text: badge }) : iconSpan('caret-right'));
+  const install = () => {
+    closeSheet();
+    if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
+    if (isStandaloneDisplay()) say('Конструктор уже установлен');
+    else showInstallBanner(isIosDevice() ? 'ios' : 'android');
+  };
+  const body = h('div', { class: 'hub-rows' },
+    row('magic-wand', 'Удаление фона', 'Скачать модель BiRefNet 1024 (работает без интернета)', () => openBgSheet()),
+    row('download-simple', 'Другие дополнения', 'Шрифты, шаблоны и наборы для проектов', () => soon('Дополнения'), 'Скоро'),
+    row('arrow-right', 'Вход', 'Черновики на всех устройствах', () => soon('Вход'), 'Скоро'),
+    row('sliders-horizontal', 'Настройки', 'Общие для всех проектов конструктора', () => soon('Настройки'), 'Скоро'),
+    row('moon', 'Тема', 'Светлая или тёмная', () => { toggleTheme(); }),
+    row('upload-simple', 'Установить на телефон', 'Иконка на экране, работает без интернета', install));
+  openSheet('Дополнения и настройки', body);
+}
+
 /* ------------------------------------------------------------ стартовый */
 
 function renderHome() {
+  const proj = PROJECTS[state.hubProject] || PROJECTS.gorod24;
+  const mine = r => rubricProject(r) === state.hubProject;
+  el.homeName.textContent = proj.name;
+  el.homeSub.textContent = proj.sub;
+  el.magicSection.hidden = !proj.magic;
+  const wesport = state.hubProject === 'wesport';
+  el.brandLogo.classList.toggle('sport', wesport);
+  if (wesport) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: 'WE' }));
+  else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
   // шрифты
-  const missing = missingFonts();
+  const missing = state.hubProject === 'gorod24' ? missingFonts() : [];
   el.fontNoteHome.hidden = !missing.length;
   if (missing.length) {
     el.fontNoteHome.replaceChildren(
@@ -5296,7 +5740,7 @@ function renderHome() {
   }
 
   // черновики
-  const drafts = readDrafts();
+  const drafts = readDrafts().filter(d => mine(RUBRIC_BY_ID[d.data.rubric] || RUBRICS[0]));
   el.draftsSection.hidden = !drafts.length;
   el.draftsRow.replaceChildren(...drafts.map(d => {
     const slides = normalizeSlides(d.data.slides);
@@ -5346,11 +5790,17 @@ function renderHome() {
   }));
 
   // рубрики
-  el.rubricGrid.replaceChildren(...RUBRICS.map(r => {
+  el.rubricGrid.replaceChildren(...RUBRICS.filter(mine).map(r => {
     const art = h('div', { class: 'rubric-art' });
     const coverL = LAYOUTS[r.slides[0]];
     const back = r.slides[1] ? LAYOUTS[r.slides[1]] : null;
     const place = (c, L, dx, rot) => {
+      // широкие (16:9) — по ширине, иначе по высоте
+      if (L.W > L.H) {
+        c.style.width = '86%'; c.style.aspectRatio = `${L.W} / ${L.H}`;
+        c.style.left = '7%'; c.style.top = `calc(50% - ${43 * L.H / L.W}%)`;
+        return;
+      }
       const hPct = 80;
       c.style.height = hPct + '%';
       c.style.aspectRatio = `${L.W} / ${L.H}`;
@@ -5384,8 +5834,8 @@ function showHome() {
   state.screen = 'home';
   state.project = null;
   freeMedia();
-  el.editor.hidden = true;
-  el.home.hidden = false;
+  showScreen('home');
+  setHash(PROJECTS[state.hubProject].hash, false);
   document.body.classList.remove('editing');
   renderHome();
   window.scrollTo(0, 0);
@@ -5394,8 +5844,7 @@ function showHome() {
 function showEditor() {
   state.screen = 'editor';
   hideInstallBanner();
-  el.home.hidden = true;
-  el.editor.hidden = false;
+  showScreen('editor');
   document.body.classList.add('editing');
   refreshEditor(true);
   // один раз: текст можно править нажатием прямо на превью
@@ -5466,6 +5915,15 @@ function wireEvents() {
   document.getElementById('btnImportProject').addEventListener('click', importProjectFile);
   document.getElementById('btnMagic').addEventListener('click', openMagicSheet);
   document.getElementById('btnHome').addEventListener('click', showHome);
+  document.getElementById('btnHub').addEventListener('click', showHub);
+  document.getElementById('btnHubSettings').addEventListener('click', openHubSettings);
+  document.getElementById('btnHubSettingsRow').addEventListener('click', openHubSettings);
+  // «Назад» браузера / Android: из Города 24 — в хаб, по ссылке с #gorod24 — обратно
+  window.addEventListener('popstate', () => {
+    const id = projectByHash(location.hash);
+    if (id) { if (state.screen === 'hub') { state.hubProject = id; showHome(); } }
+    else if (state.screen !== 'hub') showHub();
+  });
   document.getElementById('btnExport').addEventListener('click', openExportSheet);
   el.btnUndo.addEventListener('click', undo);
   el.btnRedo.addEventListener('click', redo);
@@ -5599,7 +6057,9 @@ async function start() {
   wireInstallBanner();
   openDb();
   await Promise.all([loadFonts(), loadBrand()]);
-  renderHome();
+  const startProject = projectByHash(location.hash);
+  if (startProject) { state.hubProject = startProject; showHome(); }
+  else renderHub();
   reopenAfterUpdate();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('service-worker.js').catch(() => { /* офлайна не будет — не страшно */ });
