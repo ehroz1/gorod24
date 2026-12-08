@@ -1894,11 +1894,25 @@ function setTone(on) {
   commit({ panel: true });
 }
 
+/* Свой фирменный цвет: включает тон; кремовый = без toneColor. */
+function setToneColor(hex) {
+  const slide = currentSlide();
+  pushUndo('tone:' + slide.id);
+  slide.opts.tone = 'brand';
+  if (!hex || hex.toLowerCase() === BRAND_CREAM.toLowerCase()) delete slide.opts.toneColor;
+  else slide.opts.toneColor = hex;
+  scheduleRender();
+  scheduleSave();
+}
+
 function setToneAll(on) {
   pushUndo();
+  const color = currentSlide().opts.toneColor;
   for (const slide of state.project.slides) {
-    if (on) slide.opts.tone = 'brand';
-    else delete slide.opts.tone;
+    if (on) {
+      slide.opts.tone = 'brand';
+      if (color) slide.opts.toneColor = color; else delete slide.opts.toneColor;
+    } else delete slide.opts.tone;
   }
   commit({ panel: true });
   say(on ? 'Фирменный цвет — на всех слайдах' : 'Фирменный цвет убран со всех слайдов');
@@ -3428,13 +3442,26 @@ function buildSlideForm() {
       pick));
   }
   const tone = switchRow('Фирменный цвет', brandTone(slide), v => setTone(v));
-  tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', 'aria-hidden': 'true' }));
+  const toneHex = brandColor(slide);
+  tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', style: `background:${toneHex}`, 'aria-hidden': 'true' }));
   look.push(tone, h('p', { class: 'field-hint tone-hint', text: L.photo && L.shade
-    ? 'Текст и плашки — кремовым #FEF3BD, логотип остаётся белым.'
-    : 'Фон карточки — кремовый #FEF3BD, текст остаётся тёмным.' }));
+    ? 'Текст и плашки — фирменным цветом, логотип остаётся белым.'
+    : 'Фон карточки — фирменным цветом, текст остаётся тёмным.' }));
+  // свой цвет: палитра + возврат к кремовому
+  const picker = h('input', { type: 'color', value: toneHex.toLowerCase(), class: 'sport-color', 'aria-label': 'Фирменный цвет' });
+  picker.addEventListener('input', () => {
+    setToneColor(picker.value);
+    const sw = tone.querySelector('.swatch');
+    if (sw) sw.style.background = picker.value;
+    const sz = tone.querySelector('input[type=checkbox]');
+    if (sz) sz.checked = true;
+  });
+  picker.addEventListener('change', () => commit({ panel: true }));
+  const creamBtn = slide.opts.toneColor ? btn('btn btn-ghost btn-sm', null, 'Кремовый', () => { setToneColor(null); commit({ panel: true }); }) : null;
+  look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Цвет' }), h('span', { class: 'sport-color-row' }, creamBtn, picker)));
   // предлагаем распространить выбор, только если другие слайды отличаются
   const on = brandTone(slide);
-  if (state.project.slides.some(x => brandTone(x) !== on)) {
+  if (state.project.slides.some(x => brandTone(x) !== on || (on && brandColor(x) !== toneHex))) {
     look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
   }
   if (L.arrow) look.push(switchRow('Стрелка «листай»', arrowOn(slide, L), v => setOpt('arrow', v)));

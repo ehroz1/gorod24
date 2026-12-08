@@ -53,9 +53,14 @@ const BRAND_CREAM = '#FEF3BD';
 
 function brandTone(slide) { return Boolean(slide && slide.opts && slide.opts.tone === 'brand'); }
 /* Светлый текст и стрелка поверх фото. */
-function ink(slide) { return brandTone(slide) ? BRAND_CREAM : WHITE; }
+function ink(slide) { return brandTone(slide) ? brandColor(slide) : WHITE; }
 /* Плашки и белый фон карточек (текст на них остаётся чёрным). */
-function paper(slide) { return brandTone(slide) ? BRAND_CREAM : WHITE; }
+function paper(slide) { return brandTone(slide) ? brandColor(slide) : WHITE; }
+/* Фирменный цвет слайда: свой (opts.toneColor, «#rrggbb») или кремовый. */
+function brandColor(slide) {
+  const c = slide && slide.opts && slide.opts.toneColor;
+  return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : BRAND_CREAM;
+}
 const BLACK = '#000000';
 const EVENT_RED = '#700004';
 

@@ -138,7 +138,9 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 - **Brand tone** (`slide.opts.tone === 'brand'`, «Фирменный цвет»):
   every render function takes light text/arrows from `ink(slide)` and
   plates / white card backgrounds from `paper(slide)`, which return
-  `BRAND_CREAM` (#FEF3BD) instead of white. Logos keep `WHITE`/`BLACK`
+  `brandColor(slide)` instead of white — `slide.opts.toneColor` (own colour,
+  picker «Цвет» under the switch, `setToneColor`; «на всех слайдах» copies it)
+  or `BRAND_CREAM` (#FEF3BD) by default. Logos keep `WHITE`/`BLACK`
   (they pick the tinted asset), dark text on plates stays black. New
   layouts must use `ink()`/`paper()` rather than `WHITE` for those roles.
 - **Frame position** (`L.frame` = section title, on fav-card and ev-card):
