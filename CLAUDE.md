@@ -69,6 +69,19 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   Inter 42) and match the node positions within 1px, but colours — white
   text, white pill badge with black text — are assumptions; re-check them
   against a screenshot when the quota allows.
+- **Коллажи — рубрика «We project»** (`COLLAGES` в `render.js`, 10 макетов
+  `col-*`, размеры и число ячеек — из файла «коллажи.svg» владельца): сетки
+  равных ячеек без полей, без текста/логотипа; «Мобилка» (вертикальные
+  1000×1220, 1134×1220) и «Десктоп» (горизонтальные 1000×448/506/594) — разное число фото.
+  Единственные макеты с несколькими фото: `slide.cells[i]` (объект как
+  `slide.photo`) + `slide.cell` — выбранная ячейка; `slide.photo` всегда =
+  фото выбранной ячейки (вкладка «Фото», жесты, коррекция работают как есть),
+  `syncCells` переносит его в `cells` (в `envFor`, `normalizeSlides`).
+  `env.cells[i] = {photo, transform}`, `renderCollage` отдаёт `res.photo`
+  (выбранная) и `res.cells`; нажатие на другую ячейку на превью выбирает её
+  (`cellAt`, `selectCell`), форма — `buildCellSection`. `slidePhotoIds` —
+  все фото слайда (загрузка, чистка). Видео в коллаж нельзя; экспорт 1:1
+  по размеру макета, ячейки декодируются по одной (`renderExport`).
 - **Погода — сторис** (`weather`, 1080×1920, rubric `weather`): not in
   Figma — measured from the owner's finished stories (date Bravo Pro 168,
   rows 108 / track 4, rates 110, logo `WEATHER_LOGO`; the overlay matched

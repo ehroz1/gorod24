@@ -1642,6 +1642,86 @@ const LAYOUTS = {
   },
 };
 
+/*
+ * Коллажи для сайта («We project»): сетка равных ячеек без полей, размеры
+ * кадров — как в файле «коллажи.svg». Вертикальные — для мобильной версии,
+ * горизонтальные — для десктопа; отличаются числом фото. Текста и логотипа
+ * нет, в каждой ячейке своё фото: slide.cells[i] (объект как slide.photo),
+ * slide.cell — выбранная ячейка. env.cells[i] = {photo, transform}.
+ */
+function gridCells(W, H, cols, rows) {
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.round(W * c / cols), x1 = Math.round(W * (c + 1) / cols);
+      const y0 = Math.round(H * r / rows), y1 = Math.round(H * (r + 1) / rows);
+      out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+  }
+  return out;
+}
+
+const COLLAGE_EMPTY = '#2b2b2b';
+const COLLAGE_MARK = '#3d8bff';
+
+function collageActive(slide, L) {
+  return Math.min(Math.max(Math.floor(Number(slide.cell) || 0), 0), L.cells.length - 1);
+}
+
+function renderCollage(ctx, slide, env, L) {
+  const active = collageActive(slide, L);
+  const rects = L.cells.map((c, i) => {
+    const ce = env.cells && env.cells[i];
+    const ph = ce && ce.photo;
+    const r = drawPhotoRect(ctx, { photo: ph || null, transform: (ce && ce.transform) || {} },
+      c.x, c.y, c.w, c.h, env.ghost ? COLLAGE_EMPTY : BLACK);
+    if (!ph && env.ghost) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = `600 ${Math.round(Math.min(c.w, c.h) * 0.3)}px ${FONT_FAMILY.body}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), c.x + c.w / 2, c.y + c.h / 2);
+      ctx.restore();
+    }
+    r.index = i;
+    return r;
+  });
+  if (env.cellMark && L.cells.length > 1) {
+    const c = L.cells[active];
+    ctx.save();
+    ctx.strokeStyle = COLLAGE_MARK;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(c.x + 5, c.y + 5, c.w - 10, c.h - 10);
+    ctx.restore();
+  }
+  return { overflow: false, photo: rects[active], cells: rects };
+}
+
+// [id, W, H, колонок, рядов]; порядок — как в списке макетов
+const COLLAGES = [
+  ['col-2x2', 1000, 1220, 2, 2],
+  ['col-v2', 1000, 1220, 2, 1],
+  ['col-v3', 1134, 1220, 3, 1],
+  ['col-v2x4', 1000, 1220, 2, 4],
+  ['col-h2', 1000, 448, 2, 1],
+  ['col-h3', 1000, 448, 3, 1],
+  ['col-h4a', 1000, 506, 4, 1],
+  ['col-h4b', 1000, 594, 4, 1],
+  ['col-h5', 1000, 448, 5, 1],
+  ['col-h4x2', 1000, 448, 4, 2],
+];
+const COLLAGE_IDS = COLLAGES.map(c => c[0]);
+for (const [id, W, H, cols, rows] of COLLAGES) {
+  const n = cols * rows;
+  LAYOUTS[id] = {
+    name: `${H > W * 0.9 ? 'Мобилка' : 'Десктоп'} ${rows === 1 ? n + ' фото' : cols + '×' + rows} · ${W}×${H}`,
+    short: `Коллаж ${n}`,
+    size: [W, H], fields: [], photo: true, collage: true, cells: gridCells(W, H, cols, rows),
+    ph: {}, render: renderCollage,
+  };
+}
+
 for (const [id, L] of Object.entries(LAYOUTS)) {
   L.id = id;
   L.W = L.size[0];

@@ -59,6 +59,8 @@ const RUBRICS = [
     slides: ['post'], card: 'post', layouts: ['post'] },
   { id: 'reels', name: 'Рилс', desc: 'Обложка для рилс, 1080×1920',
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
+  { id: 'we', name: 'We project', desc: 'Коллажи для сайта: мобилка и десктоп, от 2 до 8 фото',
+    slides: ['col-2x2', 'col-h4a'], card: 'col-2x2', layouts: COLLAGE_IDS },
   { id: 'weather', name: 'Погода', desc: 'Сторис: погода и курсы валют, 1080×1920',
     slides: ['weather'], card: 'weather', layouts: ['weather'] },
 ];
@@ -766,8 +768,8 @@ const ADJ_SMALL = 640;             // копия для миниатюр и дл
 const ADJ_BAND = 256;              // строк за один getImageData — меньше памяти на больших фото
 const adjCache = new Map();        // `${photoId}|${сигнатура}` → canvas, по давности использования
 
-function photoAdj(slide) {
-  const a = slide && slide.photo && slide.photo.adj;
+function photoAdj(slide, ph = slide && slide.photo) {
+  const a = ph && ph.adj;
   return a && ADJ_KEYS.some(k => a[k]) ? a : null;
 }
 function adjSig(a) { return ADJ_KEYS.map(k => a[k] || 0).join(','); }
@@ -824,11 +826,11 @@ function freeCanvas(c) { if (c) { c.width = 0; c.height = 0; } }
 /* То, что рисуется в слоте фото на превью: оригинал или исправленная копия.
    small — хватит копии поменьше (миниатюра; превью, пока тянут ползунок:
    полный пересчёт на телефоне — заметная доля секунды). */
-function slidePhoto(slide, m, small) {
+function slidePhoto(slide, m, small, ph = slide.photo) {
   if (!m) return null;
-  const a = !isVideoMedia(m) && !state.adjOff && photoAdj(slide);
+  const a = !isVideoMedia(m) && !state.adjOff && photoAdj(slide, ph);
   if (!a) return m.prev;
-  const key = slide.photo.id + (small ? '|s|' : '|') + adjSig(a);
+  const key = ph.id + (small ? '|s|' : '|') + adjSig(a);
   let c = adjCache.get(key);
   if (c) adjCache.delete(key);
   else c = adjustImage(small ? m.small || (m.small = downscale(m.prev, ADJ_SMALL)) : m.prev, a);
@@ -1373,12 +1375,55 @@ function normalizeSlides(slides) {
     ...(s.fmt && typeof s.fmt === 'object' && Object.keys(s.fmt).length ? { fmt: Object.assign({}, s.fmt) } : {}),
     opts: Object.assign({}, s.opts),
     size: Object.assign({}, s.size),
-    photo: s.photo && s.photo.id ? Object.assign({ id: String(s.photo.id), zoom: Number(s.photo.zoom) || 1,
-      x: Number(s.photo.x) || 0, y: Number(s.photo.y) || 0 },
-      s.photo.end > 0 ? { start: Number(s.photo.start) || 0, end: Number(s.photo.end) } : {},
-      normalizeAdj(s.photo.adj) ? { adj: normalizeAdj(s.photo.adj) } : {},
-      normalizeTurn(s.photo)) : null,
-  }));
+    photo: normalizePhotoData(s.photo),
+    ...(Array.isArray(s.cells) ? { cells: s.cells.slice(0, 16).map(normalizePhotoData),
+      cell: Math.max(0, Math.floor(Number(s.cell) || 0)) } : {}),
+  })).map(syncCells);
+}
+
+function normalizePhotoData(p) {
+  return p && p.id ? Object.assign({ id: String(p.id), zoom: Number(p.zoom) || 1,
+    x: Number(p.x) || 0, y: Number(p.y) || 0 },
+    p.end > 0 ? { start: Number(p.start) || 0, end: Number(p.end) } : {},
+    normalizeAdj(p.adj) ? { adj: normalizeAdj(p.adj) } : {},
+    normalizeTurn(p)) : null;
+}
+
+/*
+ * Коллаж: slide.cells[i] — фото ячейки (объект того же вида, что slide.photo),
+ * slide.cell — выбранная ячейка. slide.photo всегда = фото выбранной ячейки,
+ * поэтому вкладка «Фото», жесты и коррекция работают как с одним фото;
+ * syncCells переносит его в cells перед отрисовкой, сохранением и снимком.
+ */
+function isCollage(slide) { return Boolean(layoutOf(slide).collage); }
+function cellIndex(slide) {
+  const n = Math.max(layoutOf(slide).cells ? layoutOf(slide).cells.length : 1, 1);
+  return clamp(Math.floor(Number(slide.cell) || 0), 0, n - 1);
+}
+function cellList(slide) {
+  const n = layoutOf(slide).cells.length;
+  const list = Array.from({ length: Math.max(n, (slide.cells || []).length) }, (_, i) => (slide.cells && slide.cells[i]) || null);
+  list[cellIndex(slide)] = slide.photo || null;
+  return list;
+}
+function syncCells(slide) {
+  if (slide && isCollage(slide)) {
+    slide.cells = cellList(slide);
+    slide.cell = cellIndex(slide);
+  }
+  return slide;
+}
+function selectCell(slide, i) {
+  syncCells(slide);
+  slide.cell = clamp(i, 0, layoutOf(slide).cells.length - 1);
+  slide.photo = slide.cells[slide.cell] || null;
+}
+/* Все фото слайда (для загрузки из хранилища и чистки неиспользуемых). */
+function slidePhotoIds(slide) {
+  const ids = new Set();
+  if (slide.photo && slide.photo.id) ids.add(slide.photo.id);
+  for (const p of slide.cells || []) if (p && p.id) ids.add(p.id);
+  return [...ids];
 }
 
 function autoName(p) {
@@ -1436,7 +1481,7 @@ function openProject(p) {
   state.overflow = [];
   state.tab = 'slide';
   showEditor();
-  const ids = p.slides.map(s => s.photo && s.photo.id).filter(Boolean);
+  const ids = p.slides.flatMap(slidePhotoIds);
   if (ids.length) ensureMedia(p.id, ids).then(() => { if (state.project === p) { invalidateThumbs(); refreshEditor(); } });
 }
 
@@ -1500,7 +1545,7 @@ function restoreSnapshot(snap) {
   state.project.slides = normalizeSlides(d.slides);
   state.current = clamp(d.current || 0, 0, state.project.slides.length - 1);
   lastUndoKey = null;
-  const ids = state.project.slides.map(s => s.photo && s.photo.id).filter(Boolean);
+  const ids = state.project.slides.flatMap(slidePhotoIds);
   ensureMedia(state.project.id, ids).then(() => { invalidateThumbs(); scheduleRender(); });
   refreshEditor(true);
   scheduleSave();
@@ -1896,9 +1941,16 @@ async function addPhotos(files, startIndex = state.current) {
     /\.hei[cf]$/i.test(f.name || '') || f.type === 'application/octet-stream'));
   if (!list.length) return;
   const slides = state.project.slides;
+  // места под фото: [слайд, ячейка коллажа или -1]; в коллаже первое фото — в выбранную ячейку, остальные — в пустые
   const targets = [];
   for (let i = startIndex; i < slides.length && targets.length < list.length; i++) {
-    if (layoutOf(slides[i]).photo && (i === startIndex || !slides[i].photo)) targets.push(i);
+    const sl = slides[i], Ls = layoutOf(sl);
+    if (!Ls.photo) continue;
+    if (Ls.collage) {
+      const cells = cellList(sl), act = cellIndex(sl);
+      if (i === startIndex) targets.push([i, act]);
+      cells.slice(0, Ls.cells.length).forEach((c, ci) => { if (!c && !(i === startIndex && ci === act)) targets.push([i, ci]); });
+    } else if (i === startIndex || !sl.photo) targets.push([i, -1]);
   }
   pushUndo();
   stopPlayback();
@@ -1908,16 +1960,23 @@ async function addPhotos(files, startIndex = state.current) {
   for (const file of list) {
     let id;
     try { id = await importMedia(file); } catch (err) { failed++; say(err.message); continue; }
-    let idx = targets.shift();
-    if (idx === undefined) {
+    let slot = targets.shift();
+    if (!slot) {
       if (!LAYOUTS[cardLayout].photo) { failed++; continue; }
       const slide = newSlide(cardLayout);
       state.project.slides.push(slide);
-      idx = state.project.slides.length - 1;
+      const at = state.project.slides.length - 1;
+      if (LAYOUTS[cardLayout].collage) {
+        for (let ci = 1; ci < LAYOUTS[cardLayout].cells.length; ci++) targets.push([at, ci]);
+        slot = [at, 0];
+      } else slot = [at, -1];
     }
+    const idx = slot[0];
     const target = state.project.slides[idx];
-    target.photo = { id, zoom: 1, x: 0, y: 0 };
     const m = media.get(id);
+    if (slot[1] >= 0 && isVideoMedia(m)) { failed++; say('В коллаже только фото'); continue; }
+    if (slot[1] >= 0) selectCell(target, slot[1]);
+    target.photo = { id, zoom: 1, x: 0, y: 0 };
     if (isVideoMedia(m)) {
       target.photo.start = 0;
       target.photo.end = Math.min(m.duration, videoLimit(target));
@@ -1985,6 +2044,7 @@ function autoFit(index = state.current) {
 /* -------------------------------------------------------------- отрисовка */
 
 function envFor(slide, index, extra = {}) {
+  syncCells(slide);
   const env = Object.assign({
     assets,
     photo: null,
@@ -1996,6 +2056,14 @@ function envFor(slide, index, extra = {}) {
   if (!('photo' in extra)) {
     const m = slide.photo && media.get(slide.photo.id);
     env.photo = slidePhoto(slide, m, state.adjDrag || env.k * layoutOf(slide).W < ADJ_SMALL);
+  }
+  const L = layoutOf(slide);
+  if (L.collage && !('cells' in extra)) {
+    const small = state.adjDrag || env.k * L.W < ADJ_SMALL;
+    env.cells = cellList(slide).slice(0, L.cells.length).map(p => {
+      const m = p && media.get(p.id);
+      return { photo: m ? slidePhoto(slide, m, small, p) : null, transform: p || {} };
+    });
   }
   return env;
 }
@@ -2064,7 +2132,7 @@ function renderStage() {
   const cssH = Math.round(cssW * L.H / L.W);
   el.stageCanvas.style.width = cssW + 'px';
   el.stageCanvas.style.height = cssH + 'px';
-  const res = paintSlide(el.stageCanvas, slide, state.current, cssW);
+  const res = paintSlide(el.stageCanvas, slide, state.current, cssW, { cellMark: true });
   state.lastRender = { res, cssW, cssH, scale: cssW / L.W, layout: L };
   describeStage(slide, L);
   state.overflow[state.current] = Boolean(res.overflow);
@@ -2110,14 +2178,16 @@ function renderOverlay() {
   el.stageOverlay.replaceChildren();
   if (!area) return;
   if (!hasPhoto) {
-    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : (isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
+    const tiny = L.collage && area.w * r.scale < 220;
+    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
     });
+    pill.setAttribute('aria-label', 'Добавить фото');
     // рядом — ссылка на Picta.cc (там можно подобрать или сделать фото)
     const picta = h('a', { class: 'photo-pill picta-pill', href: PICTA_URL, target: '_blank', rel: 'noopener',
       onclick: e => e.stopPropagation() }, iconSpan('picta'), document.createTextNode('Picta.cc'));
-    const pills = h('div', { class: 'photo-pills' }, pill, picta);
+    const pills = h('div', { class: 'photo-pills' }, pill, L.collage ? null : picta);
     pills.style.left = cx + 'px';
     pills.style.top = cy + 'px';
     el.stageOverlay.append(pills);
@@ -2192,7 +2262,7 @@ function scheduleThumbs() {
 }
 
 function slideSig(slide, index) {
-  const m = slide.photo && media.has(slide.photo.id);
+  const m = slidePhotoIds(slide).map(id => media.has(id) ? 1 : 0).join('');
   return JSON.stringify(slide) + '|' + m + '|' + state.fontsVersion + '|' + cardNo(index);
 }
 
@@ -2643,6 +2713,14 @@ function inPhotoArea(pt) {
   return pt.x >= a.x && pt.x <= a.x + a.w && pt.y >= a.y && pt.y <= a.y + a.h;
 }
 
+/* Ячейка коллажа под точкой (в единицах макета) или -1. */
+function cellAt(pt) {
+  const r = state.lastRender;
+  const cells = r && r.res.cells;
+  if (!cells) return -1;
+  return cells.findIndex(c => pt.x >= c.x && pt.x < c.x + c.w && pt.y >= c.y && pt.y < c.y + c.h);
+}
+
 function pinchDistance() {
   const pts = [...pointers.values()];
   return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2670,6 +2748,15 @@ function wireStage() {
     try { stage.setPointerCapture(e.pointerId); } catch { /* ок */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const slide = currentSlide();
+    if (isCollage(slide) && pointers.size === 1) {
+      // нажали на другую ячейку коллажа — она становится выбранной (дальше тянем/масштабируем её)
+      const c = cellAt(toDesign(e.clientX, e.clientY));
+      if (c >= 0 && c !== cellIndex(slide)) {
+        selectCell(slide, c);
+        renderStage();
+        renderPanel();
+      }
+    }
     const hasPhoto = Boolean(slide.photo && media.has(slide.photo.id));
     if (pointers.size === 2 && hasPhoto) {
       gesture = { type: 'pinch', d0: pinchDistance(), zoom0: slide.photo.zoom || 1, undone: false };
@@ -3355,13 +3442,16 @@ function buildSlideForm() {
       fields.append(btn('btn btn-outline btn-sm add-section', 'plus', 'Ещё заголовок и текст', () => addSection()));
     }
   }
-  root.append(fields);
+  if (!L.collage) root.append(fields);
 
+  // коллаж: выбор ячейки
+  if (L.collage) root.append(buildCellSection(slide));
   // фото
   if (L.photo) root.append(buildPhotoSection(slide));
   // место и размер рамки под фото (стопка, полароид)
   if (L.frame) root.append(buildFrameSection(slide, L));
 
+  if (!L.collage) {
   // оформление
   const look = [];
   // выравнивание и расположение текста (по умолчанию — как в макете)
@@ -3424,6 +3514,7 @@ function buildSlideForm() {
   });
   root.append(section('Размер текста', resetSize, ...sizeRows,
     btn('btn btn-outline btn-sm', 'magic-wand', 'Уместить, если не влезает', () => autoFit())));
+  }
 
   // слайд
   const wide = isWide();
@@ -3907,6 +3998,22 @@ function buildSizeRows(slide, index) {
   return rows;
 }
 
+/* Коллаж: ячейки-кнопки (заполненные отмечены), выбранная — та, с которой работают вкладки и жесты. */
+function buildCellSection(slide) {
+  const L = layoutOf(slide);
+  const list = cellList(slide);
+  const act = cellIndex(slide);
+  const row = h('div', { class: 'cell-chips' }, L.cells.map((_, i) => {
+    const b = h('button', { type: 'button', class: 'cell-chip' + (i === act ? ' active' : '') + (list[i] ? ' filled' : ''),
+      'aria-label': `Фото ${i + 1}${list[i] ? '' : ' (пусто)'}`, 'aria-pressed': String(i === act), text: String(i + 1) });
+    b.addEventListener('click', () => { selectCell(slide, i); commit({ panel: true }); });
+    return b;
+  }));
+  const filled = list.slice(0, L.cells.length).filter(Boolean).length;
+  return section(`Ячейки · ${filled} из ${L.cells.length}`, null, row,
+    h('p', { class: 'field-hint', text: 'Нажмите на ячейку на превью или здесь. Несколько фото сразу — кнопкой «Выбрать фото»: они займут пустые ячейки. Размер кадра: ' + L.W + '×' + L.H + ' px.' }));
+}
+
 function buildPhotoSection(slide) {
   const m = slideMedia(slide);
   const video = isVideoMedia(m);
@@ -4349,7 +4456,8 @@ function downloadBlob(blob, name) {
 
 function slideHasContent(slide) {
   const L = layoutOf(slide);
-  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) || Boolean(L.photo && slide.photo && media.has(slide.photo.id));
+  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) ||
+    Boolean(L.photo && slidePhotoIds(slide).some(id => media.has(id)));
 }
 
 function isVideoSlide(slide) {
@@ -4366,6 +4474,28 @@ async function renderExport(slide, index, width = 0) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.imageSmoothingQuality = 'high';
+  if (L.collage) {
+    // каждая ячейка: оригинал → (коррекция) → копия до 2400 px; по одной, чтобы не держать все оригиналы сразу
+    const cellsEnv = [], temp = [];
+    for (const p of cellList(slide).slice(0, L.cells.length)) {
+      const cm = p && media.get(p.id);
+      let img = cm ? cm.prev : null;
+      if (cm && !isVideoMedia(cm)) {
+        let full = null;
+        try { full = await decodeBlob(cm.blob); } catch { full = null; }
+        const src = full || cm.prev;
+        const a = photoAdj(slide, p);
+        img = downscale(src, 2400);
+        if (a) { const fixedCell = adjustImage(img, a); freeCanvas(img); img = fixedCell; }
+        releaseImage(full);
+        temp.push(img);
+      }
+      cellsEnv.push({ photo: img, transform: p || {} });
+    }
+    renderSlide(ctx, slide, envFor(slide, index, { ghost: false, k, cells: cellsEnv }));
+    temp.forEach(freeCanvas);
+    return canvas;
+  }
   const m = L.photo && slide.photo && media.get(slide.photo.id);
   let full = null, fixed = null;
   if (m && !isVideoMedia(m)) { try { full = await decodeBlob(m.blob); } catch { full = null; } }
@@ -5307,7 +5437,7 @@ function renderHome() {
     if (first) {
       const L = layoutOf(first);
       canvas.style.aspectRatio = `${L.W} / ${L.H}`;
-      const paint = photo => {
+      const paint = (photo, cells) => {
         const width = 170;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = width * dpr;
@@ -5315,10 +5445,23 @@ function renderHome() {
         const ctx = canvas.getContext('2d');
         const k = canvas.width / L.W;
         ctx.setTransform(k, 0, 0, k, 0, 0);
-        renderSlide(ctx, first, { assets, photo, transform: first.photo || {}, ghost: true, k, cardNo: 1 });
+        renderSlide(ctx, first, { assets, photo, transform: first.photo || {}, ghost: true, k, cardNo: 1, cells });
       };
       paint(null);
-      if (first.photo) {
+      if (L.collage) {
+        // коллаж: все ячейки первого слайда
+        const list = cellList(first).slice(0, L.cells.length);
+        Promise.all(list.map(async p => {
+          if (!p) return { photo: null, transform: {} };
+          try {
+            const blob = await idbGet(d.id + '/' + p.id);
+            if (!(blob instanceof Blob) || /^video\//.test(blob.type)) return { photo: null, transform: p };
+            const img = await decodeBlob(blob); const small = downscale(img, 600); releaseImage(img);
+            const a = photoAdj(first, p);
+            return { photo: a ? adjustImage(small, a) : small, transform: p };
+          } catch { return { photo: null, transform: p }; }
+        })).then(cells => paint(null, cells));
+      } else if (first.photo) {
         idbGet(d.id + '/' + first.photo.id).then(async blob => {
           if (!(blob instanceof Blob)) return;
           try {
@@ -5370,7 +5513,7 @@ function showHome() {
   stopPlayback();
   if (state.project) {
     saveProject();
-    const keep = new Set(state.project.slides.map(s => s.photo && s.photo.id).filter(Boolean));
+    const keep = new Set(state.project.slides.flatMap(slidePhotoIds));
     deleteProjectMedia(state.project.id, keep);
   }
   closeSheet();
@@ -5394,7 +5537,7 @@ function showEditor() {
   document.body.classList.add('editing');
   refreshEditor(true);
   // один раз: текст можно править нажатием прямо на превью
-  if (!isWide() && !readJson(STORE_HINT_TAP, false)) {
+  if (!isWide() && !readJson(STORE_HINT_TAP, false) && !(currentSlide() && layoutOf(currentSlide()).collage)) {
     writeJson(STORE_HINT_TAP, true);
     setTimeout(() => say('Нажмите на текст на превью — его можно править прямо там', 4800), 600);
   }
