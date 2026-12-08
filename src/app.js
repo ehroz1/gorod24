@@ -5352,7 +5352,9 @@ function openMagicSheet() {
  * Вход: RGB 1024×1024, нормализация ImageNet; выход — логиты маски
  * 1×1×1024×1024 → сигмоида → альфа-канал фото в исходном размере.
  */
-const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+// 1.22 — последняя с JSEP (WebGPU на JS). В 1.31 новый WebGPU EP на C++ просит
+// 10 storage-буферов на шейдер, а Safari/Mac дают 9 — «Too many storage buffers».
+const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
 const BG_REPO = 'https://huggingface.co/onnx-community/BiRefNet-ONNX/resolve/534d3c82d3bb8b2f0867db6dfbc3a525b8e42f67/onnx/';
 const BG_MODELS = {
   fp16: { file: 'model_fp16.onnx', size: 489666272, label: 'BiRefNet 1024 · fp16' },
@@ -5445,6 +5447,20 @@ async function bgSession() {
     const ort = window.ort;
     ort.env.wasm.wasmPaths = ORT_URL;
     ort.env.wasm.numThreads = 1;   // GitHub Pages без COOP/COEP — потоков всё равно нет
+    // своё устройство с максимальными лимитами адаптера (по умолчанию WebGPU
+    // даёт урезанные: 8 storage-буферов, 128 МБ на буфер — модели мало)
+    try {
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      const lim = {};
+      for (const k of ['maxStorageBuffersPerShaderStage', 'maxStorageBufferBindingSize', 'maxBufferSize',
+        'maxComputeWorkgroupStorageSize', 'maxComputeInvocationsPerWorkgroup', 'maxComputeWorkgroupSizeX',
+        'maxComputeWorkgroupSizeY', 'maxComputeWorkgroupSizeZ', 'maxComputeWorkgroupsPerDimension']) {
+        if (adapter.limits[k]) lim[k] = adapter.limits[k];
+      }
+      const feats = ['shader-f16', 'timestamp-query'].filter(f => adapter.features.has(f));
+      ort.env.webgpu.adapter = adapter;
+      ort.env.webgpu.device = await adapter.requestDevice({ requiredLimits: lim, requiredFeatures: feats });
+    } catch { /* пусть ORT создаст устройство сам */ }
     const buf = new Uint8Array(await cached.arrayBuffer());
     bg.session = await ort.InferenceSession.create(buf, { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' });
     bg.ort = ort;

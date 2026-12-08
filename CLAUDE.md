@@ -491,7 +491,7 @@ against the Figma screenshots and matches (line breaks differ only where
 - **Background removal** (`removeSlideBackground`, button «Убрать фон» in
   the photo section; hub settings → «Удаление фона» → `openBgSheet`):
   BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on
-  onnxruntime-web 1.31.1 from jsDelivr, **WebGPU only** — on WASM the
+  onnxruntime-web 1.22.0 (JSEP; 1.31's C++ WebGPU EP needs 10 storage buffers per shader, Safari/Mac allow 9) from jsDelivr, own GPUDevice with the adapter's max limits, **WebGPU only** — on WASM the
   model hits the 4 GB heap (`std::bad_alloc`, verified). fp16 (490 MB) if
   the adapter has `shader-f16`, else fp32 (973 MB). Downloaded once with
   progress/cancel into Cache Storage `BG_CACHE`; input RGB 1024² with
