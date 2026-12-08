@@ -1905,16 +1905,41 @@ function gridCells(W, H, cols, rows) {
   return out;
 }
 
+/* Число ячеек 1…10 (slide.opts.count): сетка подбирается под рамку макета,
+   ряды могут быть разной длины. Без count — сетка самого макета. */
+const COLLAGE_MAX = 10;
+const COLLAGE_ROWS = {
+  tall: [[1], [2], [3], [2, 2], [2, 3], [2, 2, 2], [2, 2, 3], [2, 2, 2, 2], [3, 3, 3], [2, 2, 2, 2, 2]],
+  wide: [[1], [2], [3], [4], [5], [3, 3], [3, 4], [4, 4], [3, 3, 3], [5, 5]],
+};
+function autoCells(W, H, n) {
+  const rows = COLLAGE_ROWS[H >= W * 0.9 ? 'tall' : 'wide'][n - 1];
+  const out = [];
+  rows.forEach((cols, r) => {
+    const y0 = Math.round(H * r / rows.length), y1 = Math.round(H * (r + 1) / rows.length);
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.round(W * c / cols), x1 = Math.round(W * (c + 1) / cols);
+      out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+  });
+  return out;
+}
+function collageCells(slide, L) {
+  const n = Math.floor(Number(slide.opts && slide.opts.count));
+  return n >= 1 && n <= COLLAGE_MAX ? autoCells(L.W, L.H, n) : L.cells;
+}
+
 const COLLAGE_EMPTY = '#2b2b2b';
 const COLLAGE_MARK = '#3d8bff';
 
 function collageActive(slide, L) {
-  return Math.min(Math.max(Math.floor(Number(slide.cell) || 0), 0), L.cells.length - 1);
+  return Math.min(Math.max(Math.floor(Number(slide.cell) || 0), 0), collageCells(slide, L).length - 1);
 }
 
 function renderCollage(ctx, slide, env, L) {
   const active = collageActive(slide, L);
-  const rects = L.cells.map((c, i) => {
+  const cellRects = collageCells(slide, L);
+  const rects = cellRects.map((c, i) => {
     const ce = env.cells && env.cells[i];
     const ph = ce && ce.photo;
     const r = drawPhotoRect(ctx, { photo: ph || null, transform: (ce && ce.transform) || {} },
@@ -1931,8 +1956,8 @@ function renderCollage(ctx, slide, env, L) {
     r.index = i;
     return r;
   });
-  if (env.cellMark && L.cells.length > 1) {
-    const c = L.cells[active];
+  if (env.cellMark && cellRects.length > 1) {
+    const c = cellRects[active];
     ctx.save();
     ctx.strokeStyle = COLLAGE_MARK;
     ctx.lineWidth = 10;

@@ -1142,3 +1142,5 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
 .bg-model { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--well); }
 .bg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .bg-actions a.btn { text-decoration: none; color: var(--text); }
+.look-row .cell-chip { border-style: solid; min-width: 36px; height: 36px; }
+.look-row .cell-chips { margin-bottom: 8px; }

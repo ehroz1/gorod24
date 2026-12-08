@@ -82,6 +82,9 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   (`cellAt`, `selectCell`), форма — `buildCellSection`. `slidePhotoIds` —
   все фото слайда (загрузка, чистка). Видео в коллаж нельзя; экспорт 1:1
   по размеру макета, ячейки декодируются по одной (`renderExport`).
+  Число ячеек 1…10: `slide.opts.count` (`setCellCount`) перекрывает сетку
+  макета — `collageCells(slide, L)` берёт `autoCells` (ряды из `COLLAGE_ROWS`
+  под рамку: высокая/широкая); везде использовать её, не `L.cells`.
 - **Погода — сторис** (`weather`, 1080×1920, rubric `weather`): not in
   Figma — measured from the owner's finished stories (date Bravo Pro 168,
   rows 108 / track 4, rates 110, logo `WEATHER_LOGO`; the overlay matched

@@ -1420,11 +1420,11 @@ function normalizePhotoData(p) {
  */
 function isCollage(slide) { return Boolean(layoutOf(slide).collage); }
 function cellIndex(slide) {
-  const n = Math.max(layoutOf(slide).cells ? layoutOf(slide).cells.length : 1, 1);
+  const n = Math.max(layoutOf(slide).collage ? collageCells(slide, layoutOf(slide)).length : 1, 1);
   return clamp(Math.floor(Number(slide.cell) || 0), 0, n - 1);
 }
 function cellList(slide) {
-  const n = layoutOf(slide).cells.length;
+  const n = collageCells(slide, layoutOf(slide)).length;
   const list = Array.from({ length: Math.max(n, (slide.cells || []).length) }, (_, i) => (slide.cells && slide.cells[i]) || null);
   list[cellIndex(slide)] = slide.photo || null;
   return list;
@@ -1438,7 +1438,7 @@ function syncCells(slide) {
 }
 function selectCell(slide, i) {
   syncCells(slide);
-  slide.cell = clamp(i, 0, layoutOf(slide).cells.length - 1);
+  slide.cell = clamp(i, 0, collageCells(slide, layoutOf(slide)).length - 1);
   slide.photo = slide.cells[slide.cell] || null;
 }
 /* Все фото слайда (для загрузки из хранилища и чистки неиспользуемых). */
@@ -1987,7 +1987,7 @@ async function addPhotos(files, startIndex = state.current) {
     if (Ls.collage) {
       const cells = cellList(sl), act = cellIndex(sl);
       if (i === startIndex) targets.push([i, act]);
-      cells.slice(0, Ls.cells.length).forEach((c, ci) => { if (!c && !(i === startIndex && ci === act)) targets.push([i, ci]); });
+      cells.slice(0, collageCells(sl, Ls).length).forEach((c, ci) => { if (!c && !(i === startIndex && ci === act)) targets.push([i, ci]); });
     } else if (i === startIndex || !sl.photo) targets.push([i, -1]);
   }
   pushUndo();
@@ -2005,7 +2005,7 @@ async function addPhotos(files, startIndex = state.current) {
       state.project.slides.push(slide);
       const at = state.project.slides.length - 1;
       if (LAYOUTS[cardLayout].collage) {
-        for (let ci = 1; ci < LAYOUTS[cardLayout].cells.length; ci++) targets.push([at, ci]);
+        for (let ci = 1; ci < collageCells(slide, LAYOUTS[cardLayout]).length; ci++) targets.push([at, ci]);
         slot = [at, 0];
       } else slot = [at, -1];
     }
@@ -2098,7 +2098,7 @@ function envFor(slide, index, extra = {}) {
   const L = layoutOf(slide);
   if (L.collage && !('cells' in extra)) {
     const small = state.adjDrag || env.k * L.W < ADJ_SMALL;
-    env.cells = cellList(slide).slice(0, L.cells.length).map(p => {
+    env.cells = cellList(slide).slice(0, collageCells(slide, L).length).map(p => {
       const m = p && media.get(p.id);
       return { photo: m ? slidePhoto(slide, m, small, p) : null, transform: p || {} };
     });
@@ -4104,15 +4104,34 @@ function buildCellSection(slide) {
   const L = layoutOf(slide);
   const list = cellList(slide);
   const act = cellIndex(slide);
-  const row = h('div', { class: 'cell-chips' }, L.cells.map((_, i) => {
+  const row = h('div', { class: 'cell-chips' }, collageCells(slide, L).map((_, i) => {
     const b = h('button', { type: 'button', class: 'cell-chip' + (i === act ? ' active' : '') + (list[i] ? ' filled' : ''),
       'aria-label': `Фото ${i + 1}${list[i] ? '' : ' (пусто)'}`, 'aria-pressed': String(i === act), text: String(i + 1) });
     b.addEventListener('click', () => { selectCell(slide, i); commit({ panel: true }); });
     return b;
   }));
-  const filled = list.slice(0, L.cells.length).filter(Boolean).length;
-  return section(`Ячейки · ${filled} из ${L.cells.length}`, null, row,
+  const total = collageCells(slide, L).length;
+  const countRow = h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Фото в кадре' }),
+    h('div', { class: 'cell-chips' }, Array.from({ length: COLLAGE_MAX }, (_, k) => {
+      const b = h('button', { type: 'button', class: 'cell-chip' + (k + 1 === total ? ' active' : ''), text: String(k + 1),
+        'aria-label': `${k + 1} фото в кадре`, 'aria-pressed': String(k + 1 === total) });
+      b.addEventListener('click', () => setCellCount(slide, k + 1));
+      return b;
+    })));
+  const filled = list.slice(0, total).filter(Boolean).length;
+  return section(`Ячейки · ${filled} из ${total}`, null, countRow, row,
     h('p', { class: 'field-hint', text: 'Нажмите на ячейку на превью или здесь. Несколько фото сразу — кнопкой «Выбрать фото»: они займут пустые ячейки. Размер кадра: ' + L.W + '×' + L.H + ' px.' }));
+}
+
+/* Число ячеек 1…10: фото остаются в своих номерах (лишние прячутся, но не теряются). */
+function setCellCount(slide, n) {
+  pushUndo();
+  syncCells(slide);
+  slide.opts.count = n;
+  slide.cell = Math.min(cellIndex(slide), n - 1);
+  slide.photo = (slide.cells || [])[slide.cell] || null;
+  commit({ panel: true });
+  invalidateThumbs();
 }
 
 function buildPhotoSection(slide) {
@@ -4579,7 +4598,7 @@ async function renderExport(slide, index, width = 0) {
   if (L.collage) {
     // каждая ячейка: оригинал → (коррекция) → копия до 2400 px; по одной, чтобы не держать все оригиналы сразу
     const cellsEnv = [], temp = [];
-    for (const p of cellList(slide).slice(0, L.cells.length)) {
+    for (const p of cellList(slide).slice(0, collageCells(slide, L).length)) {
       const cm = p && media.get(p.id);
       let img = cm ? cm.prev : null;
       if (cm && !isVideoMedia(cm)) {
@@ -5936,7 +5955,7 @@ function renderHome() {
       paint(null);
       if (L.collage) {
         // коллаж: все ячейки первого слайда
-        const list = cellList(first).slice(0, L.cells.length);
+        const list = cellList(first).slice(0, collageCells(first, L).length);
         Promise.all(list.map(async p => {
           if (!p) return { photo: null, transform: {} };
           try {
