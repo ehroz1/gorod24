@@ -530,6 +530,15 @@ against the Figma screenshots and matches (line breaks differ only where
   noise filter is white-on-white, skipped) + two rotated gradient bars.
   `noLook` (no «Оформление»), `noLogo`, no photo. `PROJECTS[id].mark`
   ('WE', 'ЦА') replaces the Город 24 logo on a project's home screen.
+  **Company logo instead of the name** (`L.companyLogo`): form
+  `buildCompanyField` = «Название / Логотип» seg → `opts.companyMode =
+  'logo'`, `opts.companyLogo` (id), `opts.logoTint` («Одним цветом» =
+  #3856F8 mask). Logos are device-local like partners: IndexedDB
+  `joblogo/<id>` `{name, blob}`, `companyLogos` map, `companyLogoFrom()`
+  cuts a flat background (corner colour), trims, makes `color` / `mono`;
+  a mostly-white logo turns tint on when picked. `assets.companyLogo(id)`;
+  `renderJob` fits it in the pill (h 34, 42 if aspect < 2, max w 470,
+  pad 30); no logo → ghost «Логотип» pill on screen, nothing in export.
 - **Background removal** (`removeSlideBackground`, button «Убрать фон» in
   the photo section; hub settings → «Удаление фона» → `openBgSheet`):
   BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on

@@ -1687,6 +1687,9 @@ const JOB_TITLE_TOP = 224;
 const JOB_COMPANY = { font: 'body', size: 39, track: -0.8, weight: 700 };
 const JOB_PILL = { x: 58, y: 62.4, h: 62.2, padX: 43, minW: 140, maxW: 640 };
 const JOB_PILL_TEXT = '#3856F8';
+// логотип вместо названия (opts.companyMode = 'logo'): высота знака в плашке,
+// у почти квадратных — побольше; ширина не больше maxW
+const JOB_LOGO = { h: 34, hSquare: 42, maxW: 470, padX: 30 };
 const JOB_KIND = { font: 'body', size: 29, track: 0.3, weight: 400 };
 const JOB_KIND_RIGHT = 1021;
 const JOB_VALUE = { font: 'body', size: 45.5, track: -1.8, weight: 700 };
@@ -1729,8 +1732,38 @@ function renderJob(ctx, slide, env, L) {
 
   // компания — белая плашка-капсула
   const p = JOB_PILL;
-  // одной строкой (Enter в названии не переносит)
-  const company = fieldBlock(ctx, slide, env, L, 'company', JOB_COMPANY, 'body', 1e6, t => t.replace(/\s*\n\s*/g, ' '));
+  const o = slide.opts || {};
+  const logoMode = o.companyMode === 'logo';
+  const logo = logoMode && o.companyLogo && env.assets && env.assets.companyLogo ? env.assets.companyLogo(o.companyLogo) : null;
+  // одной строкой (Enter в названии не переносит); с логотипом — пусто
+  const company = logoMode ? textBlock(ctx, '', JOB_COMPANY)
+    : fieldBlock(ctx, slide, env, L, 'company', JOB_COMPANY, 'body', 1e6, t => t.replace(/\s*\n\s*/g, ' '));
+  if (logo) {
+    const img = o.logoTint ? logo.mono : logo.color;
+    const [iw, ih] = mediaSize(img);
+    const a = iw / ih;
+    let lh = a < 2 ? JOB_LOGO.hSquare : JOB_LOGO.h, lw = lh * a;
+    if (lw > JOB_LOGO.maxW) { lw = JOB_LOGO.maxW; lh = lw / a; }
+    const pw = Math.max(p.minW, lw + 2 * JOB_LOGO.padX);
+    ctx.fillStyle = WHITE;
+    roundRect(ctx, p.x, p.y, pw, p.h, p.h / 2);
+    ctx.fill();
+    ctx.save();
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, p.x + (pw - lw) / 2, p.y + (p.h - lh) / 2, lw, lh);
+    ctx.restore();
+  } else if (logoMode && env.ghost) {
+    // логотип ещё не выбран (или его нет на этом устройстве) — бледная подсказка
+    const ph = textBlock(ctx, 'Логотип', JOB_COMPANY);
+    const pw = Math.max(p.minW, ph.width + 2 * p.padX);
+    ctx.save();
+    ctx.globalAlpha = typeof env.ghostAlpha === 'number' ? env.ghostAlpha : GHOST_ALPHA;
+    ctx.fillStyle = WHITE;
+    roundRect(ctx, p.x, p.y, pw, p.h, p.h / 2);
+    ctx.fill();
+    ctx.restore();
+    drawBlock(ctx, ph, p.x, p.y + (p.h - ph.cap) / 2, WHITE, 'center', 0.55, pw);
+  }
   if (company.lines.length) {
     const pw = Math.max(p.minW, company.width + 2 * p.padX);
     ctx.fillStyle = WHITE;
@@ -1995,7 +2028,7 @@ const LAYOUTS = {
   'job-post': {
     name: 'Вакансии ЦА — пост', short: 'Вакансия', size: [JOB_W, JOB_H],
     fields: ['title', 'company', 'jobKind', 'pay', 'workFormat', 'city'],
-    project: 'vacancy', fixedAlign: true, noLogo: true, noLook: true,
+    project: 'vacancy', fixedAlign: true, noLogo: true, noLook: true, companyLogo: true,
     sizeKeys: { title: 'title', body: 'pay' },
     defaults: () => ({ jobKind: 'Вакансия' }),
     ph: { title: 'Специалист по внутреннему аудиту', company: 'Finka Bank', jobKind: 'Вакансия',

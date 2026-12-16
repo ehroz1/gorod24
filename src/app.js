@@ -130,7 +130,7 @@ const FIELD_LABELS = {
   'ev-card': { title: 'Название события', body: 'Описание' },
   'fav-card': { title: 'Заголовок (если нужен)', body: 'Текст под фото' },
   'kino-card': { title: 'Название фильма', body: 'Описание' },
-  'job-post': { title: 'Должность' },
+  'job-post': { title: 'Должность', company: 'Название компании' },
 };
 
 const el = {};
@@ -408,7 +408,8 @@ async function deleteProjectMedia(projectId, keepIds = null) {
 
 /* ------------------------------------------------------ бренд и шрифты */
 
-const assets = { logoWhite: null, logoBlack: null, logoMass: 0.5, stack: null, partner: id => partnerAsset(id) };
+const assets = { logoWhite: null, logoBlack: null, logoMass: 0.5, stack: null, partner: id => partnerAsset(id),
+  companyLogo: id => companyLogoAsset(id) };
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -485,6 +486,7 @@ async function loadBrand() {
     if (BUNDLED_BRAND.logo) await setLogoFrom(BUNDLED_BRAND.logo).catch(() => {});
   })());
   jobs.push(loadPartners());
+  jobs.push(loadCompanyLogos().catch(() => {}));
   await Promise.all(jobs);
 }
 
@@ -752,6 +754,179 @@ function openCollabSheet() {
         'наш логотип слева, между ними линия, знак партнёра не больше чем в 1,6 раза выше нашего. ' +
         'Свои логотипы хранятся только на этом устройстве.' })));
   openSheet('Коллаборация', body);
+}
+
+/* ------------------------------------------- логотипы компаний (вакансии) */
+/*
+ * «Вакансии ЦА»: в белой плашке вместо названия компании можно поставить
+ * логотип (slide.opts.companyMode = 'logo', opts.companyLogo = id). Файлы —
+ * в IndexedDB под ключом joblogo/<id> как { name, blob }, чтобы следующий
+ * пост той же компании собрать в одно касание; в проекте хранится только
+ * id (на другом устройстве логотипа не будет — плашка покажет подсказку).
+ * Ровный фон картинки (JPG, PNG на подложке) вырезается, поля обрезаются.
+ * asset: { color — в своих цветах, mono — синим (opts.logoTint), preview }.
+ */
+const companyLogos = new Map();   // id → { id, name, asset }
+const COMPANY_LOGO_PREFIX = 'joblogo/';
+const COMPANY_LOGO_SIDE = 900;
+const COMPANY_LOGO_TINT = '#3856F8';   // как текст плашки (JOB_PILL_TEXT)
+
+function companyLogoAsset(id) {
+  const l = companyLogos.get(id);
+  return l ? l.asset : null;
+}
+
+async function companyLogoFrom(src) {
+  const img = await loadImage(src);
+  let [iw, ih] = mediaSize(img);
+  if (!iw || !ih) { iw = COMPANY_LOGO_SIDE; ih = COMPANY_LOGO_SIDE / 2; }
+  const k = COMPANY_LOGO_SIDE / Math.max(iw, ih);
+  const w = Math.max(1, Math.round(iw * k)), hh = Math.max(1, Math.round(ih * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = hh;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, hh);
+  const id = ctx.getImageData(0, 0, w, hh);
+  const d = id.data;
+  // непрозрачная картинка: фон — цвет углов, знак — всё, что от него отличается
+  let clear = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 200) clear++;
+  if (clear < w * hh * 0.01) {
+    const bg = [0, 0, 0];
+    const corners = [0, w - 1, (hh - 1) * w, (hh - 1) * w + w - 1];
+    for (const q of corners) for (let ch = 0; ch < 3; ch++) bg[ch] += d[q * 4 + ch] / corners.length;
+    for (let i = 0; i < d.length; i += 4) {
+      const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
+      d[i + 3] = Math.round(Math.min(Math.max((diff - 30) / 90, 0), 1) * 255);
+    }
+  }
+  let ink = 0;
+  for (let i = 3; i < d.length; i += 4) ink += d[i];
+  ink /= 255 * w * hh;
+  if (ink < 0.003) throw new Error('empty logo');
+  ctx.putImageData(id, 0, 0);
+  const color = trimTransparent(c);
+  // белый на белой плашке не виден — такой логотип сразу просится «одним цветом»
+  const cd = color.getContext('2d').getImageData(0, 0, color.width, color.height).data;
+  let light = 0, n = 0;
+  for (let i = 0; i < cd.length; i += 4) {
+    if (cd[i + 3] < 128) continue;
+    n++;
+    if (cd[i] > 225 && cd[i + 1] > 225 && cd[i + 2] > 225) light++;
+  }
+  const mono = tint(color, COMPANY_LOGO_TINT);
+  const white = Boolean(n && light / n > 0.6);
+  // превью белого логотипа — синим, иначе на белой плашке его не видно
+  return { color, mono, white, preview: (white ? mono : color).toDataURL('image/png') };
+}
+
+async function loadCompanyLogos() {
+  const keys = (await idbKeys()) || [];
+  await Promise.all(keys.filter(key => typeof key === 'string' && key.startsWith(COMPANY_LOGO_PREFIX)).map(key =>
+    idbGet(key).then(async rec => {
+      if (!rec || !(rec.blob instanceof Blob)) return;
+      const url = URL.createObjectURL(rec.blob);
+      try {
+        const lid = key.slice(COMPANY_LOGO_PREFIX.length);
+        companyLogos.set(lid, { id: lid, name: rec.name || 'Логотип', asset: await companyLogoFrom(url) });
+      } catch { /* битый файл — пропускаем */ }
+      URL.revokeObjectURL(url);
+    })));
+}
+
+function setCompanyLogo(id, white) {
+  const slide = currentSlide();
+  if (!slide) return;
+  pushUndo();
+  slide.opts.companyMode = 'logo';
+  if (id) slide.opts.companyLogo = id;
+  else delete slide.opts.companyLogo;
+  // белый логотип на белой плашке пропал бы — сразу синим
+  if (white) slide.opts.logoTint = true;
+  commit({ panel: true });
+}
+
+function uploadCompanyLogo() {
+  const picker = el.brandPicker;
+  picker.accept = 'image/png,image/webp,image/svg+xml,image/jpeg';
+  picker.value = '';
+  picker.onchange = async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    let asset;
+    try { asset = await companyLogoFrom(url); } catch { asset = null; }
+    URL.revokeObjectURL(url);
+    if (!asset) { say('Не получилось выделить логотип — нужен PNG с прозрачным фоном, SVG или картинка на ровном фоне'); return; }
+    const id = 'c-' + Date.now().toString(36);
+    const name = (file.name || '').replace(/\.[^.]+$/, '').trim() || 'Логотип';
+    await idbPut(COMPANY_LOGO_PREFIX + id, { name, blob: file });
+    companyLogos.set(id, { id, name, asset });
+    closeSheet();
+    setCompanyLogo(id, asset.white);
+    say('Логотип добавлен');
+  };
+  picker.click();
+}
+
+async function deleteCompanyLogo(id) {
+  const l = companyLogos.get(id);
+  if (!l) return;
+  await idbDel(COMPANY_LOGO_PREFIX + id);
+  companyLogos.delete(id);
+  if (state.project && state.project.slides.some(x => x.opts.companyLogo === id)) {
+    pushUndo();
+    for (const x of state.project.slides) if (x.opts.companyLogo === id) delete x.opts.companyLogo;
+    commit({ panel: true });
+  }
+  say('Логотип «' + l.name + '» удалён');
+  openCompanyLogoSheet();
+}
+
+function openCompanyLogoSheet() {
+  const slide = currentSlide();
+  const cur = slide && slide.opts.companyLogo;
+  const list = [...companyLogos.values()];
+  const cell = l => {
+    const b = h('button', { type: 'button', class: 'partner-opt' + (l.id === cur ? ' current' : ''), 'aria-pressed': String(l.id === cur) },
+      h('span', { class: 'partner-chip company' }, h('img', { src: l.asset.preview, alt: '' })),
+      h('span', { class: 'partner-name', text: l.name }));
+    b.addEventListener('click', () => { closeSheet(); setCompanyLogo(l.id, l.asset.white && !slide.opts.logoTint); });
+    const del = iconBtn('trash', 'Удалить логотип «' + l.name + '»', e => { e.stopPropagation(); deleteCompanyLogo(l.id); }, 'sm partner-del');
+    return h('div', { class: 'partner-cell' }, b, del);
+  };
+  const body = h('div', {},
+    h('div', { class: 'sheet-group' },
+      list.length ? h('div', { class: 'partner-grid' }, list.map(cell)) : null,
+      btn('btn btn-outline btn-sm', 'upload-simple', 'Загрузить логотип', () => uploadCompanyLogo()),
+      h('p', { class: 'sheet-note', text: 'PNG с прозрачным фоном или SVG, подойдёт и картинка на ровном фоне — ' +
+        'фон уберётся, поля обрежутся. Логотипы хранятся только на этом устройстве и пригодятся для следующих вакансий.' })));
+  openSheet('Логотип компании', body);
+}
+
+/* Форма: «Название / Логотип» над полем компании. */
+function buildCompanyField(slide, index) {
+  const logo = slide.opts.companyMode === 'logo';
+  const mode = segControl([['text', 'Название'], ['logo', 'Логотип']], logo ? 'logo' : 'text', v => {
+    pushUndo();
+    if (v === 'logo') slide.opts.companyMode = 'logo';
+    else delete slide.opts.companyMode;
+    commit({ panel: true });
+    if (v === 'logo' && !slide.opts.companyLogo) openCompanyLogoSheet();
+  }, 'Компания: название или логотип');
+  const head = h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Компания' }), mode);
+  if (!logo) {
+    return h('div', { class: 'company-field' }, head, buildField(slide, 'company', index));
+  }
+  const l = slide.opts.companyLogo && companyLogos.get(slide.opts.companyLogo);
+  const pick = h('button', { type: 'button', class: 'btn btn-outline btn-sm collab-pick' },
+    l ? h('span', { class: 'partner-chip company' }, h('img', { src: l.asset.preview, alt: '' })) : iconSpan('upload-simple'),
+    l ? l.name : (slide.opts.companyLogo ? 'Логотипа нет на этом устройстве' : 'Выбрать логотип'));
+  pick.addEventListener('click', () => openCompanyLogoSheet());
+  return h('div', { class: 'company-field' }, head,
+    h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Логотип' }), pick),
+    switchRow('Одним цветом (синим)', Boolean(slide.opts.logoTint), v => setOpt('logoTint', v)));
 }
 
 /* ------------------------------------------------------------------ фото */
@@ -3478,7 +3653,7 @@ function buildSlideForm() {
   const fields = h('div', { class: 'section' });
   if (L.sport) fields.append(buildSportPicker(slide));
   if (L.id === 'weather') fields.append(...buildWeatherFields(slide));
-  else for (const key of L.fields) fields.append(buildField(slide, key, i));
+  else for (const key of L.fields) fields.append(key === 'company' && L.companyLogo ? buildCompanyField(slide, i) : buildField(slide, key, i));
   // доп. блоки «заголовок + текст» (карточка интервью)
   if (L.sections > 1) {
     const n = sectionCount(slide, L);
