@@ -6086,6 +6086,8 @@ const HUB_SITES = [
   { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A', url: 'https://atlas.ehroz.pro' },
   { id: 'photoroom', name: 'Photoroom', desc: 'Удалить фон онлайн', icon: 'image',
     url: 'https://www.photoroom.com/ru/tools/background-remover' },
+  { id: 'branding', name: 'WE media group', desc: 'Брендбук', partner: 'wemedia',
+    url: 'https://wemedia-group-branding.picta.cc/' },
 ];
 function projectByHash(hash) {
   return Object.keys(PROJECTS).find(id => PROJECTS[id].hash === hash) || null;
