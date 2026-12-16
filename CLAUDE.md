@@ -489,7 +489,7 @@ against the Figma screenshots and matches (line breaks differ only where
 - **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
   owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
   TheTech, EduBridge — logos from `BUNDLED_PARTNERS`; EduBridge is a link to edubridge.picta.cc), `HUB_TELEGRAM`
-  (WE Sport + 3 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
+  (WE Sport, Вакансии ЦА + 2 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
   сборник креатора, Photoroom; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
   mostly stubs; theme and install work). Only Город 24 is live; stubs call
   `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
@@ -515,6 +515,21 @@ against the Figma screenshots and matches (line breaks differ only where
   contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),
   `rubricProject()` / `layoutProject()` filter rubrics, drafts and the
   layout sheet; `state.hubProject`.
+- **Вакансии ЦА** (`job-post`, 1080×1080, rubric `vacancy`, `project:
+  'vacancy'`; hub → Телеграм → «Вакансии ЦА», `#vacancy`): job posts for
+  the Telegram channel, measured from the owner's SVG «Frame 2136140013»
+  (text as curves → cap heights / line widths at Inter). `renderJob`:
+  gradient #3C5BFF → #182ABD, white pill with `company` (Inter 700 39,
+  #3856F8), `jobKind` («ВАКАНСИЯ», upper-cased) on the right, `title`
+  (Inter 700 124/113, track −9 — the design is a semibold, Bold with
+  tighter tracking matches the line widths), bottom-left rows
+  `JOB_ROWS` (pay / workFormat / city: label 18.5 #D7DBFE + value 45.5
+  #F2F0EA right-aligned at 396, 2-unit #6E7AD9 rules, step 75); hidden or
+  empty rows drop out and the rest stay bottom-anchored, a long value
+  shrinks to one line. White blob = `JOB_BLOB` (Path2D from the SVG; its
+  noise filter is white-on-white, skipped) + two rotated gradient bars.
+  `noLook` (no «Оформление»), `noLogo`, no photo. `PROJECTS[id].mark`
+  ('WE', 'ЦА') replaces the Город 24 logo on a project's home screen.
 - **Background removal** (`removeSlideBackground`, button «Убрать фон» in
   the photo section; hub settings → «Удаление фона» → `openBgSheet`):
   BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on

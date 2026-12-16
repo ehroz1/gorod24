@@ -69,12 +69,16 @@ const RUBRICS = [
   // WE Sport — телеграм-канал @wesportmedia (свой экран в хабе, project)
   { id: 'wesport', project: 'wesport', name: 'Пост в канал', desc: 'Карточка 1280×720: вид спорта, фото, плашки',
     slides: ['ws-post'], card: 'ws-post', layouts: ['ws-post'] },
+  // Вакансии ЦА — телеграм-канал вакансий (свой экран в хабе)
+  { id: 'vacancy', project: 'vacancy', name: 'Вакансия', desc: 'Карточка 1080×1080: должность, компания, доход, формат, город',
+    slides: ['job-post'], card: 'job-post', layouts: ['job-post'] },
 ];
 /* Проекты в хабе, у которых есть экран с рубриками и черновиками. */
 const PROJECTS = {
   gorod24: { name: 'Город 24', sub: 'обложки и карусели', hash: '#gorod24', magic: true },
   weproject: { name: 'WeProject', sub: 'анонсы статей и коллажи для сайта', hash: '#weproject', magic: false },
-  wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false },
+  wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false, mark: 'WE' },
+  vacancy: { name: 'Вакансии ЦА', sub: 'карточки вакансий для канала', hash: '#vacancy', magic: false, mark: 'ЦА' },
 };
 function rubricProject(r) { return (r && r.project) || 'gorod24'; }
 function layoutProject(L) { return (L && L.project) || 'gorod24'; }
@@ -110,6 +114,12 @@ const FIELD_INFO = {
   // WE Sport
   word: { label: 'Слово на фоне', group: 'title', hint: 'огромными буквами за спортсменом' },
   tag: { label: 'Плашка', multiline: true, group: 'body', hint: 'Enter — вторая строка' },
+  // Вакансии ЦА
+  company: { label: 'Компания', group: 'body', hint: 'в белой плашке', optional: true },
+  jobKind: { label: 'Пометка справа', group: 'body', hint: '«Вакансия», «Стажировка»…' },
+  pay: { label: 'Доход', group: 'body', hint: 'например «5000 ₸»', optional: true },
+  workFormat: { label: 'Формат', group: 'body', hint: 'Офис, удалённо, гибрид', optional: true },
+  city: { label: 'Город', group: 'body', optional: true },
 };
 // быстрый выбор эмодзи в форме погоды
 const WEATHER_ICONS = ['☀️', '🌤️', '⛅', '🌥️', '☁️', '🌦️', '🌧️', '⛈️', '🌩️', '🌨️', '❄️', '🌫️', '💨', '🌈'];
@@ -120,6 +130,7 @@ const FIELD_LABELS = {
   'ev-card': { title: 'Название события', body: 'Описание' },
   'fav-card': { title: 'Заголовок (если нужен)', body: 'Текст под фото' },
   'kino-card': { title: 'Название фильма', body: 'Описание' },
+  'job-post': { title: 'Должность' },
 };
 
 const el = {};
@@ -3562,7 +3573,7 @@ function buildSlideForm() {
       onInput: x => setOpt('shade', x / 100, 'shade:' + slide.id) }));
   }
   if (L.sport) root.append(buildSportLook(slide));
-  else if (look.length) root.append(section('Оформление', null, ...look));
+  else if (look.length && !L.noLook) root.append(section('Оформление', null, ...look));
 
   // кегль и межстрочный — в пунктах (единицах макета)
   const sizeRows = buildSizeRows(slide, i);
@@ -5892,7 +5903,8 @@ const HUB_PROJECTS = [
 // project — открывает экран проекта (PROJECTS), иначе заглушка
 const HUB_TELEGRAM = [
   { name: 'WE Sport', desc: '@wesportmedia', project: 'wesport' },
-  { name: 'Кнопка 2' }, { name: 'Кнопка 3' }, { name: 'Кнопка 4' },
+  { name: 'Вакансии ЦА', project: 'vacancy' },
+  { name: 'Кнопка 3' }, { name: 'Кнопка 4' },
 ];
 const HUB_SITES = [
   { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta', url: 'https://picta.cc' },
@@ -6001,9 +6013,10 @@ function renderHome() {
   el.homeName.textContent = proj.name;
   el.homeSub.textContent = proj.sub;
   el.magicSection.hidden = !proj.magic;
-  const wesport = state.hubProject === 'wesport' || state.hubProject === 'weproject';
-  el.brandLogo.classList.toggle('sport', wesport);
-  if (wesport) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: 'WE' }));
+  // у проектов без своего логотипа — буквы (WE, ЦА) вместо логотипа Города 24
+  const mark = state.hubProject === 'weproject' ? 'WE' : proj.mark;
+  el.brandLogo.classList.toggle('sport', Boolean(mark));
+  if (mark) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: mark }));
   else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
   // шрифты
   const missing = state.hubProject === 'gorod24' ? missingFonts() : [];

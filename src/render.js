@@ -1671,6 +1671,114 @@ function renderSport(ctx, slide, env, L) {
   return { overflow, photo };
 }
 
+/* ------------------------------------------------------- Вакансии ЦА */
+/*
+ * Телеграм-канал «Вакансии ЦА», пост 1080×1080 (макет «Frame 2136140013»,
+ * размеры сняты с SVG: кривые текста → высота прописных и ширина строк при
+ * Inter). Синий градиент, сверху белая плашка с компанией и «ВАКАНСИЯ»
+ * справа, крупная должность, внизу слева строки «Доход / Формат / Город»
+ * с линейками, справа белая волна с двумя полосками. Строки необязательные:
+ * скрытые и пустые убираются, остальные прижимаются к низу.
+ */
+const JOB_W = 1080, JOB_H = 1080, JOB_X = 58;
+const JOB_BG = ['#3C5BFF', '#182ABD'];
+const JOB_TITLE = { font: 'body', size: 124, lead: 113, track: -9, weight: 700 };   // прописные 224 → 314
+const JOB_TITLE_TOP = 224;
+const JOB_COMPANY = { font: 'body', size: 39, track: -0.8, weight: 700 };
+const JOB_PILL = { x: 58, y: 62.4, h: 62.2, padX: 43, minW: 140, maxW: 640 };
+const JOB_PILL_TEXT = '#3856F8';
+const JOB_KIND = { font: 'body', size: 29, track: 0.3, weight: 400 };
+const JOB_KIND_RIGHT = 1021;
+const JOB_VALUE = { font: 'body', size: 45.5, track: -1.8, weight: 700 };
+const JOB_LABEL = { font: 'body', size: 18.5, track: 0, weight: 400 };
+const JOB_ROWS = [['pay', 'Доход'], ['workFormat', 'Формат'], ['city', 'Город']];
+const JOB_ROW = { right: 396, step: 75, lastLine: 961, base: 55, line: 2, gap: 24 };
+const JOB_VALUE_COLOR = '#F2F0EA', JOB_LABEL_COLOR = '#D7DBFE', JOB_LINE_COLOR = '#6E7AD9';
+const JOB_BLOB = 'M1200 638.7C1232.7 636.5 1261.3 660.5 1264.8 693.1L1267.5 718.7C1269.8 739.5 1282.5 757.7 1301.3 766.9L1324.5 778.3C1353.9 792.7 1366.7 827.8 1353.4 857.7L1343 881.3C1334.5 900.4 1336.5 922.6 1348.2 940L1362.5 961.4C1380.8 988.6 1374.3 1025.3 1347.9 1044.7L1327.1 1059.8C1310.1 1072.2 1300.7 1092.4 1302.2 1113.3L1303.9 1139C1306.2 1171.7 1282.2 1200.3 1249.6 1203.8L1224 1206.5C1203.1 1208.8 1184.9 1221.5 1175.7 1240.3L1164.4 1263.5C1150 1292.9 1114.9 1305.7 1084.9 1292.4L1061.4 1282C1042.2 1273.5 1020 1275.5 1002.6 1287.2L981.3 1301.5C954.1 1319.8 917.3 1313.3 898 1286.9L882.8 1266.1C870.5 1249.1 850.3 1239.7 829.4 1241.2L803.7 1242.9C771 1245.2 742.4 1221.2 738.9 1188.6L736.1 1163C733.9 1142.1 721.1 1123.9 702.3 1114.7L679.2 1103.4C649.7 1089 637 1053.9 650.2 1023.9L660.7 1000.4C669.1 981.2 667.2 959 655.5 941.7L641.1 920.3C622.8 893.1 629.3 856.3 655.8 837L676.6 821.8C693.5 809.5 702.9 789.3 701.5 768.4L699.7 742.7C697.5 710 721.5 681.4 754.1 677.9L779.7 675.1C800.5 672.9 818.7 660.1 827.9 641.3L839.3 618.2C853.7 588.7 888.8 576 918.7 589.2L942.3 599.7C961.4 608.1 983.6 606.2 1001 594.5L1022.4 580.1C1049.6 561.8 1086.3 568.3 1105.7 594.8L1120.8 615.6C1133.2 632.5 1153.4 641.9 1174.3 640.5L1200 638.7Z';
+// полоски на волне: rect x, y, поворот −17.59° вокруг (x, y), градиент как у фона
+const JOB_BARS = [[767.938, 847.072], [874.555, 808.391]];
+const JOB_BAR = { w: 52.546, h: 148.853, deg: -17.5869, gx: 93.145, gy: 33.375 };
+let jobBlobPath = null;
+
+function drawJobDecor(ctx) {
+  if (!jobBlobPath && typeof Path2D !== 'undefined') jobBlobPath = new Path2D(JOB_BLOB);
+  ctx.save();
+  ctx.fillStyle = WHITE;
+  if (jobBlobPath) ctx.fill(jobBlobPath);
+  for (const [x, y] of JOB_BARS) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(JOB_BAR.deg * Math.PI / 180);
+    const g = ctx.createLinearGradient(0, 0, JOB_BAR.gx, JOB_BAR.gy);
+    g.addColorStop(0, JOB_BG[0]); g.addColorStop(1, JOB_BG[1]);
+    ctx.fillStyle = g;
+    roundRect(ctx, 0, 0, JOB_BAR.w, JOB_BAR.h, JOB_BAR.w / 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function renderJob(ctx, slide, env, L) {
+  const { W, H } = L;
+  const bg = ctx.createLinearGradient(0, 0, 1064, 1080);
+  bg.addColorStop(0, JOB_BG[0]); bg.addColorStop(1, JOB_BG[1]);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  drawJobDecor(ctx);
+
+  // компания — белая плашка-капсула
+  const p = JOB_PILL;
+  // одной строкой (Enter в названии не переносит)
+  const company = fieldBlock(ctx, slide, env, L, 'company', JOB_COMPANY, 'body', 1e6, t => t.replace(/\s*\n\s*/g, ' '));
+  if (company.lines.length) {
+    const pw = Math.max(p.minW, company.width + 2 * p.padX);
+    ctx.fillStyle = WHITE;
+    roundRect(ctx, p.x, p.y, pw, p.h, p.h / 2);
+    ctx.fill();
+    drawBlock(ctx, company, p.x, p.y + (p.h - company.cap) / 2, JOB_PILL_TEXT, 'center', alphaOf(company), pw);
+  }
+  // «ВАКАНСИЯ» справа, по центру плашки
+  const kind = fieldBlock(ctx, slide, env, L, 'jobKind', JOB_KIND, 'body', 420, t => t.toUpperCase());
+  drawBlock(ctx, kind, JOB_KIND_RIGHT - kind.width, p.y + p.h / 2 - kind.cap / 2, WHITE, 'right', alphaOf(kind), kind.width);
+
+  // строки «Доход / Формат / Город»: видимые прижаты к низу
+  const r = JOB_ROW;
+  const rows = [];
+  for (const [key, label] of JOB_ROWS) {
+    const lab = textBlock(ctx, label, JOB_LABEL, sizeScale(slide, 'body'));
+    const room = r.right - JOB_X - lab.width - r.gap;
+    let val = fieldBlock(ctx, slide, env, L, key, JOB_VALUE, 'body', 1e6);
+    // длинное значение — уменьшаем кегль, чтобы осталось в одну строку
+    if (val.width > room && val.lines.length === 1) {
+      const st = Object.assign({}, JOB_VALUE, { size: JOB_VALUE.size * room / val.width, track: JOB_VALUE.track * room / val.width });
+      const v2 = fieldBlock(ctx, slide, env, L, key, st, 'body', 1e6);
+      if (v2.size >= JOB_VALUE.size * 0.55) val = v2;
+    }
+    if (val.lines.length) rows.push({ lab, val, room });
+  }
+  let overflow = false;
+  const firstLine = r.lastLine - (rows.length - 1) * r.step;
+  rows.forEach((row, i) => {
+    const y = firstLine + i * r.step;
+    ctx.fillStyle = JOB_LINE_COLOR;
+    ctx.fillRect(JOB_X, y - r.line / 2, r.right - JOB_X, r.line);
+    const base = y + r.base;
+    drawBlock(ctx, row.lab, JOB_X, base - row.lab.cap, JOB_LABEL_COLOR, 'left', 1, row.lab.width);
+    const v = row.val;
+    drawBlock(ctx, v, r.right - v.width, base - v.height, JOB_VALUE_COLOR, 'right', alphaOf(v), v.width);
+    if (real(v) && (v.width > row.room + 1 || v.lines.length > 1)) overflow = true;
+  });
+
+  // должность — сверху, переносится по словам
+  const title = fieldBlock(ctx, slide, env, L, 'title', JOB_TITLE, 'title', W - 2 * JOB_X);
+  drawBlock(ctx, title, JOB_X, JOB_TITLE_TOP, WHITE, 'left', alphaOf(title));
+  const limit = (rows.length ? firstLine : H) - 40;
+  if (real(title) && JOB_TITLE_TOP + title.height + title.size * 0.22 > limit) overflow = true;
+  if (real(company) && company.width + 2 * p.padX > p.maxW) overflow = true;
+  return { overflow };
+}
+
 /*
  * Все макеты. fields — какие поля есть у слайда (порядок = порядок в форме),
  * photo — есть ли место под фото, shade — есть ли «тень» (затемнение),
@@ -1883,6 +1991,16 @@ const LAYOUTS = {
     defaults: () => ({ word: SPORT_PRESETS[0].word, tag: SPORT_PRESETS[0].label }),
     ph: { word: 'ФУТБОЛ', tag: 'Футбол' },
     render: renderSport,
+  },
+  'job-post': {
+    name: 'Вакансии ЦА — пост', short: 'Вакансия', size: [JOB_W, JOB_H],
+    fields: ['title', 'company', 'jobKind', 'pay', 'workFormat', 'city'],
+    project: 'vacancy', fixedAlign: true, noLogo: true, noLook: true,
+    sizeKeys: { title: 'title', body: 'pay' },
+    defaults: () => ({ jobKind: 'Вакансия' }),
+    ph: { title: 'Специалист по внутреннему аудиту', company: 'Finka Bank', jobKind: 'Вакансия',
+          pay: '5000 ₸', workFormat: 'Офис', city: 'Бишкек' },
+    render: renderJob,
   },
 };
 
