@@ -4757,4 +4757,4 @@ async function start() {
   }
 }
 
-start();
+// старт — в конце src/auth.js, только после проверки доступа

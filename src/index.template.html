@@ -28,6 +28,17 @@ __CSS__
 </head>
 <body>
 
+<!-- ================================================== вход (src/auth.js) -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <img class="gate-logo" src="__FAVICON__" alt="">
+    <h1 id="gateTitle">Конструктор постов</h1>
+    <p class="gate-sub">«Город 24»</p>
+    <p class="gate-text" id="gateText">Проверяем доступ…</p>
+    <div class="gate-actions" id="gateActions"></div>
+  </div>
+</div>
+
 <div class="install-banner" id="installBanner" hidden>
   <span id="installBannerText"></span>
   <button type="button" class="btn btn-invert btn-sm" id="installBannerAction" hidden>Установить</button>
@@ -45,8 +56,10 @@ __CSS__
       </span>
     </div>
     <div class="head-actions">
+      <button type="button" class="icon-btn" id="btnAdmin" title="Доступ коллег" aria-label="Доступ коллег" data-icon="users" hidden></button>
       <button type="button" class="icon-btn" id="btnHelpHome" title="Как пользоваться" aria-label="Как пользоваться" data-icon="question"></button>
       <button type="button" class="icon-btn theme-btn" id="btnThemeHome" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
+      <button type="button" class="icon-btn" id="btnSignOut" title="Выйти" aria-label="Выйти" data-icon="sign-out"></button>
     </div>
   </header>
 
@@ -167,6 +180,7 @@ __ICONS__
 __BUNDLED__
 __RENDER_JS__
 __APP_JS__
+__AUTH_JS__
 </script>
 </body>
 </html>

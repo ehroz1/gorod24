@@ -223,9 +223,10 @@ def main() -> int:
     html = html.replace("__APPLE_TOUCH_ICON__", apple_icon_url)
     html = html.replace("__RENDER_JS__", (SRC / "render.js").read_text(encoding="utf-8"))
     html = html.replace("__APP_JS__", (SRC / "app.js").read_text(encoding="utf-8"))
+    html = html.replace("__AUTH_JS__", (SRC / "auth.js").read_text(encoding="utf-8"))
 
     for token in ("__FONT_FACES__", "__CSS__", "__ICONS__", "__BUNDLED__",
-                  "__RENDER_JS__", "__APP_JS__"):
+                  "__RENDER_JS__", "__APP_JS__", "__AUTH_JS__"):
         if token in html:
             print(f"ошибка сборки: не подставлено {token}")
             return 1
