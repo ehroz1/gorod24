@@ -25,6 +25,7 @@ const AUTH_KEY = 'g24.auth.v1';        // {access_token, refresh_token, expires_
 const ACCESS_KEY = 'g24.access.v1';    // {email, name, admin, checked}
 const VERIFIER_KEY = 'g24.pkce.v1';
 const OFFLINE_DAYS = 14;
+const ACCESS_CONTACT = 'hhrrzz1';   // Telegram — у кого просить доступ
 const RECHECK_MS = 10 * 60 * 1000;
 
 const auth = { session: null, me: null, started: false, lastCheck: 0 };
@@ -162,6 +163,10 @@ async function signOut() {
   showGate('signin');
 }
 
+function confirmSignOut() {
+  if (confirm('Выйти из аккаунта? Черновики останутся в этом браузере.')) signOut();
+}
+
 /* ---------------------------------------------------------- проверка доступа */
 
 /* 'ok' | 'denied' | 'signin' | 'offline' */
@@ -230,12 +235,18 @@ function showGate(mode, detail = '') {
     dropSession();
     signInWithGoogle();
   });
+  const ask = document.createElement('a');
+  ask.className = 'gate-ask';
+  ask.href = 'https://t.me/' + ACCESS_CONTACT;
+  ask.target = '_blank';
+  ask.rel = 'noopener';
+  ask.textContent = 'Запросить доступ @' + ACCESS_CONTACT;
   const retry = gateButton('btn-outline btn-lg btn-block', 'arrow-clockwise', 'Проверить ещё раз', () => runGate());
   const texts = {
     checking: 'Проверяем доступ…',
-    signin: 'Инструмент для команды «Город 24». Войдите рабочим Google-аккаунтом.',
+    signin: 'Войдите через Google, чтобы открыть конструктор.',
     denied: (email ? `У адреса ${email} нет доступа. ` : 'Нет доступа. ')
-      + 'Попросите администратора добавить вас в список.',
+      + 'Попросите доступ — вас добавят в список.',
     offline: 'Нет интернета. Чтобы проверить доступ, нужно подключение — потом можно работать и офлайн.',
     error: 'Не удалось проверить доступ.',
   };
@@ -248,8 +259,8 @@ function showGate(mode, detail = '') {
   }
   const acts = {
     checking: [],
-    signin: [signIn],
-    denied: [other],
+    signin: [signIn, ask],
+    denied: [other, ask],
     offline: [retry],
     error: [retry, other],
   }[mode] || [signIn];
@@ -307,9 +318,7 @@ async function recheck() {
 function wireAccount() {
   const out = document.getElementById('btnSignOut');
   const admin = document.getElementById('btnAdmin');
-  if (out) out.addEventListener('click', () => {
-    if (confirm('Выйти из аккаунта? Черновики останутся в этом браузере.')) signOut();
-  });
+  if (out) out.addEventListener('click', confirmSignOut);
   if (admin) admin.addEventListener('click', openAdmin);
   syncAccountButtons();
   setInterval(recheck, RECHECK_MS);
@@ -400,6 +409,10 @@ function openAdmin() {
 
 function authGate(start) {
   gateStart = start;
+  // логотип WE media group (как на главном экране), если он вшит в сборку
+  const we = typeof partnerSrc === 'function' && partnerSrc('wemedia');
+  const logo = document.getElementById('gateLogo');
+  if (we && logo) { logo.classList.add('we'); logo.querySelector('img').src = we; }
   runGate();
 }
 

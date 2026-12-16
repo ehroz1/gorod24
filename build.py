@@ -29,8 +29,8 @@ OUT = HERE / "index.html"
 # какие символы оставляем в шрифтах: латиница, вся кириллица (с казахскими,
 # таджикскими, узбекскими буквами), пунктуация, знаки валют
 SUBSET_UNICODES = (
-    "U+0020-007E,U+00A0-00FF,U+02BB-02BC,U+0400-04FF,U+2010-2027,U+2030-203A,"
-    "U+2116,U+2122,U+20B8,U+20BD,U+2212,U+2190-2193"
+    "U+0020-007E,U+00A0-00FF,U+0180-02AF,U+02BB-02BC,U+0400-04FF,U+2010-2027,U+2030-203A,"
+    "U+2116,U+2122,U+20A0-20CF,U+2212,U+2190-2193"
 )
 
 IMAGE_EXT = (".png", ".webp", ".jpg", ".jpeg", ".svg")
@@ -181,6 +181,28 @@ def main() -> int:
         faces.append(font_face("G24Body", body_bold_italic, italic=True, weight=700))
         print(f"шрифт Inter Bold It.   {body_bold_italic.name}")
 
+    # Raleway (Medium 500 и Bold 700) — шаблон «WE project — анонс статьи»
+    accent = find_one(FONTS, ["accent", "raleway_medium", "raleway"], FONT_EXT)
+    accent_bold = find_one(FONTS, ["accent_bold", "raleway_bold"], FONT_EXT)
+    if accent:
+        faces.append(font_face("G24Accent", accent, weight=500))
+        font_missing["accent"] = missing_chars(accent)
+        print(f"шрифт Raleway Medium   {accent.name}")
+    if accent_bold:
+        faces.append(font_face("G24Accent", accent_bold, weight=700))
+        print(f"шрифт Raleway Bold     {accent_bold.name}")
+    # WE Sport (@wesportmedia): Bebas Neue Cyrillic — от владельца,
+    # Unbounded Black — Google Fonts (OFL)
+    for key, family, stems, label in (
+        ("sport", "G24Sport", ["sport_title", "bebasneuecyrillic", "bebas"], "Bebas Neue"),
+        ("sportLabel", "G24SportLabel", ["sport_label", "unbounded"], "Unbounded Black"),
+    ):
+        src = find_one(FONTS, stems, FONT_EXT)
+        if src:
+            faces.append(font_face(family, src))
+            font_missing[key] = missing_chars(src)
+        print(f"шрифт {label:16s} {src.name if src else '— нет файла'}")
+
     # ---------- картинки бренда
     brand = {}
     for key, stems in (
@@ -191,6 +213,17 @@ def main() -> int:
         brand[key] = data_url(found) if found else None
         print(f"{key:9s}: {found.name if found else '— нет файла'}")
 
+    # логотипы партнёров для коллабораций на обложках (brand/partners/,
+    # порядок и названия — partners.json; файлы — из ehroz1/wemedia-group-branding)
+    partners = []
+    plist = BRAND / "partners" / "partners.json"
+    if plist.exists():
+        for p in json.loads(plist.read_text(encoding="utf-8")):
+            f = BRAND / "partners" / p["file"]
+            if f.exists():
+                partners.append({"id": p["id"], "name": p["name"], "src": data_url(f)})
+    print(f"партнёров: {len(partners)}")
+
     for key, chars in font_missing.items():
         sample = "".join(c for c in chars if c.islower())[:24]
         if sample:
@@ -198,6 +231,7 @@ def main() -> int:
     bundled_js = (
         "const BUNDLED_BRAND = " + json.dumps(brand) + ";\n"
         "const BUNDLED_FONTS = " + json.dumps(bundled) + ";\n"
+        "const BUNDLED_PARTNERS = " + json.dumps(partners, ensure_ascii=False) + ";\n"
         # каких букв нет в шрифтах — приложение предупреждает под полем
         "const FONT_MISSING = " + json.dumps(font_missing, ensure_ascii=False) + ";\n"
         "const BUILD_ID = '__BUILD_ID__';\n"

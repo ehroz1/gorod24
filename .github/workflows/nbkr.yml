@@ -1,7 +1,8 @@
-# Курсы НБКР для сторис «Погода»: tools/nbkr.py → rates/nbkr.json.
+# Официальные курсы нацбанков для сторис «Погода» (НБКР, НБТ, НБК):
+# tools/rates-job.sh → rates/*.json в ветке gh-pages.
 # По расписанию GitHub запускает задачи только из ветки по умолчанию —
-# она должна быть gh-pages. Push этого файла запускает задачу сразу.
-name: Курсы НБКР
+# там лежит копия этого файла; вся логика — в скрипте из gh-pages.
+name: Курсы нацбанков
 
 on:
   schedule:
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [gh-pages]
-    paths: [.github/workflows/nbkr.yml, tools/nbkr.py]
+    paths: [.github/workflows/nbkr.yml, tools/rates.py, tools/rates-job.sh, tools/nbkr.py]
 
 permissions:
   contents: write
@@ -25,13 +26,4 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: gh-pages
-      - run: python3 tools/nbkr.py
-      - name: Закоммитить, если курс новый
-        run: |
-          git add rates/nbkr.json
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Курсы НБКР: $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do git pull --rebase -q origin gh-pages && git push origin HEAD:gh-pages && exit 0; sleep 5; done
-          exit 1
+      - run: bash tools/rates-job.sh

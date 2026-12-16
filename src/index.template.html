@@ -31,9 +31,8 @@ __CSS__
 <!-- ================================================== вход (src/auth.js) -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="gate-card">
-    <img class="gate-logo" src="__FAVICON__" alt="">
-    <h1 id="gateTitle">Конструктор постов</h1>
-    <p class="gate-sub">«Город 24»</p>
+    <span class="gate-logo" id="gateLogo"><img src="__FAVICON__" alt=""></span>
+    <h1 id="gateTitle">Конструктор постов WE&nbsp;media&nbsp;group</h1>
     <p class="gate-text" id="gateText">Проверяем доступ…</p>
     <div class="gate-actions" id="gateActions"></div>
   </div>
@@ -45,21 +44,67 @@ __CSS__
   <button type="button" class="icon-btn" id="installBannerClose" aria-label="Скрыть" data-icon="x"></button>
 </div>
 
-<!-- ================================================== стартовый экран -->
-<main class="screen home" id="home" aria-label="Проекты">
+<!-- ============================================ главный экран (хаб) -->
+<main class="screen hub" id="hub" aria-label="Все проекты">
   <header class="home-head">
     <div class="brand">
-      <span class="brand-logo" id="brandLogo" aria-hidden="true"></span>
+      <span class="brand-logo" id="hubLogo" aria-hidden="true"></span>
       <span class="brand-text">
-        <span class="brand-name">Конструктор постов</span>
-        <span class="brand-sub">обложки и карусели по макетам</span>
+        <span class="brand-name">Конструктор</span>
+        <span class="brand-sub">все проекты по одной ссылке</span>
       </span>
     </div>
     <div class="head-actions">
       <button type="button" class="icon-btn" id="btnAdmin" title="Доступ коллег" aria-label="Доступ коллег" data-icon="users" hidden></button>
+      <button type="button" class="icon-btn theme-btn" id="btnThemeHub" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
+      <button type="button" class="icon-btn" id="btnHubSettings" title="Дополнения и настройки" aria-label="Дополнения и настройки" data-icon="gear-six"></button>
+    </div>
+  </header>
+
+  <section class="hub-section">
+    <div class="section-head"><h2>Проекты</h2></div>
+    <div class="hub-grid" id="hubProjects"></div>
+  </section>
+
+  <section class="hub-section">
+    <div class="section-head">
+      <h2>Телеграм</h2>
+      <span class="muted small">Шаблоны для каналов</span>
+    </div>
+    <div class="hub-tg" id="hubTelegram"></div>
+  </section>
+
+  <section class="hub-section">
+    <div class="section-head"><h2>Сайты</h2></div>
+    <div class="hub-grid hub-sites" id="hubSites"></div>
+  </section>
+
+  <section class="hub-section">
+    <button type="button" class="hub-settings" id="btnHubSettingsRow">
+      <span class="hub-settings-ico" data-icon="gear-six"></span>
+      <span class="magic-text">
+        <b>Дополнения, аккаунт и настройки</b>
+        <span>Скачать дополнения, выйти из аккаунта, настроить конструктор</span>
+      </span>
+      <span class="magic-arrow" data-icon="caret-right"></span>
+    </button>
+  </section>
+</main>
+
+<!-- ================================================== стартовый экран -->
+<main class="screen home" id="home" hidden aria-label="Город 24">
+  <header class="home-head">
+    <div class="brand">
+      <button type="button" class="icon-btn" id="btnHub" title="Все проекты" aria-label="Все проекты" data-icon="arrow-left"></button>
+      <span class="brand-logo" id="brandLogo" aria-hidden="true"></span>
+      <span class="brand-text">
+        <span class="brand-name" id="homeName">Город 24</span>
+        <span class="brand-sub" id="homeSub">обложки и карусели</span>
+      </span>
+    </div>
+    <div class="head-actions">
       <button type="button" class="icon-btn" id="btnHelpHome" title="Как пользоваться" aria-label="Как пользоваться" data-icon="question"></button>
       <button type="button" class="icon-btn theme-btn" id="btnThemeHome" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
-      <button type="button" class="icon-btn" id="btnSignOut" title="Выйти" aria-label="Выйти" data-icon="sign-out"></button>
     </div>
   </header>
 
@@ -73,7 +118,7 @@ __CSS__
     <div class="drafts-row" id="draftsRow"></div>
   </section>
 
-  <section class="magic">
+  <section class="magic" id="magicSection">
     <button type="button" class="magic-btn" id="btnMagic">
       <span class="magic-ico" data-icon="magic-wand"></span>
       <span class="magic-text">
