@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> Новичок в проекте? Сначала прочитай [`AGENTS.md`](AGENTS.md): словарь терминов владельца, карта файлов, главные правила и типовые задачи. Этот файл — подробный справочник по архитектуре.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this is
