@@ -176,6 +176,7 @@ const loadingMedia = new Map();
 
 let statusTimer = null;
 function say(text, ms = 3200) {
+  crumb('say', text);
   el.status.textContent = text;
   el.status.classList.add('show');
   clearTimeout(statusTimer);
@@ -1670,6 +1671,7 @@ function createProject(rubricId) {
   p.name = autoName(p);
   openProject(p);
   saveProject();
+  track('project_create', { rubric: r.id, project: rubricProject(r) });
 }
 
 function openDraft(id) {
@@ -1680,6 +1682,7 @@ function openDraft(id) {
               slides: normalizeSlides(d.data.slides) };
   if (!p.slides.length) p.slides = rubricOf(p).slides.map(newSlide);
   openProject(p);
+  track('project_open', { rubric: p.rubric, slides: p.slides.length });
 }
 
 function openProject(p) {
@@ -2165,6 +2168,7 @@ async function addPhotos(files, startIndex = state.current) {
   const list = [...files].filter(f => f && (/^image\//.test(f.type || 'image/') || isVideoFile(f) ||
     /\.hei[cf]$/i.test(f.name || '') || f.type === 'application/octet-stream'));
   if (!list.length) return;
+  track('photos', { n: list.length, videos: list.filter(isVideoFile).length });
   const slides = state.project.slides;
   // места под фото: [слайд, ячейка коллажа или -1]; в коллаже первое фото — в выбранную ячейку, остальные — в пустые
   const targets = [];
@@ -2184,7 +2188,12 @@ async function addPhotos(files, startIndex = state.current) {
   const cardLayout = rubricOf().card;
   for (const file of list) {
     let id;
-    try { id = await importMedia(file); } catch (err) { failed++; say(err.message); continue; }
+    try { id = await importMedia(file); } catch (err) {
+      failed++;
+      track('load_error', { what: 'фото', msg: String(err.message || err).slice(0, 120) + ' · ' + (file.type || (file.name || '').split('.').pop() || '?') });
+      say(err.message);
+      continue;
+    }
     let slot = targets.shift();
     if (!slot) {
       if (!LAYOUTS[cardLayout].photo) { failed++; continue; }
@@ -4294,6 +4303,8 @@ async function autoWeather(slide, { force = false } = {}) {
 
   const parts = [];
   const errs = [];
+  if (w.status === 'rejected') track('load_error', { what: 'погода', msg: wxErr(w.reason) + ' · ' + city.name });
+  if (r.status === 'rejected' && codes.some(Boolean)) track('load_error', { what: 'курсы валют', msg: wxErr(r.reason) + ' · ' + city.name });
   if (w.status === 'fulfilled') parts.push(`погода ${city.name} · ${w.value.source}` + (w.value.note ? ` (Gismeteo недоступен: ${w.value.note})` : ''));
   else errs.push('погода: ' + wxErr(w.reason));
   if (r.status === 'fulfilled') {
@@ -5287,7 +5298,17 @@ function openExportSheet() {
     if (videos) primeVideoAudio(slides);
     list.querySelectorAll('button').forEach(b => { b.disabled = true; });
     setProgress(0);
-    try { await fn(); } catch (err) { console.error(err); say('Не получилось: ' + (err && err.message || 'ошибка')); }
+    try {
+      await fn();
+      // журнал админки: сколько, как и через сколько минут после создания проекта
+      track('export', { how: label, slides: label === 'one' ? 1 : count, story: state.exportStory, format: state.exportFormat,
+        width: state.exportWidth, videos, rubric: state.project.rubric, age: Date.now() - (state.project.createdAt || Date.now()) });
+    } catch (err) {
+      console.error(err);
+      track('export_fail', { how: label, msg: String(err && err.message || err).slice(0, 200) });
+      captureError(err, 'выгрузка · ' + label);
+      say('Не получилось: ' + (err && err.message || 'ошибка'));
+    }
     exportBusy = false;
     list.querySelectorAll('button').forEach(b => { b.disabled = false; });
     setTimeout(() => { progress.hidden = true; }, 600);
@@ -5787,6 +5808,7 @@ function openMagicSheet() {
     closeSheet();
     openProject(p);
     saveProject();
+    track('magic', { rubric, slides: p.slides.length, photos: picked.length });
     if (picked.length) addPhotos(picked, 0);
     say(`Готово: ${p.slides.length} ${pluralRu(p.slides.length, 'слайд', 'слайда', 'слайдов')} — проверьте тексты`);
   };
@@ -6006,7 +6028,9 @@ async function removeSlideBackground() {
     delete target.photo.adj;
     commit({ panel: true });
     say('Фон убран');
+    track('bg_removed');
   } catch (e) {
+    captureError(e, 'удаление фона', { toast: false });
     say('Не получилось убрать фон: ' + ((e && e.message) || e), 6000);
   }
 }
@@ -6154,6 +6178,7 @@ function showHub() {
 
 function openProjectHome(id) {
   state.hubProject = PROJECTS[id] ? id : 'gorod24';
+  track('project_home', { project: state.hubProject });
   setHash(PROJECTS[state.hubProject].hash, true);
   showHome();
 }
@@ -6176,7 +6201,8 @@ function openHubSettings() {
     row('magic-wand', 'Удаление фона', 'Скачать модель BiRefNet 1024 (работает без интернета)', () => openBgSheet()),
     row('download-simple', 'Другие дополнения', 'Шрифты, шаблоны и наборы для проектов', () => soon('Дополнения'), 'Скоро'),
     // аккаунт и список доступа — src/auth.js
-    auth.me && auth.me.admin ? row('users', 'Доступ коллег', 'Кто может входить в конструктор', () => openAdmin()) : null,
+    auth.me && auth.me.admin ? row('users', 'Админка', 'Люди, заявки, статистика, ошибки, объявления', () => { closeSheet(); openAdmin(); }) : null,
+    row('info', 'Идея или проблема', 'Написать администратору — с журналом, если что-то сломалось', () => openFeedback('idea')),
     row('sign-out', 'Выйти', auth.me && auth.me.email ? 'Вы вошли как ' + auth.me.email : 'Выйти из аккаунта', () => { closeSheet(); confirmSignOut(); }),
     row('sliders-horizontal', 'Настройки', 'Общие для всех проектов конструктора', () => soon('Настройки'), 'Скоро'),
     row('moon', 'Тема', 'Светлая или тёмная', () => { toggleTheme(); }),

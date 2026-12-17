@@ -42,7 +42,8 @@ reach Playwright's router.
 ## Architecture
 
 Plain scripts concatenated into one `<script>` (shared globals, order:
-`ICONS`/`BUNDLED_*` → `render.js` → `app.js` → `auth.js`).
+`ICONS`/`BUNDLED_*` → `render.js` → `app.js` → `telemetry.js` → `admin.js`
+→ `auth.js`; the last three are joined into `__AUTH_JS__` by build.py).
 
 ### `src/auth.js` — Google sign-in and the access list
 
@@ -70,11 +71,45 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
 - Offline: no network + same account confirmed within `OFFLINE_DAYS` →
   the app opens. Re-checked every `RECHECK_MS` and on `visibilitychange`;
   a removed user gets the gate (project saved first).
-- UI: hub header `#btnAdmin` (admins only) and rows «Доступ коллег» /
-  «Выйти» in «Дополнения и настройки» (`openHubSettings`); admin sheet =
-  `openAdmin()`. «Запросить доступ @hhrrzz1» (`ACCESS_CONTACT`, Telegram)
-  on the gate. Playwright: mock `https://uqfsxipvbccporjtsfoi.supabase.co/**`
-  with `ctx.route` and put a fake session into `g24.auth.v1`.
+- **Requests instead of a contact link**: a confirmed Google user who is
+  not on the list (or whose `expires_at` passed) gets a row in
+  `g24_requests` from `g24_me` itself; the gate says «запрос отправлен» and
+  re-runs `runGate(true)` every `REQUEST_POLL_MS`, so approval in the admin
+  panel opens the app without a re-login. Gate modes: checking, signin,
+  request, expired, rejected (denied request), offline, error.
+- UI: hub header `#btnAdmin` (admins only, `.adm-dot` badge = pending
+  requests + new errors + new feedback) and rows «Админка» / «Идея или
+  проблема» / «Выйти» in «Дополнения и настройки» (`openHubSettings`).
+  Playwright: mock `https://uqfsxipvbccporjtsfoi.supabase.co/**` with
+  `ctx.route` and put a fake session into `g24.auth.v1`.
+
+### `src/telemetry.js` — usage log, errors, feedback, news
+
+- Logs **facts only** (login, project create/open, export with slide count
+  and minutes since the project was created, magic, photos, load errors,
+  `active` every 5 min of input) — never texts or photos. `track(type,
+  data)` queues in `g24.queue.v1`, `flushEvents` → RPC `g24_log`; flushed
+  with a keepalive fetch on hide. Device id `g24.device.v1`, `deviceInfo()`
+  goes with `g24_me` (→ `g24_devices`, sign-out per device from the admin
+  panel deletes that `auth.sessions` row).
+- `crumb()` keeps the last 40 actions; `captureError` (window error /
+  unhandledrejection / explicit calls) fingerprints, dedupes and sends
+  `g24_error` with crumbs; `errorToast` offers «Отправить отчёт» →
+  `openFeedback(kind, error)` → `g24_feedback_send` (crumbs only with the
+  «технический журнал» checkbox).
+- `showNews()`: unseen `g24_news` (announcements, «Что нового») in a
+  sheet after start; seen ids in `g24.news.seen.v1`.
+
+### `src/admin.js` — admin panel
+
+- Full-screen `#admin` (`openAdmin(tab)`, Esc closes), tabs: Обзор
+  (`g24_admin_overview`: tiles, heatmap of active hours, day bars),
+  Люди (add with expiry, person card `g24_admin_person`: heatmap, rubrics,
+  devices with «Выйти на устройстве», event feed, errors, feedback, access
+  date), Заявки (`g24_admin_decide`), Ошибки, Отзывы, Объявления
+  (`g24_admin_news_save`), Версии (`g24_admin_health`: who runs an old
+  build, load errors). All RPCs check `g24_is_admin()` server-side; schema
+  and functions in `supabase/g24_admin.sql` (events purged after 180 days).
 
 ### `src/render.js` — pure Canvas rendering
 

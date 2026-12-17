@@ -5,9 +5,9 @@
  * public.g24_access в Supabase (проект atlas). Проверка — на сервере:
  * функция g24_me() смотрит адрес из токена Google-входа, в обход её
  * список не прочитать и не поменять (RLS, функции security definer).
- * Админка (кнопка «Доступ» на главном экране) — только для строк с
- * is_admin; добавлять и убирать коллег можно только через функции
- * g24_add / g24_remove, которые сами проверяют, что зовёт админ.
+ * Кого нет в списке (или срок доступа вышел), g24_me записывает в заявки
+ * (g24_requests) — админ одобряет их в админке (src/admin.js), а экран
+ * входа сам проверяет раз в REQUEST_POLL_MS и открывается, как одобрят.
  *
  * Без supabase-js: вход — PKCE-поток GoTrue (redirect на Google, назад с
  * ?code=, обмен на токены), запросы — обычный fetch. Сессия лежит в
@@ -25,8 +25,8 @@ const AUTH_KEY = 'g24.auth.v1';        // {access_token, refresh_token, expires_
 const ACCESS_KEY = 'g24.access.v1';    // {email, name, admin, checked}
 const VERIFIER_KEY = 'g24.pkce.v1';
 const OFFLINE_DAYS = 14;
-const ACCESS_CONTACT = 'hhrrzz1';   // Telegram — у кого просить доступ
 const RECHECK_MS = 10 * 60 * 1000;
+const REQUEST_POLL_MS = 20 * 1000;
 
 const auth = { session: null, me: null, started: false, lastCheck: 0 };
 
@@ -169,11 +169,11 @@ function confirmSignOut() {
 
 /* ---------------------------------------------------------- проверка доступа */
 
-/* 'ok' | 'denied' | 'signin' | 'offline' */
+/* 'ok' | 'request' | 'expired' | 'rejected' | 'signin' | 'offline' */
 async function checkAccess() {
   let me;
   try {
-    me = await rpc('g24_me');
+    me = await rpc('g24_me', { p_device: deviceInfo() });
   } catch (e) {
     if (e instanceof NetError) {
       const cached = lsGet(ACCESS_KEY);
@@ -186,11 +186,15 @@ async function checkAccess() {
   }
   auth.lastCheck = Date.now();
   if (!me || !me.allowed) {
-    auth.me = { email: me && me.email };
     lsSet(ACCESS_KEY, null);
-    return 'denied';
+    // сессию закрыли (выход на устройстве из админки) или её нет
+    if (!me || me.reason === 'signin') { dropSession(); return 'signin'; }
+    auth.me = { email: me.email };
+    if (me.status === 'denied') return 'rejected';
+    return me.reason === 'expired' ? 'expired' : 'request';
   }
-  auth.me = { email: me.email, name: me.name, admin: !!me.admin, checked: Date.now() };
+  auth.me = { email: me.email, name: me.name, admin: !!me.admin, expires: me.expires_at, checked: Date.now() };
+  auth.badge = me.badge || null;
   lsSet(ACCESS_KEY, auth.me);
   return 'ok';
 }
@@ -221,11 +225,13 @@ function gateButton(cls, icon, label, onclick) {
   return b;
 }
 
+let gatePoll = null;
 function showGate(mode, detail = '') {
   const g = gateEls();
   g.gate.hidden = false;
   document.documentElement.classList.add('gated');
   if (auth.started && typeof closeSheet === 'function') closeSheet();
+  if (typeof closeAdmin === 'function') closeAdmin();
   const email = auth.me && auth.me.email;
   const signIn = gateButton('btn-primary btn-lg btn-block', 'google', 'Войти через Google', e => {
     e.currentTarget.disabled = true;
@@ -235,18 +241,14 @@ function showGate(mode, detail = '') {
     dropSession();
     signInWithGoogle();
   });
-  const ask = document.createElement('a');
-  ask.className = 'gate-ask';
-  ask.href = 'https://t.me/' + ACCESS_CONTACT;
-  ask.target = '_blank';
-  ask.rel = 'noopener';
-  ask.textContent = 'Запросить доступ @' + ACCESS_CONTACT;
   const retry = gateButton('btn-outline btn-lg btn-block', 'arrow-clockwise', 'Проверить ещё раз', () => runGate());
+  const who = email ? ` (${email})` : '';
   const texts = {
     checking: 'Проверяем доступ…',
     signin: 'Войдите через Google, чтобы открыть конструктор.',
-    denied: (email ? `У адреса ${email} нет доступа. ` : 'Нет доступа. ')
-      + 'Попросите доступ — вас добавят в список.',
+    request: `Запрос на доступ${who} отправлен администратору. Как только его одобрят, конструктор откроется сам — эту страницу можно не закрывать.`,
+    expired: `Срок доступа${who} закончился. Запрос на продление отправлен администратору — как только одобрят, конструктор откроется сам.`,
+    rejected: `Администратор отклонил запрос на доступ${who}.`,
     offline: 'Нет интернета. Чтобы проверить доступ, нужно подключение — потом можно работать и офлайн.',
     error: 'Не удалось проверить доступ.',
   };
@@ -259,15 +261,24 @@ function showGate(mode, detail = '') {
   }
   const acts = {
     checking: [],
-    signin: [signIn, ask],
-    denied: [other, ask],
+    signin: [signIn],
+    request: [retry, other],
+    expired: [retry, other],
+    rejected: [other],
     offline: [retry],
     error: [retry, other],
   }[mode] || [signIn];
   g.actions.replaceChildren(...acts);
+  // ждём одобрения — проверяем сами
+  clearInterval(gatePoll);
+  gatePoll = (mode === 'request' || mode === 'expired' || mode === 'offline')
+    ? setInterval(() => { if (document.visibilityState === 'visible') runGate(true); }, REQUEST_POLL_MS)
+    : null;
 }
 
 function hideGate() {
+  clearInterval(gatePoll);
+  gatePoll = null;
   gateEls().gate.hidden = true;
   document.documentElement.classList.remove('gated');
   syncAccountButtons();
@@ -275,29 +286,49 @@ function hideGate() {
 
 function syncAccountButtons() {
   const admin = document.getElementById('btnAdmin');
-  const out = document.getElementById('btnSignOut');
-  if (admin) admin.hidden = !(auth.me && auth.me.admin);
-  if (out) out.title = auth.me && auth.me.email ? `Выйти (${auth.me.email})` : 'Выйти';
+  if (!admin) return;
+  admin.hidden = !(auth.me && auth.me.admin);
+  const b = auth.badge || {};
+  const n = (b.requests || 0) + (b.errors || 0) + (b.feedback || 0);
+  let dot = admin.querySelector('.adm-dot');
+  if (!dot) { dot = document.createElement('span'); dot.className = 'adm-dot'; admin.append(dot); }
+  dot.textContent = n > 99 ? '99+' : String(n);
+  dot.hidden = !n;
+  admin.title = n ? `Админка: заявок ${b.requests || 0}, ошибок ${b.errors || 0}, отзывов ${b.feedback || 0}` : 'Админка';
 }
 
 let gateStart = null;
-async function runGate() {
-  showGate('checking');
-  const err = await finishRedirect();
-  if (err) { showGate('signin', err); return; }
-  let status;
+let gateBusy = false;
+async function runGate(quiet = false) {
+  if (gateBusy) return;
+  gateBusy = true;
   try {
-    status = await checkAccess();
-  } catch (e) {
-    showGate('error', e.message);
-    return;
-  }
-  if (status !== 'ok') { showGate(status); return; }
-  hideGate();
-  if (!auth.started) {
-    auth.started = true;
-    wireAccount();
-    await gateStart();
+    if (!quiet) showGate('checking');
+    const err = await finishRedirect();
+    if (err) { showGate('signin', err); return; }
+    let status;
+    try {
+      status = await checkAccess();
+    } catch (e) {
+      if (!quiet) showGate('error', e.message);
+      return;
+    }
+    if (status !== 'ok') {
+      // тихая проверка не перерисовывает тот же экран (кнопки не мигают)
+      if (!quiet || gateEls().text.dataset.mode !== status) showGate(status);
+      gateEls().text.dataset.mode = status;
+      return;
+    }
+    gateEls().text.dataset.mode = '';
+    hideGate();
+    if (!auth.started) {
+      auth.started = true;
+      wireAccount();
+      await gateStart();
+      telemetryStart();
+    }
+  } finally {
+    gateBusy = false;
   }
 }
 
@@ -307,102 +338,18 @@ async function recheck() {
   if (Date.now() - auth.lastCheck < RECHECK_MS / 2) return;
   let status;
   try { status = await checkAccess(); } catch (e) { return; }
-  if (status === 'denied' || status === 'signin') {
-    if (typeof state !== 'undefined' && state.project && typeof saveProject === 'function') saveProject();
-    showGate(status);
-  } else if (status === 'ok') {
-    syncAccountButtons();
-  }
+  if (status === 'ok' || status === 'offline') { syncAccountButtons(); return; }
+  if (typeof state !== 'undefined' && state.project && typeof saveProject === 'function') saveProject();
+  showGate(status);
+  gateEls().text.dataset.mode = status;
 }
 
 function wireAccount() {
-  const out = document.getElementById('btnSignOut');
   const admin = document.getElementById('btnAdmin');
-  if (out) out.addEventListener('click', confirmSignOut);
-  if (admin) admin.addEventListener('click', openAdmin);
+  if (admin) admin.addEventListener('click', () => openAdmin());
   syncAccountButtons();
   setInterval(recheck, RECHECK_MS);
   document.addEventListener('visibilitychange', recheck);
-}
-
-/* ---------------------------------------------------------- админка */
-
-function fmtSeen(ts) {
-  if (!ts) return 'ещё не входил(а)';
-  const d = new Date(ts);
-  const days = Math.floor((Date.now() - d) / 864e5);
-  if (days < 1) return 'был(а) сегодня';
-  if (days < 2) return 'был(а) вчера';
-  return 'был(а) ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: days > 300 ? 'numeric' : undefined });
-}
-
-function openAdmin() {
-  const list = h('div', { class: 'acc-list' }, h('p', { class: 'muted', text: 'Загружаем…' }));
-  const email = h('input', { class: 'input', type: 'email', placeholder: 'colleague@gmail.com',
-    autocomplete: 'off', autocapitalize: 'off', spellcheck: false, inputmode: 'email', required: true });
-  const name = h('input', { class: 'input', type: 'text', placeholder: 'Имя (необязательно)', autocomplete: 'off' });
-  const msg = h('p', { class: 'sheet-note' });
-  const add = h('button', { type: 'submit', class: 'btn btn-primary' }, iconSpan('plus'), 'Добавить');
-  const form = h('form', { class: 'acc-form', novalidate: true,
-    onsubmit: async e => {
-      e.preventDefault();
-      const value = email.value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) { msg.textContent = 'Проверьте адрес почты'; email.focus(); return; }
-      add.disabled = true;
-      msg.textContent = '';
-      try {
-        await rpc('g24_add', { p_email: value, p_name: name.value.trim() });
-        email.value = '';
-        name.value = '';
-        msg.textContent = `Готово: ${value} может входить.`;
-        await load();
-      } catch (err) {
-        msg.textContent = err instanceof NetError ? 'Нет интернета' : 'Не получилось: ' + err.message;
-      } finally {
-        add.disabled = false;
-      }
-    } },
-    h('div', { class: 'acc-inputs' }, email, name), add);
-
-  async function remove(row) {
-    if (!confirm(`Закрыть доступ для ${row.email}? Человек не сможет открыть конструктор.`)) return;
-    try {
-      await rpc('g24_remove', { p_email: row.email });
-      msg.textContent = `${row.email} больше не может входить.`;
-      await load();
-    } catch (err) {
-      msg.textContent = err instanceof NetError ? 'Нет интернета' : 'Не получилось: ' + err.message;
-    }
-  }
-
-  async function load() {
-    let rows;
-    try {
-      rows = await rpc('g24_list');
-    } catch (err) {
-      list.replaceChildren(h('p', { class: 'muted', text: err instanceof NetError ? 'Нет интернета' : 'Не удалось загрузить: ' + err.message }));
-      return;
-    }
-    count.textContent = rows.length ? String(rows.length) : '';
-    list.replaceChildren(...rows.map(row => h('div', { class: 'acc-row' },
-      h('div', { class: 'acc-who' },
-        h('b', { text: row.name || row.email }),
-        h('span', { class: 'muted', text: (row.name ? row.email + ' · ' : '') + (row.is_admin ? 'администратор' : fmtSeen(row.last_seen)) })),
-      row.is_admin ? null
-        : h('button', { type: 'button', class: 'icon-btn acc-del', title: 'Убрать доступ', 'aria-label': 'Убрать доступ ' + row.email,
-          onclick: () => remove(row) }, iconSpan('trash')))));
-  }
-
-  const count = h('span', { class: 'acc-count' });
-  openSheet('Доступ коллег', h('div', { class: 'acc' },
-    h('div', { class: 'sheet-group' },
-      h('h4', { text: 'Добавить по Google-почте' }),
-      form, msg),
-    h('div', { class: 'sheet-group' },
-      h('h4', {}, 'Кто может входить ', count),
-      list,
-      h('p', { class: 'sheet-note', text: 'Убрали человека из списка — при следующем открытии (или в течение 10 минут, если конструктор открыт) он увидит экран входа.' }))));
-  load();
 }
 
 /* ---------------------------------------------------------- запуск */
@@ -416,5 +363,5 @@ function authGate(start) {
   runGate();
 }
 
-// app.js и этот файл — один <script>: стартуем здесь, когда всё объявлено
+// app.js, telemetry.js, admin.js и этот файл — один <script>: стартуем здесь, когда всё объявлено
 authGate(start);
