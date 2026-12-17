@@ -257,7 +257,9 @@ def main() -> int:
     html = html.replace("__APPLE_TOUCH_ICON__", apple_icon_url)
     html = html.replace("__RENDER_JS__", (SRC / "render.js").read_text(encoding="utf-8"))
     html = html.replace("__APP_JS__", (SRC / "app.js").read_text(encoding="utf-8"))
-    html = html.replace("__AUTH_JS__", (SRC / "auth.js").read_text(encoding="utf-8"))
+    # журнал и админка — до auth.js: он в конце вызывает start() (src/auth.js)
+    html = html.replace("__AUTH_JS__", "\n".join((SRC / f).read_text(encoding="utf-8")
+                                                 for f in ("telemetry.js", "admin.js", "auth.js")))
 
     for token in ("__FONT_FACES__", "__CSS__", "__ICONS__", "__BUNDLED__",
                   "__RENDER_JS__", "__APP_JS__", "__AUTH_JS__"):
