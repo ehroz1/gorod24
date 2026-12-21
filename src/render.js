@@ -139,6 +139,18 @@ function fillTracked(ctx, text, x, y, track) {
  * словами, текст на ней чёрный). Не сходится с текстом — игнорируем.
  */
 const BOLD = 1, ITALIC = 2, RED = 4, CREAM = 8, MARK = 16;
+/* Произвольный цвет слов: бит 32 «цвет задан», выше (с 6-го бита) — RGB.
+   Это просто часть числа-флага, поэтому он копируется, склеивается и
+   переносится вместе с остальными флагами. */
+const CUSTOM = 32, CUSTOM_SHIFT = 6;
+function customColor(f) {
+  return f & CUSTOM ? '#' + ((f >>> CUSTOM_SHIFT) & 0xFFFFFF).toString(16).padStart(6, '0') : null;
+}
+function withCustomColor(f, hex) {
+  f &= (1 << CUSTOM_SHIFT) - 1 & ~CUSTOM & ~(RED | CREAM);
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  return m ? f | CUSTOM | (parseInt(m[1], 16) << CUSTOM_SHIFT) : f;
+}
 const STYLE_BITS = BOLD | ITALIC;       // нужны начертания шрифта (есть только у Inter)
 const ACCENT_RED = '#700004';           // фирменный красный (название события в макете)
 
@@ -154,9 +166,9 @@ function fieldRuns(slide, key, text) {
 }
 
 function expandRuns(runs, length) {
-  const flags = new Uint8Array(length);
+  const flags = new Int32Array(length);
   let i = 0;
-  for (const [len, f] of runs) { flags.fill(f & 31, i, Math.min(length, i + len)); i += len; }
+  for (const [len, f] of runs) { flags.fill(f | 0, i, Math.min(length, i + len)); i += len; }
   return flags;
 }
 
@@ -193,7 +205,7 @@ function normalizePara(raw, flags) {
     text += raw[i];
     out.push(flags[i]);
   }
-  const f = Uint8Array.from(out);
+  const f = Int32Array.from(out);
   return { text, flags: f.some(Boolean) ? f : null };
 }
 
@@ -394,7 +406,7 @@ function drawRichLine(ctx, b, line, x, base, gap, color) {
   for (const p of pieces) {
     if (p.text.trim() === '') continue;
     ctx.font = b.fonts[p.f & STYLE_BITS];
-    ctx.fillStyle = p.f & MARK ? BLACK : p.f & RED ? ACCENT_RED : p.f & CREAM ? BRAND_CREAM : color;
+    ctx.fillStyle = p.f & MARK ? BLACK : p.f & CUSTOM ? customColor(p.f) : p.f & RED ? ACCENT_RED : p.f & CREAM ? BRAND_CREAM : color;
     drawPiece(ctx, b, p.text, p.x, base);
   }
   ctx.font = b.font;

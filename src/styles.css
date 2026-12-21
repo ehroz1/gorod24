@@ -530,11 +530,15 @@ span[data-icon] svg { width: 100%; height: 100%; }
 /* цвет и маркер: кружок цвета, «А» на кремовой плашке */
 .fmt-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
 .fmt-red .fmt-dot { background: #700004; }
+.fmt-custom { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.fmt-custom .fmt-dot { background: var(--picked, conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33)); }
+.fmt-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
 .fmt-cream .fmt-dot { background: #FEF3BD; }
 .fmt-marker { font-weight: 800; }
 .fmt-btn.fmt-marker, .fmt-pop-btn.fmt-marker { background-image: linear-gradient(transparent 22%, #FEF3BD 22%, #FEF3BD 82%, transparent 82%); background-size: 60% 100%; background-repeat: no-repeat; background-position: center; color: #000; }
 .fmt-btn.fmt-marker.on, .fmt-pop-btn.fmt-marker.on { outline: 2px solid var(--blue); outline-offset: -2px; }
-.fmt-red.on .fmt-dot, .fmt-cream.on .fmt-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
+.fmt-btn.fmt-custom.on { background: var(--surface); border-color: var(--line-strong); }
+.fmt-red.on .fmt-dot, .fmt-cream.on .fmt-dot, .fmt-custom.on .fmt-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
 .fmt-pop-btn[hidden] { display: none; }
 /* маркер в поле: текст на кремовой плашке — тёмный и в тёмной теме */
 .rich span[style*="background-color"] { color: #111 !important; border-radius: 3px; }

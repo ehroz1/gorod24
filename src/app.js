@@ -2673,10 +2673,10 @@ function richToHtml(text, runs, explicit = false) {
       // цвет и маркер в поле — «экранными» цветами (UI_*): кремовый на белом
       // поле не прочитать; на слайде они станут фирменными (см. render.js)
       const open = (f & MARK ? `<span style="background-color:${UI_MARK}">` : '') +
-        (f & RED ? `<span style="color:${UI_RED}">` : f & CREAM ? `<span style="color:${UI_CREAM}">` : '') +
+        (f & CUSTOM ? `<span style="color:${customColor(f)}">` : f & RED ? `<span style="color:${UI_RED}">` : f & CREAM ? `<span style="color:${UI_CREAM}">` : '') +
         (f & BOLD ? '<b>' : '') + (f & ITALIC ? '<i>' : '');
       const close = (f & ITALIC ? '</i>' : '') + (f & BOLD ? '</b>' : '') +
-        (f & (RED | CREAM) ? '</span>' : '') + (f & MARK ? '</span>' : '');
+        (f & (RED | CREAM | CUSTOM) ? '</span>' : '') + (f & MARK ? '</span>' : '');
       html += open + piece + close;
     }
   }
@@ -2690,6 +2690,7 @@ function readRich(root) {
   let text = '';
   const flags = [];
   let softBreak = false;   // последний \n — от <br>/конца блока: в конце поля он не виден
+  const baseColor = getComputedStyle(root).color;
   const add = (str, f) => { text += str; for (let k = 0; k < str.length; k++) flags.push(f); };
   const flagsOf = node => {
     const cs = getComputedStyle(node);
@@ -2697,6 +2698,7 @@ function readRich(root) {
     let f = (w >= 600 ? BOLD : 0) | (/italic|oblique/.test(cs.fontStyle) ? ITALIC : 0);
     if (sameColor(cs.color, UI_RED)) f |= RED;
     else if (sameColor(cs.color, UI_CREAM)) f |= CREAM;
+    else if (rgbOf(cs.color) && !sameColor(cs.color, baseColor)) f = withCustomColor(f, hexOf(cs.color));
     // фон не наследуется — ищем плашку маркера у предков до самого поля
     for (let n = node; n && n !== root; n = n.parentElement) {
       if (sameColor(getComputedStyle(n).backgroundColor, UI_MARK)) { f |= MARK; break; }
@@ -2856,9 +2858,10 @@ function buildRichField(slide, key, label, ph, info, mode = 'full') {
     mode === 'full' ? fmtButton(editor, 'italic', 'К', 'Курсив (⌘I)') : null,
     fmtButton(editor, 'red', null, 'Красный'),
     fmtButton(editor, 'cream', null, 'Кремовый'),
+    fmtColorButton(editor),
     fmtButton(editor, 'marker', 'А', 'Маркер — кремовая плашка за словами'),
     fmtButton(editor, 'plain', 'Обычный', 'Обычный — убрать выделение'));
-  const tip = mode === 'full' ? 'Выделите слова и нажмите «Ж», «К», цвет или маркер.' : 'Выделите слова и выберите цвет или маркер.';
+  const tip = mode === 'full' ? 'Выделите слова и нажмите «Ж», «К», цвет (или радужный кружок — любой цвет) или маркер.' : 'Выделите слова и выберите цвет или маркер.';
   return h('div', { class: 'field rich-field' },
     h('span', { class: 'field-label' }, h('span', { text: label }), tools),
     editor,
@@ -2876,6 +2879,10 @@ function rgbOf(color) {
   const parts = r[1].split(',').map(v => parseFloat(v));
   if (parts.length > 3 && parts[3] === 0) return '';   // прозрачный
   return parts.slice(0, 3).map(Math.round).join(',');
+}
+function hexOf(color) {
+  const x = rgbOf(color);
+  return x ? '#' + x.split(',').map(v => (+v).toString(16).padStart(2, '0')).join('') : '';
 }
 function sameColor(a, b) { const x = rgbOf(a); return Boolean(x) && x === rgbOf(b); }
 
@@ -2896,9 +2903,35 @@ function fmtButton(editor, cmd, text, title) {
   return b;
 }
 
+/* Кнопка «любой цвет»: системная палитра (input type=color) поверх значка.
+   Выделение запоминаем при нажатии — палитра забирает фокус у поля. */
+function fmtColorButton(editor) {
+  const input = h('input', { type: 'color', value: '#ff5a1f', tabindex: '-1', 'aria-label': 'Любой цвет' });
+  const b = h('label', { class: 'fmt-btn fmt-custom', title: 'Любой цвет — выбрать из палитры' },
+    h('span', { class: 'fmt-dot', 'aria-hidden': 'true' }), input);
+  const keep = () => {
+    const sel = window.getSelection();
+    if (sel.rangeCount && editor.contains(sel.anchorNode)) {
+      const r = sel.getRangeAt(0).cloneRange();
+      editor._pick = r;
+      if (!sel.isCollapsed) editor._sel = r;
+    }
+  };
+  input.addEventListener('pointerdown', keep);
+  input.addEventListener('click', keep);
+  input.addEventListener('change', () => {
+    const sel = window.getSelection();
+    editor.focus({ preventScroll: true });
+    if (editor._pick) { sel.removeAllRanges(); sel.addRange(editor._pick); }
+    applyFormat(editor, 'color', false, input.value);
+    b.style.setProperty('--picked', input.value);
+  });
+  return b;
+}
+
 /* fromPopup — нажали во всплывающей панели у выделения: если касание успело
    сбросить выделение, возвращаем последнее непустое (editor._sel). */
-function applyFormat(editor, cmd, fromPopup = false) {
+function applyFormat(editor, cmd, fromPopup = false, value = '') {
   const sel = window.getSelection();
   const lost = document.activeElement !== editor || !sel.rangeCount || !editor.contains(sel.anchorNode);
   if (lost || (fromPopup && sel.isCollapsed)) {
@@ -2920,7 +2953,7 @@ function applyFormat(editor, cmd, fromPopup = false) {
     if (document.queryCommandState('bold')) document.execCommand('bold');
     if (document.queryCommandState('italic')) document.execCommand('italic');
     css(true);
-    if (sameColor(fore(), UI_RED) || sameColor(fore(), UI_CREAM)) document.execCommand('foreColor', false, base);
+    if (rgbOf(fore()) && !sameColor(fore(), base)) document.execCommand('foreColor', false, base);
     if (sameColor(back(), UI_MARK)) document.execCommand('hiliteColor', false, 'transparent');
     css(false);
   } else if (cmd === 'red' || cmd === 'cream') {
@@ -2928,6 +2961,11 @@ function applyFormat(editor, cmd, fromPopup = false) {
     const want = cmd === 'red' ? UI_RED : UI_CREAM;
     css(true);
     document.execCommand('foreColor', false, sameColor(fore(), want) ? base : want);
+    css(false);
+  } else if (cmd === 'color') {
+    // произвольный цвет из палитры (value — #rrggbb)
+    css(true);
+    document.execCommand('foreColor', false, value);
     css(false);
   } else if (cmd === 'marker') {
     css(true);
@@ -2958,6 +2996,13 @@ function syncFmtButtons() {
 function syncFmtStates(ed) {
   const wrap = ed.closest('.rich-field');
   const val = c => { try { return document.queryCommandValue(c); } catch { return ''; } };
+  const fore = val('foreColor');
+  const custom = rgbOf(fore) && !sameColor(fore, getComputedStyle(ed).color) && !sameColor(fore, UI_RED) && !sameColor(fore, UI_CREAM);
+  const cb = wrap && wrap.querySelector('.fmt-custom');
+  if (cb) {
+    cb.classList.toggle('on', Boolean(custom));
+    if (custom) cb.querySelector('input').value = hexOf(fore);
+  }
   for (const cmd of ['bold', 'italic', 'red', 'cream', 'marker']) {
     let on = false;
     try {
