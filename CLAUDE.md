@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> Новичок в проекте? Сначала прочитай [`AGENTS.md`](AGENTS.md): словарь терминов владельца, карта файлов, главные правила и типовые задачи. Этот файл — подробный справочник по архитектуре.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this is
@@ -41,8 +43,75 @@ reach Playwright's router.
 
 ## Architecture
 
-Three plain scripts concatenated into one `<script>` (shared globals, order:
-`ICONS`/`BUNDLED_*` → `render.js` → `app.js`).
+Plain scripts concatenated into one `<script>` (shared globals, order:
+`ICONS`/`BUNDLED_*` → `render.js` → `app.js` → `telemetry.js` → `admin.js`
+→ `auth.js`; the last three are joined into `__AUTH_JS__` by build.py).
+
+### `src/auth.js` — Google sign-in and the access list
+
+- The whole site is behind a login: `#gate` (full-screen card in
+  `index.template.html`) covers the page until access is confirmed, and
+  `start()` from app.js is called only then — `authGate(start)` at the
+  **end of auth.js** (app.js no longer calls `start()`; calling it from
+  app.js hit the TDZ of auth.js's `let`s).
+- Backend: Supabase project **atlas** (`uqfsxipvbccporjtsfoi`, shared with
+  the owner's atlas site — its Google provider is reused). Table
+  `public.g24_access(email, name, is_admin, added_at, added_by,
+  last_seen)`, RLS on with no policies; access only through security-definer
+  RPCs `g24_me` (allowed/admin/email, updates `last_seen`), `g24_list`,
+  `g24_add`, `g24_remove` (admin-only; admins can't be removed — `is_admin`
+  is set by SQL only). The email comes from `auth.users` (confirmed only),
+  not from JWT claims. Schema: `supabase/g24_access.sql`. The owner's email
+  lives only in the database — don't put it in the repo.
+- No supabase-js: PKCE against GoTrue by hand (`/auth/v1/authorize` →
+  `?code=` → `/auth/v1/token?grant_type=pkce`, refresh with
+  `grant_type=refresh_token`), RPC via `fetch` to `/rest/v1/rpc/…` with the
+  publishable key. Session in `localStorage['g24.auth.v1']`, last confirmed
+  access in `g24.access.v1`. `redirect_to` must be in the project's Auth
+  «Redirect URLs» (`https://gorod24.picta.cc/**`, `http://localhost:8000/**`)
+  or GoTrue sends the user to atlas's site URL.
+- Offline: no network + same account confirmed within `OFFLINE_DAYS` →
+  the app opens. Re-checked every `RECHECK_MS` and on `visibilitychange`;
+  a removed user gets the gate (project saved first).
+- **Requests instead of a contact link**: a confirmed Google user who is
+  not on the list (or whose `expires_at` passed) gets a row in
+  `g24_requests` from `g24_me` itself; the gate says «запрос отправлен» and
+  re-runs `runGate(true)` every `REQUEST_POLL_MS`, so approval in the admin
+  panel opens the app without a re-login. Gate modes: checking, signin,
+  request, expired, rejected (denied request), offline, error.
+- UI: hub header `#btnAdmin` (admins only, `.adm-dot` badge = pending
+  requests + new errors + new feedback) and rows «Админка» / «Идея или
+  проблема» / «Выйти» in «Дополнения и настройки» (`openHubSettings`).
+  Playwright: mock `https://uqfsxipvbccporjtsfoi.supabase.co/**` with
+  `ctx.route` and put a fake session into `g24.auth.v1`.
+
+### `src/telemetry.js` — usage log, errors, feedback, news
+
+- Logs **facts only** (login, project create/open, export with slide count
+  and minutes since the project was created, magic, photos, load errors,
+  `active` every 5 min of input) — never texts or photos. `track(type,
+  data)` queues in `g24.queue.v1`, `flushEvents` → RPC `g24_log`; flushed
+  with a keepalive fetch on hide. Device id `g24.device.v1`, `deviceInfo()`
+  goes with `g24_me` (→ `g24_devices`, sign-out per device from the admin
+  panel deletes that `auth.sessions` row).
+- `crumb()` keeps the last 40 actions; `captureError` (window error /
+  unhandledrejection / explicit calls) fingerprints, dedupes and sends
+  `g24_error` with crumbs; `errorToast` offers «Отправить отчёт» →
+  `openFeedback(kind, error)` → `g24_feedback_send` (crumbs only with the
+  «технический журнал» checkbox).
+- `showNews()`: unseen `g24_news` (announcements, «Что нового») in a
+  sheet after start; seen ids in `g24.news.seen.v1`.
+
+### `src/admin.js` — admin panel
+
+- Full-screen `#admin` (`openAdmin(tab)`, Esc closes), tabs: Обзор
+  (`g24_admin_overview`: tiles, heatmap of active hours, day bars),
+  Люди (add with expiry, person card `g24_admin_person`: heatmap, rubrics,
+  devices with «Выйти на устройстве», event feed, errors, feedback, access
+  date), Заявки (`g24_admin_decide`), Ошибки, Отзывы, Объявления
+  (`g24_admin_news_save`), Версии (`g24_admin_health`: who runs an old
+  build, load errors). All RPCs check `g24_is_admin()` server-side; schema
+  and functions in `supabase/g24_admin.sql` (events purged after 180 days).
 
 ### `src/render.js` — pure Canvas rendering
 
@@ -60,7 +129,7 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   `shade`, `arrow` (`'on'` = shown by default), `ph` (placeholders; may be a
   function of `env`, used for «02. Заголовок» numbering) and `render`.
   16 layouts = every frame of the Figma page (page `277:2` plus the
-  «Киноафиша» section `304:192`). Covers share `renderCover`
+  «Киноафиша» section `304:192`), plus `weather` (see below). Covers share `renderCover`
   (bottom-anchored stack: last baseline at y=1650, `gap` — 60 by default —
   between title and subtitle; `logo` overrides the logo box, e.g. the
   centred one on the Киноафиша cover). Киноафиша was built from Figma
@@ -69,6 +138,69 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   Inter 42) and match the node positions within 1px, but colours — white
   text, white pill badge with black text — are assumptions; re-check them
   against a screenshot when the quota allows.
+- **Коллажи — рубрика «Коллажи для сайта» (проект WeProject, id `wecollage`)** (`COLLAGES` в `render.js`, 10 макетов
+  `col-*`, размеры и число ячеек — из файла «коллажи.svg» владельца): сетки
+  равных ячеек без полей, без текста/логотипа; «Мобилка» (вертикальные
+  1000×1220, 1134×1220) и «Десктоп» (горизонтальные 1000×448/506/594) — разное число фото.
+  Единственные макеты с несколькими фото: `slide.cells[i]` (объект как
+  `slide.photo`) + `slide.cell` — выбранная ячейка; `slide.photo` всегда =
+  фото выбранной ячейки (вкладка «Фото», жесты, коррекция работают как есть),
+  `syncCells` переносит его в `cells` (в `envFor`, `normalizeSlides`).
+  `env.cells[i] = {photo, transform}`, `renderCollage` отдаёт `res.photo`
+  (выбранная) и `res.cells`; нажатие на другую ячейку на превью выбирает её
+  (`cellAt`, `selectCell`), форма — `buildCellSection`. `slidePhotoIds` —
+  все фото слайда (загрузка, чистка). Видео в коллаж нельзя; экспорт 1:1
+  по размеру макета, ячейки декодируются по одной (`renderExport`).
+  Число ячеек 1…10: `slide.opts.count` (`setCellCount`) перекрывает сетку
+  макета — `collageCells(slide, L)` берёт `autoCells` (ряды из `COLLAGE_ROWS`
+  под рамку: высокая/широкая); везде использовать её, не `L.cells`.
+- **Погода — сторис** (`weather`, 1080×1920, rubric `weather`): not in
+  Figma — measured from the owner's finished stories (date Bravo Pro 168,
+  rows 108 / track 4, rates 110, logo `WEATHER_LOGO`; the overlay matched
+  within ~1px). Fields `day wicon tMorn tDay tEve ficon curA rateA curB
+  rateB curC rateC` (letter suffixes, not digits — `baseKey` strips
+  digits); the «Утром / Днем / Вечером» labels are fixed text without a key.
+  `L.defaults()` fills today's date (`ruDayMonth`), emoji and $ € ₽ in
+  `newSlide` and on `changeLayout` (`fillDefaults`, empty keys only).
+  `formatTemp` adds «+» / real minus. Shade is a flat dim
+  (`WEATHER_DIM` × `shadeStrength`, `L.shadeDefault` 0.4); `fixedAlign`
+  hides the alignment control, valign moves the whole column (default
+  middle = the stories' position). Form: `buildWeatherFields` (compact
+  grid, «Сегодня / Завтра» and emoji chips `WEATHER_ICONS` /
+  `MONEY_ICONS`); quick edit uses the generic `buildField`.
+  **Auto-fill** (`autoWeather`, app.js): the date text is parsed
+  (`parseRuDate`, nearest year), weather from Gismeteo or Open-Meteo (`state.wxSource`, `WX_SOURCES`, switch in the weather form; default Gismeteo: `fetchGismeteo` parses the day page `weather-<city.gm>/[tomorrow|N-day]/` read directly — the site sends CORS `*` — 8 three-hourly slots in UTC → `city.tz`, temps interpolated at `WX_HOURS`, icon by the 14:00 description `gmEmoji`; only today + 9 days, otherwise or on any failure `fetchWeather` falls back to Open-Meteo and says so in the status; Open-Meteo = `fetchOpenMeteo`:
+  forecast ≤16 days ahead, archive API for >90 days back; temps at
+  `WX_HOURS`, `wmoEmoji` from the daily WMO code), rates from
+  `@fawazahmed0/currency-api` on jsDelivr, fallback `*.currency-api.pages.dev`
+  (`fetchRates`: dated file for past dates, `latest` otherwise; currency
+  signs → codes `CUR_CODES`) — only as a fallback: first the official rate
+  of the city's national bank (`fetchBankRates`, `WX_BANKS`, `city.bank`).
+  ЦБ Узбекистана (cbu.uz) and НБГ (nbg.gov.ge) allow CORS → read directly by
+  date (`fetchCbu`, `fetchNbg`; future date → today's). НБКР, НБТ, НБК, ЦБ
+  Азербайджана (cbar) have no CORS → `rates/<bank>.json` (same origin, latest entry ≤ date), written
+  by `tools/rates.py` (НБТ/НБК/cbar have dated archives: `--since` backfills;
+  НБКР only today) via `tools/rates-job.sh`, run by
+  `.github/workflows/nbkr.yml` several times a day; commits to gh-pages only
+  when something changed. The schedule fires from the repo's default branch
+  (`claude/happy-wozniak-rtf1xj`), which holds a copy of the workflow that
+  still runs `python3 tools/nbkr.py` (kept as a shim that runs the whole
+  job script) — change the logic in gh-pages, not there.
+  Not touched by build.py.
+  City = `state.wxCity` (`WX_CITIES`, prefs; chips «Город» in the weather form, `cityChips`, refetch on change). Runs when a
+  weather form is built with empty temps, on date input (debounced) and
+  chips; overwrites only empty/default fields or the previous auto values
+  (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
+  skips cross-origin requests.
+- **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`, project `weproject` —
+  its own screen from the hub tile «WeProject»):
+  not in Figma — measured from the owner's example stories. Raleway
+  (`brand/fonts/accent.ttf` Medium 500, `accent-bold.ttf` Bold 700 →
+  family `G24Accent`, font key `accent`; `st.weight` picks 500/700, bold
+  runs work). Title 64/70 Bold, body 43/48 Medium, x 90, width 935; text
+  bottom-anchored at `WE_TEXT_BOTTOM` (title shrinks to `WE_TITLE_MIN` if that saves a line), photo band above it (`WE_BAND_*`),
+  field `more` («Подробнее», optional) + chevron at `WE_MORE_TOP`. No
+  logo (`noLogo` hides the logo picker).
 - Photos: `drawPhotoRect` / `drawPhotoQuad` (rotated slot, `bleed` hides the
   black placeholder edge) → `drawCover` = object-fit: cover with
   `transform {zoom, x, y}`; `x/y` are design units from centre, clamped so no
@@ -91,9 +223,28 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 - **Brand tone** (`slide.opts.tone === 'brand'`, «Фирменный цвет»):
   every render function takes light text/arrows from `ink(slide)` and
   plates / white card backgrounds from `paper(slide)`, which return
-  `BRAND_CREAM` (#FEF3BD) instead of white. Logos keep `WHITE`/`BLACK`
+  `brandColor(slide)` instead of white — `slide.opts.toneColor` (own colour,
+  picker «Цвет» under the switch, `setToneColor`; «на всех слайдах» copies it)
+  or `BRAND_CREAM` (#FEF3BD) by default. Logos keep `WHITE`/`BLACK`
   (they pick the tinted asset), dark text on plates stays black. New
   layouts must use `ink()`/`paper()` rather than `WHITE` for those roles.
+- **Frame position** (`L.frame` = section title, on fav-card and ev-card):
+  `slide.opts.frame = {x, y, s}` moves/scales the photo-stack bitmap or the
+  polaroid (+ paper clip) around its centre (`frameOf`, `framePoint`,
+  `frameQuad`; limits `FRAME_SHIFT_MAX`, `FRAME_SCALE_*`). The returned
+  photo quad is the moved one, so drags/hit-tests just work. Text strip
+  under the frame follows its bottom edge (fav-card text, ev-card body);
+  unset → pixel-identical to the Figma layout. UI: `buildFrameSection`.
+- **fav-card title**: optional `title` (Bravo `T.card120`, `FAV_TITLE_GAP`
+  above the body), not in Figma — rendered with `ghost: false`, so an empty
+  title draws nothing and default cards stay pixel-identical; the magic
+  parser puts the card's first line there.
+- **Новогоднее оформление** (`slide.opts.theme === 'ny'`, макеты с `ny: true`,
+  пока только `ev-card`; переключатель в «Оформление»): `drawNewYear` кладёт
+  `brand/ny-top.png` (ветки, шар с бантом, звёзды; 720×340 в углу) и
+  `brand/ny-bottom.png` (ветки и лента; в точке 380,1560) после сетки, до
+  полароида. PNG вырезаны из референса 1440×1800 с прозрачностью, так что
+  работают и на кремовом фоне. Новому макету: `ny: true` + `nyTheme(slide)`.
 - **Optional lines**: fields with `optional: true` in `FIELD_INFO`
   (date, place, price, address, badge) get an on/off switch in the form;
   `slide.opts.hidden[key]` makes `fieldText()` return nothing (no text, no
@@ -138,6 +289,25 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   Strip layouts apply the same rule locally (com-top/com-bottom, fav-card,
   ev-card body); com-* pick a white logo over the photo band and black over
   the white part.
+- **Collaboration** (`slide.opts.collab` = partner id; only post covers —
+  `L.collab`, set in the `LAYOUTS` loop for `*-cover` at 1800 high):
+  `drawCoverLogo` (renderCover, renderEventsCover) draws «our logo | line |
+  partner» instead of the single logo, following the co-branding page of
+  the WE media group brand kit (`ehroz1/wemedia-group-branding`,
+  `assets/guides/edubridge-guide.pdf`, «05 · Ко-брендинг»): ours first,
+  line `COLLAB_LINE` = 3 units, 1× our height (guide says 1.5×, owner
+  found it too long), gaps 2X (X = 11 % of our width), both logos scaled to
+  75 % of the single logo (`COLLAB_SCALE`), partner balanced by optical mass (bbox area × √ink density,
+  `inkMass`) and clamped to ≤1.6× our height (`COLLAB_*`), same colour
+  for both. The row keeps our logo's vertical centre and the spot's edge,
+  so default opts stay pixel-identical and text regions are unchanged.
+  Partners in `app.js`: bundled = `brand/partners/*.svg` (white versions,
+  explicit width/height added) listed in `partners.json` → `build.py` →
+  `BUNDLED_PARTNERS`; user uploads in IndexedDB `partner/<id>` = `{name,
+  blob}`. `logoMask()` turns any image into a white mask (opaque images:
+  difference from the corner colour), `env.assets.partner(id)` →
+  `{white, black, mass, preview}`; an id missing on this device draws only
+  our logo. UI: «Коллаборация» row in «Оформление» → `openCollabSheet()`.
 - **Bold / italic / colour inside a field**: `slide.fmt[key] = [[len, flags], …]`
   (run lengths covering the whole text; flags `BOLD` 1, `ITALIC` 2 — the
   `STYLE_BITS` that pick a font face — plus `RED` 4 (`ACCENT_RED` #700004),
@@ -157,6 +327,13 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   normalized text + per-char flags and measures per style (`measureSlice`,
   `b.fonts[flags]`); lines carry `flags` and `last`; plain lines still go
   through the single `fillText` fast path.
+- **Size and line spacing**: `slide.size = {title, body, titleLead,
+  bodyLead}` — multipliers to the layout (`sizeScale`, `leadScale`;
+  `fieldBlock` applies the lead via `withLead`). The form shows them in
+  design points (`buildSizeRows`): `groupMetrics` renders the slide with
+  `noText` and takes `size`/`lead` of the group's main text from
+  `res.texts` (`title`/`body` key, `L.sizeKeys`, else the first field of
+  the group). Title-type rich fields have no hint line under them.
 - `env.noText`: everything except text (blocks are still measured and
   recorded in `res.texts`) — the background under each text, used by the
   contrast check.
@@ -174,10 +351,10 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
 
 ### Fonts
 
-Families: `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
+Families: `G24Sport` / `G24SportLabel` (WE Sport, see above), `G24Title` (Bravo Pro), `G24Display` (Nauryz Red Keds), `G24Body`
 (Inter 4.0: 400 and 700, normal and italic — `body*.ttf`, the 700 faces are
 for bold/italic inside fields). `build.py` embeds `brand/fonts/title.*`
-(Bravo_Pro.otf; replaced BravoRG — same metrics and advance widths, adds Ҷҷ Əə ₸) / `display.*` (NauryzRedKeds.ttf) — both supplied by the owner
+(Bravo Pro 1.101 — replaced BravoRG, same metrics and advance widths, adds Ҷҷ Əə ₸; 1.101 only fixes the orientation of the schwa glyphs Ә ә Ə ə) / `display.*` (NauryzRedKeds.ttf) — both supplied by the owner
 and committed — and falls back to `fallback-title.ttf` (Oswald Light) /
 `fallback-display.ttf` (Unbounded SemiBold) only if they are missing; it emits
 `BUNDLED_FONTS = {title, display}` booleans (false → the app shows a «нет
@@ -207,7 +384,8 @@ against the Figma screenshots and matches (line breaks differ only where
   bodyN → mode `'full'`; `'color'` for title, label and `layout.plain`
   fields → colour and marker only, no Ж/К, ⌘B/⌘I ignored): a
   `contenteditable` div instead of a textarea (`buildRichField`) with
-  «Ж / К / red / cream / marker «А» / Обычный» buttons (`execCommand`
+  «Ж / К / red / cream / marker «А»» buttons — no «Обычный», a second press
+  toggles off (`execCommand`
   bold/italic, `foreColor`/`hiliteColor` with `styleWithCSS`,
   removeFormat; colours in the editor are UI proxies `UI_RED`/`UI_CREAM`/
   `UI_MARK`, `readRich.flagsOf` maps computed colours back to flags; the
@@ -223,19 +401,21 @@ against the Figma screenshots and matches (line breaks differ only where
   stale `fmt`. Their label row is `position: sticky` so the buttons stay
   visible above the iOS keyboard. Inside a `<div>` wrapper, not `<label>`
   (a label would forward clicks to the first button).
-- **Selection popup** (touch only, `isTouch()`): the OS text-selection menu
-  (Cut/Copy/Paste) can't be extended from a web page and covers the
-  label-row buttons, so `placeFmtPopup()` shows a fixed «Ж · К · Обычный»
-  bar (`.fmt-pop`, one global element) below a non-collapsed selection in a
-  rich field — `POPUP_BELOW` leaves room for the selection handles; if it
-  doesn't fit above the keyboard it goes `POPUP_ABOVE` the selection (over
-  the native menu) or to the bottom of the visual viewport. Repositioned on
-  `selectionchange`, panel scroll and visualViewport resize/scroll (rAF).
-  Its buttons act on `pointerdown` and cancel `touchstart`/`mousedown`, so
-  the tap neither clears the selection nor blurs the field; `applyFormat(…,
-  fromPopup)` falls back to `editor._sel` (last non-collapsed range).
-  `.rich-field { scroll-margin-bottom }` on touch keeps room below a focused
-  field for the popup.
+- **Format dock** (phone: `isTouch() && !isWide()`, `useFmtDock`): the
+  label-row buttons are hidden there (the OS selection menu covers them);
+  instead `.fmt-dock` — the last child of `.screen.editor`, which is sized
+  to the visual viewport, so it sits right above the keyboard — shows while
+  a rich field is focused (`syncFmtDock`, from `selectionchange`/focus).
+  Row: Ж · К (hidden for `mode === 'color'`) · marker · colour · «Готово»
+  (blur); «Цвет» opens a second row of `DOCK_COLORS` swatches, «убрать
+  цвет» and a native `<input type=color>`. Buttons act on `pointerdown` and
+  cancel `touchstart`/`mousedown`, so the selection and keyboard stay. The
+  native picker steals focus (iOS won't give it back, execCommand then
+  does nothing), so it applies via `pickColorInto`: marker chars at the
+  saved range ends, `readRich`, recolour the flags between them, rebuild
+  the field from runs. Brand red/cream buttons were removed everywhere
+  (old `RED`/`CREAM` flags still render and round-trip). `.photo-pills`
+  are hidden while `.editor.typing`.
 - **Edit on the preview**: `renderSlide` returns `res.texts` (`{key, x, y,
   w, h, font, size, color, ghost}` per drawn field block, recorded in `drawBlock` via the module-level
   `textHits` while rendering; `fieldBlock` tags blocks with `key`). A tap
@@ -254,9 +434,10 @@ against the Figma screenshots and matches (line breaks differ only where
   screen only — deliberately not in the editor): pick a rubric
   (`MAGIC_RUBRICS`), paste text (rich, so bold headings from Docs survive),
   `parseCarouselText(text, runs, rubricId, opts)` → `{cover, items}`:
-  `magicItemsFrom` splits on numbered/bulleted/bold/«?»-question heads or
-  blank lines; the first block becomes the cover (heuristics for a short
-  title + subtitle); per rubric `RE` patterns pull 📍 addresses
+  `magicBlocks` splits **only** on two blank lines in a row or a line
+  starting with `//` (text after it opens the next card; single blank lines
+  stay inside a card as paragraphs); the first block becomes the cover,
+  a card's first line its title (`cutLead` strips «1.»); per rubric `RE` patterns pull 📍 addresses
   (`looksAddress`: keyword + digit), dates, places, prices, «Премьера:»
   badges; int numbers titles «01. …» (`opts.number`). Word boundaries are
   `W0`/`W1` with `\p{L}` — **no `\b` (ASCII-only) and no lookbehind** (iOS
@@ -366,6 +547,10 @@ against the Figma screenshots and matches (line breaks differ only where
   shares the already-built files. Also ZIP (store-only `buildZip`), single
   files, clipboard. File names are ASCII (`fileSlug` transliteration) —
   Chromium renames Cyrillic downloads to «download».
+  Exported PNG/JPEG get a hidden `[gorod24]` tag (`tagImage`: PNG tEXt
+  Software/Description + XMP iTXt; JPEG EXIF ImageDescription/Software +
+  XMP APP1) so the Mac «Свойства» show where the image came from; not
+  shown anywhere in the UI. Videos and clipboard are not tagged.
 - **Stories 9:16** (export sheet «Пост 4:5 / Сторис 9:16», `state.exportStory`,
   reset each time the sheet opens): post slides (`isPostSlide`, W 1440) →
   1080×1920, the slide rendered at 960 wide (`renderExport(…, width)`) as a
@@ -381,6 +566,72 @@ against the Figma screenshots and matches (line breaks differ only where
   shows «Доступна новая версия» → `updateApp()`: save, remember the open
   draft in `sessionStorage` (`reopenAfterUpdate` on start), refetch the page
   with `cache: 'reload'`, `location.reload()`.
+
+- **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
+  owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
+  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`; EduBridge is a link to edubridge.picta.cc), `HUB_TELEGRAM`
+  (WE Sport, Вакансии ЦА + 2 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
+  сборник креатора, Photoroom, WE media group — брендбук wemedia-group-branding.picta.cc; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
+  mostly stubs; theme and install work). Only Город 24 is live; stubs call
+  `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
+  `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser
+  back returns to the hub via `popstate`); `btnHub` on the Город 24 home.
+
+- **WE Sport** (`ws-post`, 1280×720, rubric `wesport`, `project: 'wesport'`;
+  hub → Телеграм → «WE Sport @wesportmedia», `#wesport`): posts for the
+  Telegram channel, measured from the owner's SVG of 22 cards (not Figma).
+  `renderSport`: bg colour, huge word (Bebas Neue Cyrillic
+  `brand/fonts/sport-title.ttf` → `G24Sport`, 787 = cap 551, top 41) at
+  10 % (`SPORT_WORD_ALPHA`; esports 7 %; dark grey on light bgs), cutout
+  photo (`drawSportPhoto`: fits the height, bottom-anchored, no side
+  cropping — not `drawCover`), pills «WE SPORT» and the sport tag
+  (Unbounded Black 22, `sport-label.ttf` → `G24SportLabel`, white box with
+  a 4-unit inner #111 border, right-aligned, two lines allowed).
+  `SPORT_PRESETS` (22: colour, word, tag, ink) + `SPORT_WORD_XS` — the
+  word's x per card, fitted against the SVG (cards without a photo match
+  with 0 differing pixels). Slide opts: `sport`, `bg` (own colour → word
+  ink by luminance), `wordX`. Form: `buildSportPicker` (native `<select>` + colour dot) / `setSport`
+  (replaces word/tag only if empty or another preset's value),
+  `buildSportLook`; `L.sport` skips the generic «Оформление» and the
+  contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),
+  `rubricProject()` / `layoutProject()` filter rubrics, drafts and the
+  layout sheet; `state.hubProject`.
+- **Вакансии ЦА** (`job-post`, 1080×1080, rubric `vacancy`, `project:
+  'vacancy'`; hub → Телеграм → «Вакансии ЦА», `#vacancy`): job posts for
+  the Telegram channel, measured from the owner's SVG «Frame 2136140013»
+  (text as curves → cap heights / line widths at Inter). `renderJob`:
+  gradient #3C5BFF → #182ABD, white pill with `company` (Inter 700 39,
+  #3856F8), `jobKind` («ВАКАНСИЯ», upper-cased) on the right, `title`
+  (Inter 700 124/113, track −9 — the design is a semibold, Bold with
+  tighter tracking matches the line widths), bottom-left rows
+  `JOB_ROWS` (pay / workFormat / city: label 18.5 #D7DBFE + value 45.5
+  #F2F0EA right-aligned at 396, 2-unit #6E7AD9 rules, step 75); hidden or
+  empty rows drop out and the rest stay bottom-anchored, a long value
+  shrinks to one line. White blob = `JOB_BLOB` (Path2D from the SVG; its
+  noise filter is white-on-white, skipped) + two rotated gradient bars.
+  `noLook` (no «Оформление»), `noLogo`, no photo. `PROJECTS[id].mark`
+  ('WE', 'ЦА') replaces the Город 24 logo on a project's home screen.
+  **Company logo instead of the name** (`L.companyLogo`): form
+  `buildCompanyField` = «Название / Логотип» seg → `opts.companyMode =
+  'logo'`, `opts.companyLogo` (id), `opts.logoTint` («Одним цветом» =
+  #3856F8 mask). Logos are device-local like partners: IndexedDB
+  `joblogo/<id>` `{name, blob}`, `companyLogos` map, `companyLogoFrom()`
+  cuts a flat background (corner colour), trims, makes `color` / `mono`;
+  a mostly-white logo turns tint on when picked. `assets.companyLogo(id)`;
+  `renderJob` fits it in the pill (h 34, 42 if aspect < 2, max w 470,
+  pad 30); no logo → ghost «Логотип» pill on screen, nothing in export.
+- **Background removal** (`removeSlideBackground`, button «Убрать фон» in
+  the photo section; hub settings → «Удаление фона» → `openBgSheet`):
+  BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on
+  onnxruntime-web 1.22.0 (JSEP; 1.31's C++ WebGPU EP needs 10 storage buffers per shader, Safari/Mac allow 9) from jsDelivr, own GPUDevice with the adapter's max limits, **WebGPU only** — on WASM the
+  model hits the 4 GB heap (`std::bad_alloc`, verified). fp16 (490 MB) if
+  the adapter has `shader-f16`, else fp32 (973 MB). Downloaded once with
+  progress/cancel into Cache Storage `BG_CACHE`; input RGB 1024² with
+  ImageNet mean/std, output logits → sigmoid → alpha at full size. The
+  result is stored as a new PNG photo (`importPhoto` keeps PNG/WebP as PNG
+  so alpha survives). Without WebGPU the sheet links to Photoroom. The
+  pipeline was checked against native onnxruntime; real-GPU inference
+  could not be run in the cloud container (SwiftShader, no f16).
 
 ### Mobile layout (the priority)
 
