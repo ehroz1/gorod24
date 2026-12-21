@@ -239,6 +239,12 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   above the body), not in Figma — rendered with `ghost: false`, so an empty
   title draws nothing and default cards stay pixel-identical; the magic
   parser puts the card's first line there.
+- **Новогоднее оформление** (`slide.opts.theme === 'ny'`, макеты с `ny: true`,
+  пока только `ev-card`; переключатель в «Оформление»): `drawNewYear` кладёт
+  `brand/ny-top.png` (ветки, шар с бантом, звёзды; 720×340 в углу) и
+  `brand/ny-bottom.png` (ветки и лента; в точке 380,1560) после сетки, до
+  полароида. PNG вырезаны из референса 1440×1800 с прозрачностью, так что
+  работают и на кремовом фоне. Новому макету: `ny: true` + `nyTheme(slide)`.
 - **Optional lines**: fields with `optional: true` in `FIELD_INFO`
   (date, place, price, address, badge) get an on/off switch in the form;
   `slide.opts.hidden[key]` makes `fieldText()` return nothing (no text, no

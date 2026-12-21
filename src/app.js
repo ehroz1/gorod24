@@ -409,7 +409,7 @@ async function deleteProjectMedia(projectId, keepIds = null) {
 
 /* ------------------------------------------------------ бренд и шрифты */
 
-const assets = { logoWhite: null, logoBlack: null, logoMass: 0.5, stack: null, partner: id => partnerAsset(id),
+const assets = { logoWhite: null, logoBlack: null, logoMass: 0.5, stack: null, nyTop: null, nyBottom: null, partner: id => partnerAsset(id),
   companyLogo: id => companyLogoAsset(id) };
 
 function loadImage(src) {
@@ -477,6 +477,9 @@ async function setLogoFrom(src) {
 
 async function loadBrand() {
   const jobs = [];
+  for (const [key, name] of [['nyTop', 'nyTop'], ['nyBottom', 'nyBottom']]) {
+    if (BUNDLED_BRAND[key]) jobs.push(loadImage(BUNDLED_BRAND[key]).then(img => { assets[name] = img; }).catch(() => {}));
+  }
   if (BUNDLED_BRAND.stack) jobs.push(loadImage(BUNDLED_BRAND.stack).then(img => { assets.stack = img; }).catch(() => {}));
   jobs.push((async () => {
     const custom = await idbGet('brand/logo');
@@ -2140,6 +2143,15 @@ function setToneColor(hex) {
   scheduleSave();
 }
 
+/* Новогоднее оформление (ветки, шар, лента) — на слайд. */
+function setNewYear(on) {
+  const slide = currentSlide();
+  pushUndo();
+  if (on) slide.opts.theme = 'ny';
+  else delete slide.opts.theme;
+  commit({ panel: true });
+}
+
 function setToneAll(on) {
   pushUndo();
   const color = currentSlide().opts.toneColor;
@@ -3750,6 +3762,7 @@ function buildSlideForm() {
   if (state.project.slides.some(x => brandTone(x) !== on || (on && brandColor(x) !== toneHex))) {
     look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
   }
+  if (L.ny) look.push(switchRow('Новогоднее оформление', nyTheme(slide), v => setNewYear(v)));
   if (L.arrow) look.push(switchRow('Стрелка «листай»', arrowOn(slide, L), v => setOpt('arrow', v)));
   if (L.shade) {
     const v = Math.round(shadeStrength(slide, L) * 100);

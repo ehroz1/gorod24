@@ -53,6 +53,17 @@ const BRAND_CREAM = '#FEF3BD';
 
 function brandTone(slide) { return Boolean(slide && slide.opts && slide.opts.tone === 'brand'); }
 /* Светлый текст и стрелка поверх фото. */
+/* Новогоднее оформление (slide.opts.theme === 'ny', макеты с `ny: true`):
+   ветки, шар с бантом, звёзды и лента — прозрачные PNG из brand/ny-*.png. */
+const NY_TOP = { x: 0, y: 0, w: 720, h: 340 };
+const NY_BOTTOM = { x: 380, y: 1560, w: 1060, h: 240 };
+function nyTheme(slide) { return Boolean(slide && slide.opts && slide.opts.theme === 'ny'); }
+function drawNewYear(ctx, env) {
+  const a = env.assets;
+  if (a.nyTop) ctx.drawImage(a.nyTop, NY_TOP.x, NY_TOP.y, NY_TOP.w, NY_TOP.h);
+  if (a.nyBottom) ctx.drawImage(a.nyBottom, NY_BOTTOM.x, NY_BOTTOM.y, NY_BOTTOM.w, NY_BOTTOM.h);
+}
+
 function ink(slide) { return brandTone(slide) ? brandColor(slide) : WHITE; }
 /* Плашки и белый фон карточек (текст на них остаётся чёрным). */
 function paper(slide) { return brandTone(slide) ? brandColor(slide) : WHITE; }
@@ -1247,6 +1258,7 @@ function renderEventCard(ctx, slide, env, L) {
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
   ctx.fillStyle = paper(slide); ctx.fillRect(0, 0, W, H);
   drawGrid(ctx);
+  if (nyTheme(slide)) drawNewYear(ctx, env);
   drawLogo(ctx, env, logoBox(slide, L, LOGO_BOX), BLACK);
   const f = frameOf(slide);
   const pq = frameQuad(f, POLAROID.cx, POLAROID.cy, POLAROID);
@@ -1962,7 +1974,7 @@ const LAYOUTS = {
   },
   'ev-card': {
     name: 'Мероприятия — карточка', short: 'Событие', size: POST,
-    fields: ['title', 'date', 'place', 'price', 'body'], photo: true, align: 'left', valign: 'middle', frame: 'Полароид',
+    fields: ['title', 'date', 'place', 'price', 'body'], photo: true, align: 'left', valign: 'middle', ny: true, frame: 'Полароид',
     ph: { title: 'Название\nсобытия', place: 'WE Kitchen', body: 'Описание события: что, где и почему стоит сходить.' },
     render: renderEventCard,
   },
