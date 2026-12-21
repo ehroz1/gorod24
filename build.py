@@ -186,6 +186,8 @@ def main() -> int:
     for key, stems in (
         ("logo", ["logo", "logo_white", "logo_light"]),
         ("stack", ["photo_stack", "photostack", "stack"]),
+        ("nyTop", ["ny_top"]),
+        ("nyBottom", ["ny_bottom"]),
     ):
         found = find_one(BRAND, stems, IMAGE_EXT)
         brand[key] = data_url(found) if found else None

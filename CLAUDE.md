@@ -94,6 +94,12 @@ Three plain scripts concatenated into one `<script>` (shared globals, order:
   `BRAND_CREAM` (#FEF3BD) instead of white. Logos keep `WHITE`/`BLACK`
   (they pick the tinted asset), dark text on plates stays black. New
   layouts must use `ink()`/`paper()` rather than `WHITE` for those roles.
+- **Новогоднее оформление** (`slide.opts.theme === 'ny'`, макеты с `ny: true`,
+  пока только `ev-card`; переключатель в «Оформление»): `drawNewYear` кладёт
+  `brand/ny-top.png` (ветки, шар с бантом, звёзды; 720×340 в углу) и
+  `brand/ny-bottom.png` (ветки и лента; в точке 380,1560) после сетки, до
+  полароида. PNG вырезаны из референса 1440×1800 с прозрачностью, так что
+  работают и на кремовом фоне. Новому макету: `ny: true` + `nyTheme(slide)`.
 - **Optional lines**: fields with `optional: true` in `FIELD_INFO`
   (date, place, price, address, badge) get an on/off switch in the form;
   `slide.opts.hidden[key]` makes `fieldText()` return nothing (no text, no
