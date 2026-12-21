@@ -311,7 +311,11 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
 - **Bold / italic / colour inside a field**: `slide.fmt[key] = [[len, flags], …]`
   (run lengths covering the whole text; flags `BOLD` 1, `ITALIC` 2 — the
   `STYLE_BITS` that pick a font face — plus `RED` 4 (`ACCENT_RED` #700004),
-  `CREAM` 8 (`BRAND_CREAM`) and `MARK` 16 = marker plate, text on it black)
+  `CREAM` 8 (`BRAND_CREAM`), `MARK` 16 = marker plate, text on it black, and
+  `CUSTOM` 32 = any colour: RGB lives in the same number above bit 6 —
+  `customColor(f)` / `withCustomColor(f, hex)`; `expandRuns` uses an `Int32Array`.
+  In the form a rainbow `<input type=color>` button (`fmtColorButton`, applies
+  on `change`, selection saved on pointerdown) sets it; «Обычный» clears it)
   next to the plain `fields[key]`. Colour/marker work in every font;
   `fieldBlock` strips only `STYLE_BITS` for title/display fonts and
   `layout.plain`, and sets `b.markerColor` (cream, white on brand tone).
