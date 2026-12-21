@@ -2425,7 +2425,7 @@ function renderOverlay() {
   if (!area) return;
   if (!hasPhoto) {
     const tiny = L.collage && area.w * r.scale < 220;
-    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
+    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
     });
