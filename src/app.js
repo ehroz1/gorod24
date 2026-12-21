@@ -50,7 +50,7 @@ const RUBRICS = [
   { id: 'new', name: 'Новые места', desc: 'Обложка и карточки заведений',
     slides: ['new-cover', 'new-card', 'new-card'], card: 'new-card', layouts: ['new-cover', 'new-card'] },
   { id: 'ev', name: 'Мероприятия', desc: 'Афиша недели: обложка и события',
-    slides: ['ev-cover', 'ev-card', 'ev-card'], card: 'ev-card', layouts: ['ev-cover', 'ev-card'] },
+    slides: ['ev-cover', 'ev-card', 'ev-card'], card: 'ev-card', layouts: ['ev-cover', 'ev-cover2', 'ev-card'] },
   { id: 'kino', name: 'Киноафиша', desc: 'Премьеры: обложка и карточки фильмов',
     slides: ['kino-cover', 'kino-card', 'kino-card'], card: 'kino-card', layouts: ['kino-cover', 'kino-card'] },
   { id: 'com', name: 'Коммерция', desc: 'Рекламный пост: фото сверху или снизу',
@@ -4235,7 +4235,7 @@ function parseCarouselText(text, runs, rubricId, opts = {}) {
 
   const cover = { fields: {}, fmt: {} };
   const coverKind = r.slides[0];
-  if (coverKind === 'ev-cover') {
+  if (coverKind === 'ev-cover' || coverKind === 'ev-cover2') {
     const all = coverLines.map(l => l.text).join('\n');
     const range = all.match(RE.range);
     if (range) cover.fields.dates = range[0].replace(/\s+/g, '');

@@ -717,6 +717,8 @@ const T = {
   event120: { font: 'title', size: 120, lead: 110, track: -3 },
   event65: { font: 'title', size: 65, lead: 60, track: 0 },
   number500: { font: 'title', size: 500, lead: 430, track: -5 },
+  number650: { font: 'title', size: 650, lead: 560, track: -6 },
+  label180: { font: 'title', size: 180, lead: 165, track: -3 },
   post200: { font: 'title', size: 200, lead: 160, track: -6 },
   reels150: { font: 'title', size: 150, lead: 115, track: -4.5 },
   // Nauryz Red Keds
@@ -730,6 +732,7 @@ const T = {
   body50t: { font: 'body', size: 50, track: -3 },
   address50: { font: 'body', size: 50, track: -3 },
   dates120: { font: 'body', size: 120, track: -3 },
+  dates90i: { font: 'body', size: 90, track: -3, italic: true },
   // Киноафиша: кегли выведены из размеров текстовых блоков макета
   // (высота прописных и ширина строки при Bravo Pro / Inter)
   kino191: { font: 'title', size: 191, lead: 165, track: -3.8 },
@@ -1029,18 +1032,21 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /* Мероприятия — обложка: большое число, подпись справа от него и даты. */
-function renderEventsCover(ctx, slide, env, L) {
+function renderEventsCover(ctx, slide, env, L, v2) {
   const { W, H } = L;
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
-  const num = fieldBlock(ctx, slide, env, L, 'number', T.number500, 'title', 900);
-  const dates = fieldBlock(ctx, slide, env, L, 'dates', T.dates120, 'body', COL_W);
-  const numW = num.lines.length ? num.width + 20 : 0;
-  const label = fieldBlock(ctx, slide, env, L, 'label', T.cover150, 'title', Math.max(300, 1350 - MARGIN - numW));
+  // v2 («обложка 2»): число крупнее, подпись в три строки справа от него,
+  // даты — курсивом под подписью, начало даты на одной линии с подписью
+  const num = fieldBlock(ctx, slide, env, L, 'number', v2 ? T.number650 : T.number500, 'title', 900);
+  const numW = num.lines.length ? num.width + (v2 ? 50 : 20) : 0;
+  const dates = fieldBlock(ctx, slide, env, L, 'dates', v2 ? T.dates90i : T.dates120, 'body',
+    v2 ? Math.max(300, 1350 - MARGIN - numW) : COL_W);
+  const label = fieldBlock(ctx, slide, env, L, 'label', v2 ? T.label180 : T.cover150, 'title', Math.max(300, 1350 - MARGIN - numW));
 
   // число и подпись — один ряд (низы выровнены), под ним через 100 даты
   const rowH = Math.max(num.height, label.height);
   const row = boxBlock(rowH, rowH > 0);
-  const items = [{ block: row }, { block: dates, gapAbove: 100 }];
+  const items = [{ block: row }, { block: dates, gapAbove: v2 ? 85 : 100 }];
   const h = stackDown(items, 0);
   const [rTop, rBottom] = textRegion(slide, L);
   const top = placeIn(h, rTop, rBottom, valign, H / 2);
@@ -1049,7 +1055,14 @@ function renderEventsCover(ctx, slide, env, L) {
   const photo = drawPhotoRect(ctx, env, 0, 0, W, H);
   drawShadeFor(ctx, W, H, 882, shadeStrength(slide, L), valign, top + h / 2);
   drawLogo(ctx, env, logoBox(slide, L, LOGO_BOX), WHITE);
-  if (dates.lines.length) {
+  const colW = Math.max(label.width, v2 && dates.lines.length ? dates.width : 0);
+  const rowW = numW + colW;
+  const a0 = rowAlign(align);
+  const rowX = a0 === 'center' ? MARGIN + (COL_W - rowW) / 2 : a0 === 'right' ? MARGIN + COL_W - rowW : MARGIN;
+  if (v2) {
+    if (dates.lines.length) drawBlock(ctx, dates, rowX + numW, items[1].top, ink(slide), a0, alphaOf(dates), colW);
+    if (arrowOn(slide, L)) drawArrow(ctx, ink(slide), dates.lines.length ? items[1].top + dates.cap / 2 : undefined);
+  } else if (dates.lines.length) {
     // стрелка стоит справа на уровне дат — по правому краю даты заканчиваются перед ней
     const datesW = arrowOn(slide, L) && rowAlign(align) === 'right' ? ARROW_X - 40 - MARGIN : COL_W;
     drawBlock(ctx, dates, MARGIN, items[1].top, ink(slide), rowAlign(align), alphaOf(dates), datesW);
@@ -1058,12 +1071,10 @@ function renderEventsCover(ctx, slide, env, L) {
     drawArrow(ctx, ink(slide));
   }
   if (rowH > 0) {
-    const rowW = numW + label.width;
-    const a = rowAlign(align);
-    const rowX = a === 'center' ? MARGIN + (COL_W - rowW) / 2 : a === 'right' ? MARGIN + COL_W - rowW : MARGIN;
+    const a = a0;
     const rowBottom = items[0].top + rowH;
     drawBlock(ctx, num, rowX, rowBottom - num.height, ink(slide), 'left', alphaOf(num));
-    drawBlock(ctx, label, rowX + numW, rowBottom - label.height, ink(slide), a, alphaOf(label), label.width);
+    drawBlock(ctx, label, rowX + numW, rowBottom - label.height, ink(slide), a, alphaOf(label), v2 ? colW : label.width);
   }
   const any = real(num) || real(label) || real(dates);
   const tooWide = real(num) && num.width > 1260 - 300;
@@ -1332,6 +1343,11 @@ const LAYOUTS = {
     name: 'Мероприятия — обложка', short: 'Обложка', size: POST,
     fields: ['number', 'label', 'dates'], photo: true, shade: true, arrow: 'on', align: 'left', valign: 'bottom',
     render: renderEventsCover,
+  },
+  'ev-cover2': {
+    name: 'Мероприятия — обложка 2', short: 'Обложка 2', size: POST,
+    fields: ['number', 'label', 'dates'], photo: true, shade: true, arrow: 'off', align: 'left', valign: 'bottom',
+    render: (ctx, s, env, L) => renderEventsCover(ctx, s, env, L, true),
   },
   'ev-card': {
     name: 'Мероприятия — карточка', short: 'Событие', size: POST,
