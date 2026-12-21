@@ -1887,7 +1887,7 @@ function renderOverlay() {
   el.stageOverlay.replaceChildren();
   if (!area) return;
   if (!hasPhoto) {
-    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : (isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
+    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : (isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
     });
