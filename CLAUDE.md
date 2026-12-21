@@ -401,19 +401,21 @@ against the Figma screenshots and matches (line breaks differ only where
   stale `fmt`. Their label row is `position: sticky` so the buttons stay
   visible above the iOS keyboard. Inside a `<div>` wrapper, not `<label>`
   (a label would forward clicks to the first button).
-- **Selection popup** (touch only, `isTouch()`): the OS text-selection menu
-  (Cut/Copy/Paste) can't be extended from a web page and covers the
-  label-row buttons, so `placeFmtPopup()` shows a fixed «Ж · К · colours · marker»
-  bar (`.fmt-pop`, one global element) below a non-collapsed selection in a
-  rich field — `POPUP_BELOW` leaves room for the selection handles; if it
-  doesn't fit above the keyboard it goes `POPUP_ABOVE` the selection (over
-  the native menu) or to the bottom of the visual viewport. Repositioned on
-  `selectionchange`, panel scroll and visualViewport resize/scroll (rAF).
-  Its buttons act on `pointerdown` and cancel `touchstart`/`mousedown`, so
-  the tap neither clears the selection nor blurs the field; `applyFormat(…,
-  fromPopup)` falls back to `editor._sel` (last non-collapsed range).
-  `.rich-field { scroll-margin-bottom }` on touch keeps room below a focused
-  field for the popup.
+- **Format dock** (phone: `isTouch() && !isWide()`, `useFmtDock`): the
+  label-row buttons are hidden there (the OS selection menu covers them);
+  instead `.fmt-dock` — the last child of `.screen.editor`, which is sized
+  to the visual viewport, so it sits right above the keyboard — shows while
+  a rich field is focused (`syncFmtDock`, from `selectionchange`/focus).
+  Row: Ж · К (hidden for `mode === 'color'`) · marker · colour · «Готово»
+  (blur); «Цвет» opens a second row of `DOCK_COLORS` swatches, «убрать
+  цвет» and a native `<input type=color>`. Buttons act on `pointerdown` and
+  cancel `touchstart`/`mousedown`, so the selection and keyboard stay. The
+  native picker steals focus (iOS won't give it back, execCommand then
+  does nothing), so it applies via `pickColorInto`: marker chars at the
+  saved range ends, `readRich`, recolour the flags between them, rebuild
+  the field from runs. Brand red/cream buttons were removed everywhere
+  (old `RED`/`CREAM` flags still render and round-trip). `.photo-pills`
+  are hidden while `.editor.typing`.
 - **Edit on the preview**: `renderSlide` returns `res.texts` (`{key, x, y,
   w, h, font, size, color, ghost}` per drawn field block, recorded in `drawBlock` via the module-level
   `textHits` while rendering; `fieldBlock` tags blocks with `key`). A tap

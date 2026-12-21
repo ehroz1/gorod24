@@ -645,44 +645,58 @@ a.hub-tile { text-decoration: none; }
 .fmt-btn.on { background: var(--text); color: var(--surface); border-color: var(--text); }
 /* цвет и маркер: кружок цвета, «А» на кремовой плашке */
 .fmt-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
-.fmt-red .fmt-dot { background: #700004; }
 .fmt-custom { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .fmt-custom .fmt-dot { background: var(--picked, conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33)); }
 .fmt-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
-.fmt-cream .fmt-dot { background: #FEF3BD; }
 .fmt-marker { font-weight: 800; }
-.fmt-btn.fmt-marker, .fmt-pop-btn.fmt-marker { background-image: linear-gradient(transparent 22%, #FEF3BD 22%, #FEF3BD 82%, transparent 82%); background-size: 60% 100%; background-repeat: no-repeat; background-position: center; color: #000; }
-.fmt-btn.fmt-marker.on, .fmt-pop-btn.fmt-marker.on { outline: 2px solid var(--blue); outline-offset: -2px; }
+.fmt-btn.fmt-marker { background-image: linear-gradient(transparent 22%, #FEF3BD 22%, #FEF3BD 82%, transparent 82%); background-size: 60% 100%; background-repeat: no-repeat; background-position: center; color: #000; }
+.fmt-btn.fmt-marker.on { outline: 2px solid var(--blue); outline-offset: -2px; }
 .fmt-btn.fmt-custom.on { background: var(--surface); border-color: var(--line-strong); }
-.fmt-red.on .fmt-dot, .fmt-cream.on .fmt-dot, .fmt-custom.on .fmt-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
-.fmt-pop-btn[hidden] { display: none; }
+.fmt-custom.on .fmt-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
 /* маркер в поле: текст на кремовой плашке — тёмный и в тёмной теме */
 .rich span[style*="background-color"] { color: #111 !important; border-radius: 3px; }
 .field-label { flex-wrap: wrap; row-gap: 4px; }
 
-/* всплывающая панель «Ж · К · Обычный» у выделенного текста (телефон) */
-.fmt-pop {
-  position: fixed; left: 0; top: 0; z-index: 45; display: flex; gap: 2px; padding: 4px;
-  border-radius: 14px; background: var(--text); color: var(--surface);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .28); will-change: transform;
+/* панель оформления над клавиатурой (телефон): последний ребёнок редактора */
+.fmt-dock {
+  flex: none; order: 9; display: flex; flex-direction: column; gap: 6px;
+  padding: 6px 8px; background: var(--surface); border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, .08);
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.fmt-pop[hidden] { display: none; }
-.fmt-pop-btn {
-  min-width: 38px; height: 44px; padding: 0 8px; border: 0; border-radius: 10px;
-  background: transparent; color: inherit; font-size: 17px; font-weight: 500; line-height: 1;
+.fmt-dock[hidden], .dock-colors[hidden], .dock-btn[hidden] { display: none; }
+.dock-main, .dock-colors { display: flex; align-items: center; gap: 6px; }
+.dock-colors { gap: 5px; justify-content: space-between; }
+.dock-gap { flex: 1; }
+.dock-btn {
+  min-width: 44px; height: 40px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+  font-size: 18px; line-height: 1; font-weight: 500;
+  display: inline-flex; align-items: center; justify-content: center;
 }
-.fmt-pop-btn.fmt-bold { font-weight: 800; }
-.fmt-pop-btn.fmt-italic { font-style: italic; font-family: Georgia, 'Times New Roman', serif; font-size: 19px; }
-.fmt-pop-btn.fmt-plain { font-size: 15px; }
-@media (max-width: 360px) {
-  .fmt-pop { gap: 0; padding: 3px; }
-  .fmt-pop-btn { min-width: 34px; padding: 0 6px; font-size: 16px; }
-  .fmt-pop-btn.fmt-plain { font-size: 13.5px; }
+.dock-btn.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+.dock-bold { font-weight: 800; }
+.dock-italic { font-style: italic; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; }
+.dock-marker { font-weight: 800; color: #000; background-image: linear-gradient(transparent 22%, #FEF3BD 22%, #FEF3BD 82%, transparent 82%); background-size: 50% 100%; background-repeat: no-repeat; background-position: center; }
+.dock-marker.on { background-color: var(--surface); color: #000; outline: 2px solid var(--blue); outline-offset: -2px; border-color: var(--blue); }
+.dock-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
+  background: conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33); }
+.dock-color.has .dock-dot { background: var(--sw); }
+.dock-color.open { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.dock-done { font-size: 15px; font-weight: 700; background: var(--text); color: var(--surface); border-color: var(--text); padding: 0 14px; }
+.dock-swatch {
+  flex: 1 1 0; min-width: 0; max-width: 38px; height: auto; aspect-ratio: 1 / 1; padding: 0;
+  border-radius: 50%; border: 0; background: var(--sw);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .45);
 }
-.fmt-pop-btn.on { background: var(--surface); color: var(--text); }
-/* у поля с форматированием снизу запас — чтобы под выделением поместилась панель */
-@media (hover: none) { .rich-field { scroll-margin-bottom: 84px; } }
+.dock-swatch.on { background: var(--sw); border: 0; box-shadow: inset 0 0 0 3px var(--surface), 0 0 0 2px var(--blue); }
+.dock-clear { background: var(--surface) linear-gradient(45deg, transparent 46%, #e5484d 46%, #e5484d 54%, transparent 54%); }
+.dock-any { position: relative; background: conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33); overflow: hidden; }
+.dock-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; }
+/* на телефоне кнопки оформления — в панели над клавиатурой, в подписи поля их нет */
+@media (hover: none) and (max-width: 899px) {
+  .rich-field .fmt-tools { display: none; }
+}
 
 /* выравнивание и расположение текста */
 .look-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
@@ -938,7 +952,8 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
   .editor.typing .stage { height: calc(var(--app-h) * .36 - 16px); min-height: 150px; padding: 8px; }
   .editor.typing .slides-pane,
   .editor.typing .stage-foot,
-  .editor.typing .stage-nav { display: none; }
+  .editor.typing .stage-nav,
+  .editor.typing .photo-pills { display: none; }
   .hide-sm { display: none !important; }
 
   /* быстрая правка (нажали на текст на превью): превью — всё, что осталось
@@ -1114,12 +1129,12 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
 /* видимый размер кнопок остаётся компактным, а зона нажатия на сенсорном
  * экране — не меньше 44×44 (невидимый слой по центру) */
 @media (pointer: coarse) {
-  .icon-btn, .btn-sm, .tab, .fmt-btn, .fmt-pop-btn, .seg button, .chip-btn, .logo-pick button,
+  .icon-btn, .btn-sm, .tab, .fmt-btn, .dock-btn, .seg button, .chip-btn, .logo-pick button,
   .section-title .btn, .form-head .btn, .warn .btn, .slide-add, .draft-del, .stage-nav, .btn-export {
     position: relative;
   }
   .draft-del, .stage-nav { position: absolute; }
-  .icon-btn::after, .btn-sm::after, .tab::after, .fmt-btn::after, .fmt-pop-btn::after, .seg button::after,
+  .icon-btn::after, .btn-sm::after, .tab::after, .fmt-btn::after, .dock-btn::after, .seg button::after,
   .chip-btn::after, .logo-pick button::after, .section-title .btn::after, .form-head .btn::after,
   .warn .btn::after, .slide-add::after, .draft-del::after, .stage-nav::after, .btn-export::after {
     content: ''; position: absolute; left: 50%; top: 50%;
@@ -1131,7 +1146,7 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .btn:focus-visible, .icon-btn:focus-visible, .tab:focus-visible, .logo-pick button:focus-visible,
 .input:focus, .textarea:focus, .switch input:focus-visible + span { outline: none; }
-.seg button:focus-visible, .chip-btn:focus-visible, .fmt-btn:focus-visible, .fmt-pop-btn:focus-visible,
+.seg button:focus-visible, .chip-btn:focus-visible, .fmt-btn:focus-visible, .dock-btn:focus-visible,
 .slide-add:focus-visible, .magic-btn:focus-visible, .rubric-tile:focus-visible, .draft-card:focus-visible {
   outline: none; box-shadow: var(--focus);
 }

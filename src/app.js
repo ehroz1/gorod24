@@ -3413,8 +3413,6 @@ function buildRichField(slide, key, label, ph, info, mode = 'full') {
   const tools = h('span', { class: 'fmt-tools', role: 'toolbar', 'aria-label': 'Начертание' },
     mode === 'full' ? fmtButton(editor, 'bold', 'Ж', 'Жирный (⌘B)') : null,
     mode === 'full' ? fmtButton(editor, 'italic', 'К', 'Курсив (⌘I)') : null,
-    fmtButton(editor, 'red', null, 'Красный'),
-    fmtButton(editor, 'cream', null, 'Кремовый'),
     fmtColorButton(editor),
     fmtButton(editor, 'marker', 'А', 'Маркер — кремовая плашка за словами'));
   // повторное нажатие на цвет / маркер / Ж / К снимает его — отдельной кнопки «Обычный» нет;
@@ -3422,7 +3420,7 @@ function buildRichField(slide, key, label, ph, info, mode = 'full') {
   return h('div', { class: 'field rich-field' },
     h('span', { class: 'field-label' }, h('span', { text: label }), tools),
     editor,
-    mode === 'full' ? h('span', { class: 'field-hint', text: 'Выделите слова и нажмите «Ж», «К», цвет (радужный кружок — любой цвет) или маркер.' }) : null);
+    mode === 'full' ? h('span', { class: 'field-hint', text: 'Выделите слова и нажмите «Ж», «К», цвет или маркер.' }) : null);
 }
 
 /* Экранные цвета выделения в поле (на слайде — ACCENT_RED / BRAND_CREAM). */
@@ -3549,7 +3547,7 @@ function applyFormat(editor, cmd, fromPopup = false, value = '') {
 /* Подсветка «Ж» / «К» по месту курсора; запоминаем выделение, чтобы
    вернуть его, если нажатие на кнопку всё-таки сняло фокус (iOS). */
 function syncFmtButtons() {
-  scheduleFmtPopup();
+  scheduleFmtDock();
   const ed = document.activeElement;
   if (!ed || !ed.classList || !ed.classList.contains('rich')) return;
   const sel = window.getSelection();
@@ -3571,92 +3569,155 @@ function syncFmtStates(ed) {
     cb.classList.toggle('on', Boolean(custom));
     if (custom) cb.querySelector('input').value = hexOf(fore);
   }
-  for (const cmd of ['bold', 'italic', 'red', 'cream', 'marker']) {
+  if (fmtDock) {
+    fmtDock._colorBtn.style.setProperty('--sw', custom ? hexOf(fore) : '');
+    fmtDock._colorBtn.classList.toggle('has', Boolean(custom));
+    fmtDock.querySelectorAll('.dock-swatch[data-color]').forEach(b => b.classList.toggle('on', Boolean(custom) && sameColor(fore, b.dataset.color)));
+  }
+  for (const cmd of ['bold', 'italic', 'marker']) {
     let on = false;
     try {
-      if (cmd === 'red') on = sameColor(val('foreColor'), UI_RED);
-      else if (cmd === 'cream') on = sameColor(val('foreColor'), UI_CREAM);
-      else if (cmd === 'marker') on = sameColor(val('hiliteColor') || val('backColor'), UI_MARK);
+      if (cmd === 'marker') on = sameColor(val('hiliteColor') || val('backColor'), UI_MARK);
       else on = document.queryCommandState(cmd);
     } catch { /* нет */ }
-    for (const b of [wrap && wrap.querySelector('.fmt-' + cmd), fmtPopup && fmtPopup.querySelector('.fmt-' + cmd)]) {
+    for (const b of [wrap && wrap.querySelector('.fmt-' + cmd), fmtDock && fmtDock.querySelector('.fmt-' + cmd)]) {
       if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     }
   }
 }
 
 /*
- * Всплывающая панель «Ж · К · цвета · маркер» у выделенного текста — на телефоне.
- * В системное меню (Вырезать / Копировать / Вставить) свои пункты не
- * добавить, а наши кнопки над полем оно закрывает. Поэтому своя панель:
- * под выделением (системное меню встаёт над ним, «ручки» — прямо под
- * текстом), а если снизу не помещается — над системным меню или у нижнего
- * края видимой области. Кнопки срабатывают на касание (pointerdown) и
- * отменяют его — так выделение и клавиатура остаются.
+ * Панель форматирования на телефоне — полоса над клавиатурой, пока в поле с
+ * форматированием стоит курсор (вместо кнопок в строке подписи: их закрывает
+ * системное меню выделения). Она — последний ребёнок редактора, а редактор
+ * по высоте равен видимой области, поэтому полоса сама встаёт над клавиатурой.
+ * Кнопки срабатывают на pointerdown и отменяют касание — выделение и
+ * клавиатура остаются. «Цвет» раскрывает второй ряд: готовые цвета,
+ * «убрать цвет» и системная палитра (любой цвет).
  */
-let fmtPopup = null;
-let fmtPopupEditor = null;
-let fmtPopupFrame = 0;
-const POPUP_BELOW = 34;   // от низа выделения: место под «ручки»
-const POPUP_ABOVE = 64;   // над выделением: место под системное меню
+const DOCK_COLORS = ['#FFFFFF', '#000000', '#FF3B30', '#FF8A00', '#FFD60A', '#4CD964', '#00B2FF', '#AF52DE', '#FF2D92'];
+let fmtDock = null;
+let fmtDockEditor = null;   // поле, к которому относится панель (и пока открыта системная палитра)
+let fmtDockPicking = false;
+let fmtDockFrame = 0;
 
-function buildFmtPopup() {
-  fmtPopup = h('div', { class: 'fmt-pop', role: 'toolbar', 'aria-label': 'Начертание', hidden: true });
-  for (const [cmd, text, title] of [['bold', 'Ж', 'Жирный'], ['italic', 'К', 'Курсив'], ['red', null, 'Красный'],
-    ['cream', null, 'Кремовый'], ['marker', 'А', 'Маркер']]) {
-    const b = h('button', { type: 'button', class: 'fmt-pop-btn fmt-' + cmd, text, title, 'aria-label': title,
-      'aria-pressed': cmd === 'plain' ? null : 'false' });
-    if (cmd === 'red' || cmd === 'cream') b.append(h('span', { class: 'fmt-dot', 'aria-hidden': 'true' }));
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      if (fmtPopupEditor) applyFormat(fmtPopupEditor, cmd, true);
-    });
-    // без этого касание снимает выделение и уводит фокус (Android, iOS)
-    b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-    b.addEventListener('mousedown', e => e.preventDefault());
-    fmtPopup.append(b);
+function useFmtDock() { return isTouch() && !isWide(); }
+
+function dockButton(cls, content, title, act) {
+  const b = h('button', { type: 'button', class: 'dock-btn ' + cls, title, 'aria-label': title }, content);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); act(); });
+  // без этого касание снимает выделение и уводит фокус (Android, iOS)
+  b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  b.addEventListener('mousedown', e => e.preventDefault());
+  return b;
+}
+
+function buildFmtDock() {
+  const ed = () => fmtDockEditor;
+  const fmt = (cmd, value) => { if (ed()) applyFormat(ed(), cmd, false, value); };
+  const colors = h('div', { class: 'dock-colors', hidden: true });
+  const colorBtn = dockButton('dock-color', h('span', { class: 'dock-dot' }), 'Цвет текста', () => {
+    colors.hidden = !colors.hidden;
+    colorBtn.classList.toggle('open', !colors.hidden);
+  });
+  for (const c of DOCK_COLORS) {
+    const b = dockButton('dock-swatch', null, 'Цвет ' + c, () => fmt('color', c));
+    b.style.setProperty('--sw', c);
+    b.dataset.color = c;
+    colors.append(b);
   }
-  document.body.append(fmtPopup);
+  colors.append(dockButton('dock-swatch dock-clear', null, 'Убрать цвет', () => {
+    if (ed()) fmt('color', getComputedStyle(ed()).color);
+  }));
+  // любой цвет — системная палитра; она забирает фокус у поля, поэтому цвет
+  // ставим не через execCommand, а прямо в сохранённые отрезки (pickColorInto)
+  const input = h('input', { type: 'color', value: '#ff5a1f', 'aria-label': 'Любой цвет' });
+  const any = h('label', { class: 'dock-swatch dock-any', title: 'Любой цвет' }, input);
+  input.addEventListener('pointerdown', () => {
+    const e = ed();
+    const sel = window.getSelection();
+    if (!e) return;
+    const r = sel.rangeCount && e.contains(sel.anchorNode) && !sel.isCollapsed ? sel.getRangeAt(0) : e._sel;
+    e._pick = r ? r.cloneRange() : null;
+    fmtDockPicking = true;
+  });
+  input.addEventListener('change', () => {
+    const e = fmtDockEditor;
+    fmtDockPicking = false;
+    if (e && e._pick) pickColorInto(e, e._pick, input.value);
+    syncFmtDock();
+  });
+  input.addEventListener('blur', () => setTimeout(() => { fmtDockPicking = false; syncFmtDock(); }, 400));
+  colors.append(any);
+  const main = h('div', { class: 'dock-main' },
+    dockButton('dock-bold fmt-bold', 'Ж', 'Жирный', () => fmt('bold')),
+    dockButton('dock-italic fmt-italic', 'К', 'Курсив', () => fmt('italic')),
+    dockButton('dock-marker fmt-marker', 'А', 'Маркер', () => fmt('marker')),
+    colorBtn,
+    h('span', { class: 'dock-gap' }),
+    dockButton('dock-done', 'Готово', 'Готово — убрать клавиатуру', () => {
+      colors.hidden = true;
+      colorBtn.classList.remove('open');
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }));
+  fmtDock = h('div', { class: 'fmt-dock', role: 'toolbar', 'aria-label': 'Оформление текста', hidden: true }, colors, main);
+  fmtDock._colors = colors;
+  fmtDock._colorBtn = colorBtn;
+  el.editor.append(fmtDock);
 }
 
-function scheduleFmtPopup() {
-  if (fmtPopupFrame) return;
-  fmtPopupFrame = requestAnimationFrame(() => { fmtPopupFrame = 0; placeFmtPopup(); });
+function scheduleFmtDock() {
+  if (fmtDockFrame) return;
+  fmtDockFrame = requestAnimationFrame(() => { fmtDockFrame = 0; syncFmtDock(); });
 }
 
-function hideFmtPopup() {
-  if (fmtPopup && !fmtPopup.hidden) fmtPopup.hidden = true;
-  fmtPopupEditor = null;
-}
-
-function placeFmtPopup() {
+function syncFmtDock() {
   const ed = document.activeElement;
-  const sel = window.getSelection();
-  const ok = isTouch() && ed && ed.classList && ed.classList.contains('rich') && sel.rangeCount &&
-    !sel.isCollapsed && ed.contains(sel.anchorNode) && ed.contains(sel.focusNode);
-  if (!ok) { hideFmtPopup(); return; }
-  const box = sel.getRangeAt(0).getBoundingClientRect();
-  if (!box.width && !box.height) { hideFmtPopup(); return; }
-  if (!fmtPopup) buildFmtPopup();
-  fmtPopupEditor = ed;
-  // у заголовков нет «Ж» и «К»
-  const colorOnly = ed.dataset.mode === 'color';
-  fmtPopup.querySelectorAll('.fmt-bold, .fmt-italic').forEach(b => { b.hidden = colorOnly; });
-  fmtPopup.hidden = false;
-  syncFmtStates(ed);
-  const pw = fmtPopup.offsetWidth, ph = fmtPopup.offsetHeight;
-  // видимая область (над клавиатурой) — в координатах страницы, как у position: fixed
-  const vv = window.visualViewport;
-  const vTop = vv ? vv.offsetTop : 0, vLeft = vv ? vv.offsetLeft : 0;
-  const vBottom = vTop + (vv ? vv.height : window.innerHeight);
-  const vRight = vLeft + (vv ? vv.width : window.innerWidth);
-  let top = box.bottom + POPUP_BELOW;
-  if (top + ph > vBottom - 6) {
-    top = box.top - POPUP_ABOVE - ph;
-    if (top < vTop + 6) top = vBottom - ph - 6;
+  const focused = ed && ed.classList && ed.classList.contains('rich') && el.editor.contains(ed);
+  const show = useFmtDock() && (focused || (fmtDockPicking && fmtDockEditor));
+  if (!show) {
+    if (fmtDock && !fmtDock.hidden) {
+      fmtDock.hidden = true;
+      fmtDock._colors.hidden = true;
+      fmtDock._colorBtn.classList.remove('open');
+    }
+    if (!fmtDockPicking) fmtDockEditor = null;
+    return;
   }
-  const left = Math.min(Math.max((box.left + box.right) / 2 - pw / 2, vLeft + 8), vRight - pw - 8);
-  fmtPopup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  if (!fmtDock) buildFmtDock();
+  if (focused) fmtDockEditor = ed;
+  // у заголовков нет «Ж» и «К»
+  const colorOnly = fmtDockEditor.dataset.mode === 'color';
+  fmtDock.querySelectorAll('.dock-bold, .dock-italic').forEach(b => { b.hidden = colorOnly; });
+  fmtDock.hidden = false;
+  if (focused) syncFmtStates(ed);
+}
+
+/*
+ * Цвет в отрезки по диапазону, без фокуса в поле (после системной палитры
+ * iOS не отдаёт фокус обратно, и execCommand не срабатывает). Ставим в
+ * границы диапазона метки, читаем поле, красим символы между ними и
+ * перерисовываем поле из отрезков.
+ */
+function pickColorInto(editor, range, hex) {
+  if (!editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return;
+  const A = '\uE000', B = '\uE001';
+  const end = range.cloneRange(); end.collapse(false);
+  end.insertNode(document.createTextNode(B));
+  const start = range.cloneRange(); start.collapse(true);
+  start.insertNode(document.createTextNode(A));
+  const r = readRich(editor);
+  const flags = (r.runs.length ? r.runs : [[r.text.length, 0]]).flatMap(([len, f]) => Array(len).fill(f));
+  const chars = [...r.text];
+  let i = chars.indexOf(A);
+  chars.splice(i, 1); flags.splice(i, 1);
+  const j = chars.indexOf(B);
+  chars.splice(j, 1); flags.splice(j, 1);
+  if (i < 0 || j < i) return;
+  for (let k = i; k < j; k++) if (chars[k] !== '\n') flags[k] = withCustomColor(flags[k], hex);
+  lastUndoKey = null;
+  editor.innerHTML = richToHtml(chars.join(''), flagsToRuns(flags));
+  editor.dispatchEvent(new Event('input'));
 }
 
 function rangeRow(label, { min, max, step = 1, value, unit = '', onInput, onChange, key }) {
@@ -6605,11 +6666,9 @@ function wireEvents() {
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncViewport);
     window.visualViewport.addEventListener('scroll', syncViewport);
-    // панель «Ж · К» у выделения едет вместе с текстом и клавиатурой
-    window.visualViewport.addEventListener('resize', scheduleFmtPopup);
-    window.visualViewport.addEventListener('scroll', scheduleFmtPopup);
   }
-  el.panelBody.addEventListener('scroll', scheduleFmtPopup, { passive: true });
+  document.addEventListener('focusin', scheduleFmtDock);
+  document.addEventListener('focusout', () => setTimeout(scheduleFmtDock, 60));
   window.addEventListener('resize', () => { syncViewport(); scheduleRender(); });
   const wideQuery = window.matchMedia('(min-width: 900px)');
   const onWide = () => { if (state.screen === 'editor') refreshEditor(true); };
