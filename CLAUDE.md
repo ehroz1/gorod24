@@ -127,7 +127,7 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   starts a line.
 - **Several photos**: `L.slots` > 1 → `slide.photo` + `slide.more[]`
   (images only; no video/adjust/turn), `env.more`, `res.slots`. In app.js use
-  `photoAt`/`setPhotoAt`/`photoIds`, not `slide.photo`, for anything that
+  `photoAt`/`setPhotoAt`/`slidePhotoIds`, not `slide.photo`, for anything that
   must see every photo (media cleanup, gestures, export).
 - Export size: 4:5 layouts follow the 1440/1080 preference
   (`isPost45`), others use `L.outW || L.W` (`exportScale`).
