@@ -67,7 +67,10 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   `?code=` → `/auth/v1/token?grant_type=pkce`, refresh with
   `grant_type=refresh_token`), RPC via `fetch` to `/rest/v1/rpc/…` with the
   publishable key. Session in `localStorage['g24.auth.v1']`, last confirmed
-  access in `g24.access.v1`. `redirect_to` must be in the project's Auth
+  access in `g24.access.v1`. Refresh tokens rotate, so `accessToken()` takes
+  the newer of the in-memory and stored session and refreshes under one
+  promise + Web Lock (two tabs must not reuse a token). Only 400/401/403
+  drop the session; `supa()` turns 408/429/5xx into `NetError`. `redirect_to` must be in the project's Auth
   «Redirect URLs» (`https://gorod24.picta.cc/**`, `http://localhost:8000/**`)
   or GoTrue sends the user to atlas's site URL.
 - Offline: no network + same account confirmed within `OFFLINE_DAYS` →

@@ -62,6 +62,10 @@ async function supa(path, { method = 'POST', body, token } = {}) {
   } catch (e) {
     throw new NetError('нет сети');
   }
+  // сервер перегружен или лежит — это не отказ: вход не трогаем, повторим позже
+  if (res.status >= 500 || res.status === 408 || res.status === 429) {
+    throw new NetError('сервер не отвечает (HTTP ' + res.status + ')');
+  }
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
@@ -96,9 +100,19 @@ function dropSession() {
   lsSet(ACCESS_KEY, null);
 }
 
-/* Свежий access-токен; null — сессии нет или она отозвана. NetError — нет сети. */
-async function accessToken() {
-  const s = auth.session || lsGet(AUTH_KEY);
+/*
+ * Сессия из памяти или из localStorage — та, что новее: другая вкладка могла
+ * уже обменять refresh-токен, а старый сервер второй раз не примет и закроет
+ * вход целиком.
+ */
+function latestSession() {
+  const mem = auth.session;
+  const saved = lsGet(AUTH_KEY);
+  return saved && (!mem || saved.expires_at >= mem.expires_at) ? saved : mem;
+}
+
+async function freshToken() {
+  const s = latestSession();
   if (!s || !s.refresh_token) return null;
   auth.session = s;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
@@ -106,10 +120,26 @@ async function accessToken() {
     saveSession(await supa('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: s.refresh_token } }));
     return auth.session.access_token;
   } catch (e) {
-    if (e instanceof NetError) throw e;
+    if (![400, 401, 403].includes(e.status)) throw e;
+    // пока ждали ответ, токен обменяла другая вкладка (без Web Locks)
+    const other = lsGet(AUTH_KEY);
+    if (other && other.refresh_token !== s.refresh_token) { auth.session = other; return other.access_token; }
     dropSession();
     return null;
   }
+}
+
+/*
+ * Свежий access-токен; null — сессии нет или она отозвана. NetError — нет
+ * связи с сервером. Обновляем по очереди: и внутри вкладки, и между ними.
+ */
+let tokenWait = null;
+function accessToken() {
+  if (!tokenWait) {
+    const run = navigator.locks ? navigator.locks.request('g24.auth', freshToken) : freshToken();
+    tokenWait = Promise.resolve(run).finally(() => { tokenWait = null; });
+  }
+  return tokenWait;
 }
 
 async function rpc(name, args = {}) {
@@ -151,7 +181,7 @@ async function finishRedirect() {
     saveSession(await supa('/auth/v1/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } }));
     return '';
   } catch (e) {
-    return e instanceof NetError ? 'Нет интернета — не удалось войти' : 'Не удалось войти: ' + e.message;
+    return e instanceof NetError ? 'Нет связи с сервером — не удалось войти' : 'Не удалось войти: ' + e.message;
   }
 }
 
@@ -249,7 +279,7 @@ function showGate(mode, detail = '') {
     request: `Запрос на доступ${who} отправлен администратору. Как только его одобрят, конструктор откроется сам — эту страницу можно не закрывать.`,
     expired: `Срок доступа${who} закончился. Запрос на продление отправлен администратору — как только одобрят, конструктор откроется сам.`,
     rejected: `Администратор отклонил запрос на доступ${who}.`,
-    offline: 'Нет интернета. Чтобы проверить доступ, нужно подключение — потом можно работать и офлайн.',
+    offline: 'Нет связи с сервером. Чтобы проверить доступ, нужно подключение — потом можно работать и офлайн.',
     error: 'Не удалось проверить доступ.',
   };
   g.text.textContent = texts[mode] || '';
