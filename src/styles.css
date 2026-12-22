@@ -242,6 +242,7 @@ span[data-icon] svg { width: 100%; height: 100%; }
 .draft-del svg { width: 16px; height: 16px; }
 
 .rubric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rubric-brand { grid-column: 1 / -1; margin: 14px 0 0; font-size: 18px; letter-spacing: -.01em; }
 .rubric-tile {
   display: flex; flex-direction: column; gap: 10px; text-align: left;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);

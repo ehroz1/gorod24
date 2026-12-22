@@ -59,6 +59,27 @@ const RUBRICS = [
     slides: ['post'], card: 'post', layouts: ['post'] },
   { id: 'reels', name: 'Рилс', desc: 'Обложка для рилс, 1080×1920',
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
+
+  // The Tech
+  { id: 'tech-post', brand: 'tech', name: 'Новости', desc: 'Обложка и карточки «фото и текст»',
+    slides: ['tech-cover', 'tech-text', 'tech-text'], card: 'tech-text', layouts: ['tech-cover', 'tech-cover-news', 'tech-text'] },
+  { id: 'tech-people', brand: 'tech', name: 'Люди', desc: 'Обложка и карточки героев',
+    slides: ['tech-cover', 'tech-person', 'tech-person'], card: 'tech-person', layouts: ['tech-cover', 'tech-person'] },
+  { id: 'tech-wit', brand: 'tech', name: 'Women in Tech', desc: 'Обложка с цитатой и карточки',
+    slides: ['tech-cover-wit', 'tech-text', 'tech-text'], card: 'tech-text', layouts: ['tech-cover-wit', 'tech-text'] },
+  { id: 'tech-int', brand: 'tech', name: 'Интервью', desc: 'Обложка и карточки с цитатой',
+    slides: ['tech-cover', 'tech-quote', 'tech-quote'], card: 'tech-quote', layouts: ['tech-cover', 'tech-quote'] },
+  { id: 'tech-speakers', brand: 'tech', name: 'Кого ждать', desc: 'Обложка и по четыре спикера на карточке',
+    slides: ['tech-cover', 'tech-speakers'], card: 'tech-speakers', layouts: ['tech-cover', 'tech-speakers'] },
+  { id: 'tech-apps', brand: 'tech', name: 'Приложения', desc: 'Обновления приложений',
+    slides: ['tech-cover', 'tech-app', 'tech-app'], card: 'tech-app', layouts: ['tech-cover', 'tech-app'] },
+  { id: 'tech-air', brand: 'tech', name: 'Прямой эфир', desc: 'Анонс: пост, сторис и 16:9',
+    slides: ['tech-air', 'tech-air-story', 'tech-air-wide'], card: 'tech-air', layouts: ['tech-air', 'tech-air-story', 'tech-air-wide'] },
+  { id: 'tech-stories', brand: 'tech', name: 'Сторис', desc: 'Tech News и обложка видео',
+    slides: ['tech-news', 'tech-story'], card: 'tech-news', layouts: ['tech-news', 'tech-story', 'tech-phone'] },
+  { id: 'tech-tg', brand: 'tech', name: 'Телеграм', desc: 'Картинки для канала',
+    slides: ['tech-tg', 'tech-tg-side', 'tech-tg-wide', 'tech-tg-text'], card: 'tech-tg',
+    layouts: ['tech-tg', 'tech-tg-side', 'tech-tg-wide', 'tech-tg-text'] },
 ];
 const RUBRIC_BY_ID = Object.fromEntries(RUBRICS.map(r => [r.id, r]));
 
@@ -75,6 +96,14 @@ const FIELD_INFO = {
   place: { label: 'Место', multiline: true, group: 'body', hint: '📍 добавится сам', optional: true },
   price: { label: 'Цена', group: 'body', hint: '💵 добавится сам', optional: true },
   badge: { label: 'Плашка', group: 'body', hint: 'например «Премьера: 17 сентября»', optional: true },
+  name: { label: 'Имя', group: 'title' },
+  role: { label: 'Кто это', multiline: true, group: 'body', rich: true },
+  day: { label: 'Дата', group: 'body', optional: true },
+  time: { label: 'Время', group: 'body', optional: true },
+  channel: { label: 'Где смотреть', group: 'body', optional: true },
+  source: { label: 'Источник', group: 'body', hint: '«Источник:» добавится сам', optional: true },
+  button: { label: 'Текст в рамке', group: 'body', hint: 'пусто — останется рамка под ссылку', optional: true },
+  flag: { label: 'Флаг', group: 'title', hint: 'эмодзи флага, например 🇰🇿', optional: true },
 };
 const FIELD_LABELS = {
   'int-card': { title: 'Вопрос или заголовок', body: 'Ответ' },
@@ -82,6 +111,11 @@ const FIELD_LABELS = {
   'ev-card': { title: 'Название события', body: 'Описание' },
   'fav-card': { body: 'Текст под фото' },
   'kino-card': { title: 'Название фильма', body: 'Описание' },
+  'tech-person': { title: 'Имя', body: 'О человеке' },
+  'tech-quote': { title: 'Имя и должность', subtitle: 'Главная мысль' },
+  'tech-app': { label: 'Страна', title: 'Что обновили' },
+  'tech-air': { subtitle: 'Спикер' }, 'tech-air-story': { subtitle: 'Спикер' }, 'tech-air-wide': { subtitle: 'Спикер' },
+  'tech-cover-wit': { badge: 'Зелёная плашка', subtitle: 'Кто говорит' },
 };
 
 const el = {};
@@ -420,6 +454,14 @@ async function setLogoFrom(src) {
 
 async function loadBrand() {
   const jobs = [];
+  for (const [key, set] of [['techLogo', img => {
+    const trimmed = trimTransparent(img);
+    assets.techWhite = tint(trimmed, '#ffffff');
+    assets.techBlack = tint(trimmed, '#000000');
+  }], ['techStack', img => { assets.techStack = tint(trimTransparent(img), '#000000'); }],
+  ['techPhone', img => { assets.techPhone = img; }], ['techAir', img => { assets.techAir = img; }]]) {
+    if (BUNDLED_BRAND[key]) jobs.push(loadImage(BUNDLED_BRAND[key]).then(set).catch(() => {}));
+  }
   if (BUNDLED_BRAND.stack) jobs.push(loadImage(BUNDLED_BRAND.stack).then(img => { assets.stack = img; }).catch(() => {}));
   jobs.push((async () => {
     const custom = await idbGet('brand/logo');
@@ -472,7 +514,8 @@ function missingFonts() {
 
 async function loadFonts() {
   const specs = ['400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
-    '700 40px G24Body', 'italic 700 40px G24Body'];
+    '700 40px G24Body', 'italic 700 40px G24Body', '400 40px G24TechDemi', '400 40px G24TechCond',
+    '400 40px G24TechNews', '400 40px G24TechItalic'];
   if (document.fonts && document.fonts.load) {
     await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
   }
@@ -867,7 +910,8 @@ function importMedia(file) {
 }
 
 function videoLimit(slide) {
-  return layoutOf(slide).W === 1080 ? VIDEO_LIMIT.reels : VIDEO_LIMIT.carousel;
+  const L = layoutOf(slide);
+  return L.H / L.W > 1.5 ? VIDEO_LIMIT.reels : VIDEO_LIMIT.carousel;
 }
 
 /* Фрагмент видео на слайде, приведённый к длине ролика. */
@@ -1015,7 +1059,7 @@ async function recordVideoSlide(slide, index, onProgress, story = false) {
   const v = m.prev;
   const clip = clipOf(slide, m);
   // сторис: слайд карточкой на фоне, фон — один раз по первому кадру
-  const k = story ? STORY_CARD.w / L.W : VIDEO_EXPORT_WIDTH / L.W;
+  const k = story ? STORY_CARD.w / L.W : (L.H < L.W ? 1 : VIDEO_EXPORT_WIDTH / L.W);
   const canvas = document.createElement('canvas');
   canvas.width = story ? STORY_W : Math.round(L.W * k);
   canvas.height = story ? STORY_H : Math.round(L.H * k);
@@ -1147,6 +1191,23 @@ function cardNo(index) {
   return n;
 }
 
+/* Несколько мест под фото (макеты The Tech: спикеры, иконка приложения):
+   первое — slide.photo, остальные — slide.more[k-1]. В них только картинки,
+   без видео, коррекции и поворота. */
+function photoSlots(L) { return L.photo ? L.slots || 1 : 0; }
+function photoAt(slide, k = 0) { return k ? (slide.more && slide.more[k - 1]) || null : slide.photo; }
+function setPhotoAt(slide, k, value) {
+  if (!k) { slide.photo = value; return; }
+  const more = slide.more ? slide.more.slice() : [];
+  while (more.length < k) more.push(null);
+  more[k - 1] = value;
+  if (more.some(Boolean)) slide.more = more;
+  else delete slide.more;
+}
+function photoIds(slide) {
+  return [slide.photo, ...(slide.more || [])].filter(p => p && p.id).map(p => p.id);
+}
+
 function readDrafts() {
   const list = readJson(STORE_DRAFTS, []);
   return Array.isArray(list) ? list.filter(d => d && d.id && d.data) : [];
@@ -1176,6 +1237,8 @@ function normalizeSlides(slides) {
       s.photo.end > 0 ? { start: Number(s.photo.start) || 0, end: Number(s.photo.end) } : {},
       normalizeAdj(s.photo.adj) ? { adj: normalizeAdj(s.photo.adj) } : {},
       normalizeTurn(s.photo)) : null,
+    ...(Array.isArray(s.more) && s.more.some(p => p && p.id) ? { more: s.more.slice(0, 3).map(p => p && p.id
+      ? { id: String(p.id), zoom: Number(p.zoom) || 1, x: Number(p.x) || 0, y: Number(p.y) || 0 } : null) } : {}),
   }));
 }
 
@@ -1234,7 +1297,7 @@ function openProject(p) {
   state.overflow = [];
   state.tab = 'slide';
   showEditor();
-  const ids = p.slides.map(s => s.photo && s.photo.id).filter(Boolean);
+  const ids = p.slides.flatMap(photoIds);
   if (ids.length) ensureMedia(p.id, ids).then(() => { if (state.project === p) { invalidateThumbs(); refreshEditor(); } });
 }
 
@@ -1298,7 +1361,7 @@ function restoreSnapshot(snap) {
   state.project.slides = normalizeSlides(d.slides);
   state.current = clamp(d.current || 0, 0, state.project.slides.length - 1);
   lastUndoKey = null;
-  const ids = state.project.slides.map(s => s.photo && s.photo.id).filter(Boolean);
+  const ids = state.project.slides.flatMap(photoIds);
   ensureMedia(state.project.id, ids).then(() => { invalidateThumbs(); scheduleRender(); });
   refreshEditor(true);
   scheduleSave();
@@ -1687,7 +1750,7 @@ function setSize(group, value) {
 
 /* Фото: одно — на текущий слайд, несколько — по слайдам с местом под фото
    начиная с текущего; лишним фото создаются новые карточки рубрики. */
-async function addPhotos(files, startIndex = state.current) {
+async function addPhotos(files, startIndex = state.current, startSlot = 0) {
   // HEIC с компьютера часто приходит без типа или как octet-stream — разберётся importPhoto
   const list = [...files].filter(f => f && (/^image\//.test(f.type || 'image/') || isVideoFile(f) ||
     /\.hei[cf]$/i.test(f.name || '') || f.type === 'application/octet-stream'));
@@ -1695,7 +1758,9 @@ async function addPhotos(files, startIndex = state.current) {
   const slides = state.project.slides;
   const targets = [];
   for (let i = startIndex; i < slides.length && targets.length < list.length; i++) {
-    if (layoutOf(slides[i]).photo && (i === startIndex || !slides[i].photo)) targets.push(i);
+    for (let k = i === startIndex ? startSlot : 0; k < photoSlots(layoutOf(slides[i])); k++) {
+      if ((i === startIndex && k === startSlot) || !photoAt(slides[i], k)) targets.push([i, k]);
+    }
   }
   pushUndo();
   stopPlayback();
@@ -1705,16 +1770,20 @@ async function addPhotos(files, startIndex = state.current) {
   for (const file of list) {
     let id;
     try { id = await importMedia(file); } catch (err) { failed++; say(err.message); continue; }
-    let idx = targets.shift();
-    if (idx === undefined) {
+    let next = targets.shift();
+    if (next === undefined) {
       if (!LAYOUTS[cardLayout].photo) { failed++; continue; }
       const slide = newSlide(cardLayout);
       state.project.slides.push(slide);
-      idx = state.project.slides.length - 1;
+      const at = state.project.slides.length - 1;
+      for (let k = 1; k < photoSlots(LAYOUTS[cardLayout]); k++) targets.push([at, k]);
+      next = [at, 0];
     }
+    const [idx, slot] = next;
     const target = state.project.slides[idx];
-    target.photo = { id, zoom: 1, x: 0, y: 0 };
     const m = media.get(id);
+    if (slot && isVideoMedia(m)) { failed++; say('Видео можно поставить только в первое место под фото'); continue; }
+    setPhotoAt(target, slot, { id, zoom: 1, x: 0, y: 0 });
     if (isVideoMedia(m)) {
       target.photo.start = 0;
       target.photo.end = Math.min(m.duration, videoLimit(target));
@@ -1730,12 +1799,12 @@ async function addPhotos(files, startIndex = state.current) {
   showClipStart(currentSlide());
 }
 
-function removePhoto(index = state.current) {
+function removePhoto(index = state.current, slot = 0) {
   const slide = state.project.slides[index];
-  if (!slide.photo) return;
+  if (!photoAt(slide, slot)) return;
   stopPlayback();
   pushUndo();
-  slide.photo = null;
+  setPhotoAt(slide, slot, null);
   commit({ panel: true });
   invalidateThumbs();
 }
@@ -1748,11 +1817,11 @@ function resetFrame(index = state.current) {
   commit({ panel: true });
 }
 
-function pickPhotos(index = state.current) {
+function pickPhotos(index = state.current, slot = 0) {
   const picker = el.filePicker;
   picker.value = '';
   picker.onchange = () => {
-    if (picker.files && picker.files.length) addPhotos(picker.files, index);
+    if (picker.files && picker.files.length) addPhotos(picker.files, index, slot);
   };
   picker.click();
 }
@@ -1793,6 +1862,12 @@ function envFor(slide, index, extra = {}) {
   if (!('photo' in extra)) {
     const m = slide.photo && media.get(slide.photo.id);
     env.photo = slidePhoto(slide, m, state.adjDrag || env.k * layoutOf(slide).W < ADJ_SMALL);
+  }
+  if (!('more' in extra) && slide.more) {
+    env.more = slide.more.map(p => {
+      const m = p && media.get(p.id);
+      return { photo: m ? m.prev : null, transform: p || {} };
+    });
   }
   return env;
 }
@@ -1881,11 +1956,27 @@ function renderOverlay() {
   const vm = slideMedia(slide);
   const key = JSON.stringify([slide.id, Boolean(area), hasPhoto, loading, Math.round(cx), Math.round(cy),
     isVideoMedia(vm) ? [Boolean(playback), clipOf(slide, vm).length.toFixed(1)] : 0,
-    Date.now() - state.panHintAt < PAN_HINT_MS ? state.panHintAt : 0]);
+    Date.now() - state.panHintAt < PAN_HINT_MS ? state.panHintAt : 0,
+    ((r && r.res.slots) || []).map((a, k) => [Math.round(a.x * r.scale), Math.round(a.y * r.scale),
+      Boolean(photoAt(slide, k) && media.has(photoAt(slide, k).id))])]);
   if (el.stageOverlay.dataset.key === key) return;
   el.stageOverlay.dataset.key = key;
   el.stageOverlay.replaceChildren();
   if (!area) return;
+  // несколько мест под фото — по кнопке на каждое пустое
+  const slots = r.res.slots;
+  if (slots && slots.length > 1) {
+    slots.forEach((a, k) => {
+      const p = photoAt(slide, k);
+      if (p && media.has(p.id)) return;
+      const pill = btn('photo-pill', 'image', 'Фото ' + (k + 1), e => { e.stopPropagation(); pickPhotos(state.current, k); });
+      const box = h('div', { class: 'photo-pills' }, pill);
+      box.style.left = (a.x + a.w / 2) * r.scale + 'px';
+      box.style.top = (a.y + a.h * (a.h > 500 ? 0.4 : 0.5)) * r.scale + 'px';
+      el.stageOverlay.append(box);
+    });
+    return;
+  }
   if (!hasPhoto) {
     const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : (isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
       e.stopPropagation();
@@ -1898,6 +1989,10 @@ function renderOverlay() {
     pills.style.left = cx + 'px';
     pills.style.top = cy + 'px';
     el.stageOverlay.append(pills);
+    // место под фото у края (круг, колонка) — кнопки не выезжают за превью
+    const half = pills.offsetWidth / 2 + 6;
+    const width = el.stageOverlay.clientWidth;
+    if (half * 2 <= width) pills.style.left = clamp(cx, half, width - half) + 'px';
   } else if (isVideoMedia(media.get(slide.photo.id))) {
     const m = media.get(slide.photo.id);
     const play = h('button', { type: 'button', class: 'media-pill', 'data-play-toggle': '1',
@@ -1926,7 +2021,7 @@ function photoUpscale(slide) {
   // applied.scale — единиц макета на пиксель превью; переводим в пиксели оригинала
   const perFull = r.res.photo.applied.scale * mediaSize(m.prev)[0] / m.w;
   const L = layoutOf(slide);
-  const exportK = isVideoMedia(m) ? VIDEO_EXPORT_WIDTH / L.W : (L.W === 1440 ? state.exportWidth / 1440 : 1);
+  const exportK = isVideoMedia(m) ? VIDEO_EXPORT_WIDTH / L.W : exportScale(L);
   return perFull * exportK;
 }
 
@@ -1969,7 +2064,7 @@ function scheduleThumbs() {
 }
 
 function slideSig(slide, index) {
-  const m = slide.photo && media.has(slide.photo.id);
+  const m = photoIds(slide).filter(id => media.has(id)).length;
   return JSON.stringify(slide) + '|' + m + '|' + state.fontsVersion + '|' + cardNo(index);
 }
 
@@ -2097,7 +2192,8 @@ function syncSlideSelection(scroll) {
  * FONT_FAMILY) и выбиваются из заголовка — предупреждаем под полем и в
  * плашке под превью. Шрифт, загруженный вручную, не проверяем.
  */
-const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter' };
+const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter',
+  tdemi: 'Franklin Gothic', tcond: 'Franklin Gothic', tnews: 'Dela Gothic One', titalic: 'Ubuntu' };
 
 function glyphIssues(slide, texts) {
   const out = {};
@@ -2406,9 +2502,19 @@ function toDesign(clientX, clientY) {
   return { x: (clientX - rect.left) / r.scale, y: (clientY - rect.top) / r.scale };
 }
 
-function inPhotoArea(pt) {
+/* Номер места под фото под точкой (-1 — мимо). Верхнее — последнее. */
+function photoSlotAt(pt) {
   const r = state.lastRender;
-  const a = r && r.res.photo;
+  if (!r) return -1;
+  const areas = r.res.slots || [r.res.photo];
+  for (let k = areas.length - 1; k >= 0; k--) if (inArea(areas[k], pt)) return k;
+  return -1;
+}
+function slotArea(k) {
+  const r = state.lastRender;
+  return r && (r.res.slots ? r.res.slots[k] : k === 0 ? r.res.photo : null);
+}
+function inArea(a, pt) {
   if (!a) return false;
   if (a.shape === 'quad') {
     const ang = -a.deg * Math.PI / 180;
@@ -2426,14 +2532,14 @@ function pinchDistance() {
 }
 
 /* Сдвиг кадра приводим к тому, что реально применилось (с учётом краёв). */
-function settleFrame() {
+function settleFrame(slot = 0) {
   // досчитываем кадр синхронно — иначе возьмём сдвиг из предыдущего кадра анимации
   if (state.screen === 'editor') renderStage();
   const slide = currentSlide();
-  const r = state.lastRender;
-  if (slide && slide.photo && r && r.res.photo && r.res.photo.applied) {
-    slide.photo.x = Math.round(r.res.photo.applied.x * 10) / 10;
-    slide.photo.y = Math.round(r.res.photo.applied.y * 10) / 10;
+  const p = slide && photoAt(slide, slot), a = slotArea(slot);
+  if (p && a && a.applied) {
+    p.x = Math.round(a.applied.x * 10) / 10;
+    p.y = Math.round(a.applied.y * 10) / 10;
   }
   scheduleSave();
   syncFrameInputs();
@@ -2447,18 +2553,23 @@ function wireStage() {
     try { stage.setPointerCapture(e.pointerId); } catch { /* ок */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const slide = currentSlide();
-    const hasPhoto = Boolean(slide.photo && media.has(slide.photo.id));
-    if (pointers.size === 2 && hasPhoto) {
-      gesture = { type: 'pinch', d0: pinchDistance(), zoom0: slide.photo.zoom || 1, undone: false };
+    if (pointers.size === 2) {
+      // щипок — то фото, на котором начали жест
+      const k = gesture && gesture.slot > 0 ? gesture.slot : 0;
+      const p = photoAt(slide, k);
+      if (p && media.has(p.id)) gesture = { type: 'pinch', slot: k, d0: pinchDistance(), zoom0: p.zoom || 1, undone: false };
       return;
     }
     if (pointers.size > 1) return;
     const pt = toDesign(e.clientX, e.clientY);
-    const inside = inPhotoArea(pt);
+    const slot = photoSlotAt(pt);
+    const inside = slot >= 0;
+    const p = photoAt(slide, Math.max(slot, 0));
+    const hasPhoto = Boolean(p && media.has(p.id));
     gesture = {
       type: hasPhoto && inside ? 'pan' : 'swipe',
-      x0: e.clientX, y0: e.clientY, inside,
-      tx: hasPhoto ? slide.photo.x : 0, ty: hasPhoto ? slide.photo.y : 0,
+      x0: e.clientX, y0: e.clientY, inside, slot: Math.max(slot, 0),
+      tx: hasPhoto ? p.x : 0, ty: hasPhoto ? p.y : 0,
       moved: false, undone: false, mouse: e.pointerType === 'mouse',
     };
   });
@@ -2470,7 +2581,7 @@ function wireStage() {
     const slide = currentSlide();
     if (gesture.type === 'pinch' && pointers.size === 2) {
       if (!gesture.undone) { pushUndo('frame'); gesture.undone = true; }
-      slide.photo.zoom = clamp(gesture.zoom0 * pinchDistance() / gesture.d0, 1, ZOOM_MAX);
+      photoAt(slide, gesture.slot).zoom = clamp(gesture.zoom0 * pinchDistance() / gesture.d0, 1, ZOOM_MAX);
       state.panHintAt = 0;
       scheduleRender();
       return;
@@ -2480,8 +2591,9 @@ function wireStage() {
     if (gesture.type === 'pan' && gesture.moved) {
       if (!gesture.undone) { pushUndo('frame'); gesture.undone = true; }
       const s = state.lastRender.scale;
-      slide.photo.x = gesture.tx + dx / s;
-      slide.photo.y = gesture.ty + dy / s;
+      const p = photoAt(slide, gesture.slot);
+      p.x = gesture.tx + dx / s;
+      p.y = gesture.ty + dy / s;
       state.panHintAt = 0;
       scheduleRender();
     }
@@ -2493,15 +2605,15 @@ function wireStage() {
     if (!gesture) return;
     const g = gesture;
     if (g.type === 'pinch') {
-      if (pointers.size === 0) { gesture = null; settleFrame(); }
+      if (pointers.size === 0) { gesture = null; settleFrame(g.slot); }
       return;
     }
     gesture = null;
-    if (g.type === 'pan' && g.moved) { settleFrame(); return; }
+    if (g.type === 'pan' && g.moved) { settleFrame(g.slot); return; }
     // нажатие без сдвига разбираем на click: там iOS разрешает открыть
     // клавиатуру и окно выбора файлов, и «лишний» click после перестройки
     // экрана не попадёт в поле, оказавшееся под пальцем
-    if (!g.moved) { stageTap = { x: g.x0, y: g.y0, inside: g.inside, at: Date.now() }; return; }
+    if (!g.moved) { stageTap = { x: g.x0, y: g.y0, inside: g.inside, slot: g.slot, at: Date.now() }; return; }
     if (g.type === 'pan') return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.mouse && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
@@ -2519,21 +2631,26 @@ function wireStage() {
     if (state.quick) { finishTextEdit(); return; }
     // по пустому месту под фото — выбрать фото
     const slide = currentSlide();
-    if (t.inside && layoutOf(slide).photo && !(slide.photo && media.has(slide.photo.id))) pickPhotos();
+    const p = photoAt(slide, t.slot);
+    if (t.inside && layoutOf(slide).photo && !(p && media.has(p.id))) pickPhotos(state.current, t.slot);
   });
   stage.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); gesture = null; });
 
   let wheelTimer = null;
   stage.addEventListener('wheel', e => {
     const slide = currentSlide();
-    if (!slide || !slide.photo || !media.has(slide.photo.id)) return;
+    if (!slide || !state.lastRender) return;
+    // на макете с несколькими фото колесо масштабирует то, что под курсором
+    const slot = state.lastRender.res.slots ? Math.max(0, photoSlotAt(toDesign(e.clientX, e.clientY))) : 0;
+    const p = photoAt(slide, slot);
+    if (!p || !media.has(p.id)) return;
     e.preventDefault();
     pushUndo('frame');
-    slide.photo.zoom = clamp((slide.photo.zoom || 1) * Math.exp(-e.deltaY * 0.0015), 1, ZOOM_MAX);
+    p.zoom = clamp((p.zoom || 1) * Math.exp(-e.deltaY * 0.0015), 1, ZOOM_MAX);
     state.panHintAt = 0;
     scheduleRender();
     clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(settleFrame, 250);
+    wheelTimer = setTimeout(() => settleFrame(slot), 250);
   }, { passive: false });
 
   // файлы на превью
@@ -2587,7 +2704,8 @@ function autoGrow(ta) {
 function buildField(slide, key, index) {
   const L = layoutOf(slide);
   const base = baseKey(key);   // title2 → title
-  const info = FIELD_INFO[base];
+  // у макета может быть своя подсказка к полю
+  const info = L.hints && L.hints[base] ? { ...FIELD_INFO[base], hint: L.hints[base] } : FIELD_INFO[base];
   const label = (FIELD_LABELS[L.id] && FIELD_LABELS[L.id][base]) || info.label;
   const ph = placeholderFor(L, key, { cardNo: cardNo(index) }).replace(/\n/g, ' ');
   // full — жирный, курсив, цвет, маркер (поля Inter); color — только цвет и
@@ -3140,11 +3258,11 @@ function buildSlideForm() {
   const look = [];
   // выравнивание и расположение текста (по умолчанию — как в макете)
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
-  look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Выравнивание' }),
+  if (!L.noAlign) look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Выравнивание' }),
     segControl([['left', 'По левому краю', 'text-align-left'], ['center', 'По центру', 'text-align-center'],
       ['right', 'По правому краю', 'text-align-right'], ['justify', 'По ширине', 'text-align-justify']],
     align, v => setTextLayout('align', v), 'Выравнивание текста')));
-  look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Расположение' }),
+  if (!L.brand || L.valignable) look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Расположение' }),
     segControl([['top', 'Сверху'], ['middle', 'Центр'], ['bottom', 'Снизу']],
       valign, v => setTextLayout('valign', v), 'Расположение текста')));
   // «на всех» — только если на этом слайде меняли вручную (у разных макетов свои умолчания)
@@ -3152,24 +3270,26 @@ function buildSlideForm() {
       state.project.slides.some(x => textAlign(x, layoutOf(x)) !== align || textVAlign(x, layoutOf(x)) !== valign)) {
     look.push(btn('btn btn-ghost btn-sm look-all', null, 'Так же на всех слайдах', () => setTextLayoutAll()));
   }
-  // логотип: одна из 8 точек на схеме слайда
-  const spot = logoSpot(slide, L);
-  look.push(h('div', { class: 'look-row logo-row' },
-    h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип' }),
-      h('span', { class: 'field-hint', text: LOGO_SPOT_NAMES[spot] })),
-    logoPicker(L, spot, v => setLogoSpot(v))));
-  if (slide.opts.logo && state.project.slides.some(x => logoSpot(x, layoutOf(x)) !== spot)) {
-    look.push(btn('btn btn-ghost btn-sm look-all', null, 'Логотип так же на всех слайдах', () => setLogoSpotAll()));
-  }
-  const tone = switchRow('Фирменный цвет', brandTone(slide), v => setTone(v));
-  tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', 'aria-hidden': 'true' }));
-  look.push(tone, h('p', { class: 'field-hint tone-hint', text: L.photo && L.shade
-    ? 'Текст и плашки — кремовым #FEF3BD, логотип остаётся белым.'
-    : 'Фон карточки — кремовый #FEF3BD, текст остаётся тёмным.' }));
-  // предлагаем распространить выбор, только если другие слайды отличаются
-  const on = brandTone(slide);
-  if (state.project.slides.some(x => brandTone(x) !== on)) {
-    look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
+  if (!L.brand) {
+    // логотип: одна из 8 точек на схеме слайда
+    const spot = logoSpot(slide, L);
+    look.push(h('div', { class: 'look-row logo-row' },
+      h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип' }),
+        h('span', { class: 'field-hint', text: LOGO_SPOT_NAMES[spot] })),
+      logoPicker(L, spot, v => setLogoSpot(v))));
+    if (slide.opts.logo && state.project.slides.some(x => logoSpot(x, layoutOf(x)) !== spot)) {
+      look.push(btn('btn btn-ghost btn-sm look-all', null, 'Логотип так же на всех слайдах', () => setLogoSpotAll()));
+    }
+    const tone = switchRow('Фирменный цвет', brandTone(slide), v => setTone(v));
+    tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', 'aria-hidden': 'true' }));
+    look.push(tone, h('p', { class: 'field-hint tone-hint', text: L.photo && L.shade
+      ? 'Текст и плашки — кремовым #FEF3BD, логотип остаётся белым.'
+      : 'Фон карточки — кремовый #FEF3BD, текст остаётся тёмным.' }));
+    // предлагаем распространить выбор, только если другие слайды отличаются
+    const on = brandTone(slide);
+    if (state.project.slides.some(x => brandTone(x) !== on)) {
+      look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
+    }
   }
   if (L.arrow) look.push(switchRow('Стрелка «листай»', arrowOn(slide, L), v => setOpt('arrow', v)));
   if (L.shade) {
@@ -3180,7 +3300,7 @@ function buildSlideForm() {
   if (look.length) root.append(section('Оформление', null, ...look));
 
   // кегль
-  const groups = new Set(L.fields.map(k => FIELD_INFO[k].group));
+  const groups = new Set(L.fields.map(k => FIELD_INFO[baseKey(k)].group));
   const sizeRows = [];
   if (groups.has('title')) sizeRows.push(rangeRow('Заголовок', { min: 50, max: 140, value: Math.round((slide.size.title || 1) * 100), unit: '%', key: 'size-title', onInput: x => setSize('title', x / 100) }));
   if (groups.has('body')) sizeRows.push(rangeRow('Текст', { min: 50, max: 140, value: Math.round((slide.size.body || 1) * 100), unit: '%', key: 'size-body', onInput: x => setSize('body', x / 100) }));
@@ -3230,6 +3350,14 @@ function buildPhotoSection(slide) {
       : 'Кадр двигается мышью прямо на превью, колесо — масштаб. Фото можно вставить через ⌘V или перетащить.' }));
   } else {
     rows.push(h('p', { class: 'field-hint photo-hint', style: 'margin-top:10px', text: 'Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.' }));
+  }
+  // остальные места под фото
+  for (let k = 1; k < photoSlots(layoutOf(slide)); k++) {
+    const has = Boolean(photoAt(slide, k) && media.has(photoAt(slide, k).id));
+    rows.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Фото ' + (k + 1) }),
+      h('div', { class: 'photo-actions' },
+        btn('btn btn-outline btn-sm', 'image', has ? 'Заменить' : 'Выбрать', () => pickPhotos(state.current, k)),
+        has ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto(state.current, k)) : null)));
   }
   return section(video ? 'Видео' : 'Фото или видео', m ? btn('btn btn-ghost btn-sm', null, 'Сбросить кадр', () => resetFrame()) : null, ...rows);
 }
@@ -3544,7 +3672,10 @@ function openLayoutSheet(mode) {
   }));
   const body = h('div', {},
     h('div', { class: 'sheet-group' }, h('h4', { text: 'Рубрика «' + r.name + '»' }), grid(own)),
-    h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты' }), grid(others)));
+    ...[['The Tech', others.filter(id => LAYOUTS[id].brand === 'tech')], ['Город 24', others.filter(id => !LAYOUTS[id].brand)]]
+      .sort((a, b) => (b[0] === (r.brand === 'tech' ? 'The Tech' : 'Город 24')) - (a[0] === (r.brand === 'tech' ? 'The Tech' : 'Город 24')))
+      .filter(g => g[1].length)
+      .map(([name, ids]) => h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты · ' + name }), grid(ids))));
   openSheet(mode === 'add' ? 'Новый слайд' : 'Макет слайда', body);
 }
 
@@ -3575,17 +3706,22 @@ function downloadBlob(blob, name) {
 
 function slideHasContent(slide) {
   const L = layoutOf(slide);
-  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) || Boolean(L.photo && slide.photo && media.has(slide.photo.id));
+  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) || Boolean(L.photo && photoIds(slide).some(id => media.has(id)));
 }
 
 function isVideoSlide(slide) {
   return Boolean(layoutOf(slide).photo && isVideoMedia(slideMedia(slide)));
 }
 
+/* Пост 4:5 — сохраняется в размере из настройки; остальное — в своём
+   (или outW макета). */
+function isPost45(L) { return L.H / L.W === 1.25; }
+function exportScale(L) { return isPost45(L) ? state.exportWidth / L.W : (L.outW || L.W) / L.W; }
+
 /* Слайд в полном размере: фото раскодируется из оригинала только на время отрисовки. */
 async function renderExport(slide, index, width = 0) {
   const L = layoutOf(slide);
-  const k = width ? width / L.W : L.W === 1440 ? state.exportWidth / 1440 : 1;
+  const k = width ? width / L.W : exportScale(L);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(L.W * k);
   canvas.height = Math.round(L.H * k);
@@ -3597,7 +3733,15 @@ async function renderExport(slide, index, width = 0) {
   if (m && !isVideoMedia(m)) { try { full = await decodeBlob(m.blob); } catch { full = null; } }
   const a = m && !isVideoMedia(m) && photoAdj(slide);
   if (a) { fixed = adjustImage(full || m.prev, a); releaseImage(full); full = null; }
-  renderSlide(ctx, slide, envFor(slide, index, { ghost: false, k, photo: fixed || full || (m ? m.prev : null) }));
+  const extra = [];
+  for (const p of (L.slots > 1 && slide.more) || []) {
+    const mm = p && media.get(p.id);
+    let img = null;
+    if (mm) { try { img = await decodeBlob(mm.blob); } catch { img = null; } }
+    extra.push({ full: img, photo: img || (mm ? mm.prev : null), transform: p || {} });
+  }
+  renderSlide(ctx, slide, envFor(slide, index, { ghost: false, k, photo: fixed || full || (m ? m.prev : null), more: extra }));
+  extra.forEach(x => releaseImage(x.full));
   releaseImage(full);
   freeCanvas(fixed);
   return canvas;
@@ -3617,7 +3761,7 @@ function exportName(i, ext, suffix = '') {
 const STORY_W = 1080, STORY_H = 1920;
 const STORY_CARD = { x: 60, y: 360, w: 960, h: 1200, r: 28 };
 
-function isPostSlide(slide) { return layoutOf(slide).W === 1440; }
+function isPostSlide(slide) { return isPost45(layoutOf(slide)); }
 function storyMode(slide) { return state.exportStory && isPostSlide(slide); }
 
 /* Маленькая размытая копия слайда для фона (src — canvas слайда любого размера). */
@@ -3981,7 +4125,9 @@ function openExportSheet() {
       h('h4', { text: 'Формат' }),
       segControl([['png', 'PNG'], ['jpeg', 'JPG']], state.exportFormat, v => { state.exportFormat = v; savePrefs(); }),
       sizeRow,
-      h('p', { class: 'sheet-note', text: L.W === 1080 ? 'Рилс сохраняется в 1080×1920.' : `Слайдов с содержимым: ${count}. Пустые не сохраняются.` })));
+      h('p', { class: 'sheet-note', text: !isPost45(L)
+        ? `Этот формат сохраняется в ${Math.round(L.W * exportScale(L))}×${Math.round(L.H * exportScale(L))}.`
+        : `Слайдов с содержимым: ${count}. Пустые не сохраняются.` })));
   openSheet('Сохранить', body);
 }
 
@@ -4501,7 +4647,7 @@ function renderHome() {
   }));
 
   // рубрики
-  el.rubricGrid.replaceChildren(...RUBRICS.map(r => {
+  const tiles = RUBRICS.map(r => {
     const art = h('div', { class: 'rubric-art' });
     const coverL = LAYOUTS[r.slides[0]];
     const back = r.slides[1] ? LAYOUTS[r.slides[1]] : null;
@@ -4523,14 +4669,17 @@ function renderHome() {
     art.append(c1);
     return h('button', { type: 'button', class: 'rubric-tile', onclick: () => createProject(r.id) },
       art, h('span', { class: 'rubric-name', text: r.name }), h('span', { class: 'rubric-desc', text: r.desc }));
-  }));
+  });
+  const tech = RUBRICS.findIndex(r => r.brand === 'tech');
+  tiles.splice(tech, 0, h('h2', { class: 'rubric-brand', text: 'The Tech' }));
+  el.rubricGrid.replaceChildren(...tiles);
 }
 
 function showHome() {
   stopPlayback();
   if (state.project) {
     saveProject();
-    const keep = new Set(state.project.slides.map(s => s.photo && s.photo.id).filter(Boolean));
+    const keep = new Set(state.project.slides.flatMap(photoIds));
     deleteProjectMedia(state.project.id, keep);
   }
   closeSheet();

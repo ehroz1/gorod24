@@ -7,5 +7,10 @@ body.ttf, body-italic.ttf, body-bold.ttf, body-bold-italic.ttf — Inter 4.0
                      (Rasmus Andersson), SIL Open Font License 1.1
 fallback-title.ttf — Oswald Light (Vernon Adams и др.), SIL Open Font License 1.1
 fallback-display.ttf — Unbounded SemiBold (NaN), SIL Open Font License 1.1
+tech-demi.ttf, tech-cond.ttf — Franklin Gothic Demi и Medium Condensed (The Tech),
+                     предоставлены владельцем проекта. Это коммерческий шрифт:
+                     права на встраивание в сайт должны быть у владельца.
+tech-news.ttf      — Dela Gothic One (artakana), SIL Open Font License 1.1
+tech-italic.ttf    — Ubuntu Italic (Dalton Maag), Ubuntu Font Licence 1.0
 
 Текст OFL: https://openfontlicense.org

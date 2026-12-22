@@ -41,8 +41,27 @@ reach Playwright's router.
 
 ## Architecture
 
-Three plain scripts concatenated into one `<script>` (shared globals, order:
-`ICONS`/`BUNDLED_*` → `render.js` → `app.js`).
+Plain scripts concatenated into one `<script>` (shared globals, order:
+`ICONS`/`BUNDLED_*` → `render.js` → `tech.js` → `app.js`).
+
+### `src/tech.js` — The Tech layouts (Figma page `304:191`)
+
+- Adds `tech-*` entries to `LAYOUTS` with `brand: 'tech'`, using render.js
+  primitives. No brand-tone or logo-spot controls; `valignable` enables
+  «Расположение», `noAlign` hides alignment, `hints` overrides field hints.
+- Text boxes there are **not** cap-trimmed: Figma `y` is the line-box top —
+  use `tDraw()`/`boxTop()` (metrics in `T_METRICS`), and `boxH()` =
+  lines × lead. Text styles (`TT`) support `upper` and `squeeze` (Demi Cond
+  is emulated by squeezing Franklin Gothic Demi). In `t*` fonts a dash never
+  starts a line.
+- **Several photos**: `L.slots` > 1 → `slide.photo` + `slide.more[]`
+  (images only; no video/adjust/turn), `env.more`, `res.slots`. In app.js use
+  `photoAt`/`setPhotoAt`/`photoIds`, not `slide.photo`, for anything that
+  must see every photo (media cleanup, gestures, export).
+- Export size: 4:5 layouts follow the 1440/1080 preference
+  (`isPost45`), others use `L.outW || L.W` (`exportScale`).
+- Franklin Gothic is commercial and lacks Kazakh/Tajik letters (Inter
+  fallback + the glyph warning).
 
 ### `src/render.js` — pure Canvas rendering
 
