@@ -202,6 +202,21 @@ def main() -> int:
             faces.append(font_face(family, src))
             font_missing[key] = missing_chars(src)
         print(f"шрифт {label:16s} {src.name if src else '— нет файла'}")
+    # ---------- шрифты The Tech: Franklin Gothic (Demi, Medium Cond),
+    # Dela Gothic One (сторис Tech News), Ubuntu Italic (подзаголовок WomenInTech)
+    for key, family, label in (
+        ("tdemi", "G24TechDemi", "tech_demi"),
+        ("tcond", "G24TechCond", "tech_cond"),
+        ("tnews", "G24TechNews", "tech_news"),
+        ("titalic", "G24TechItalic", "tech_italic"),
+    ):
+        src = find_one(FONTS, [label], FONT_EXT)
+        if not src:
+            print(f"  ! нет brand/fonts/{label.replace('_', '-')}.ttf — макеты The Tech нарисуются Inter")
+            continue
+        faces.append(font_face(family, src))
+        font_missing[key] = missing_chars(src)
+        print(f"шрифт The Tech         {src.name}")
 
     # ---------- картинки бренда
     brand = {}
@@ -212,6 +227,10 @@ def main() -> int:
         ("nyBottom", ["ny_bottom"]),
     ):
         found = find_one(BRAND, stems, IMAGE_EXT)
+        brand[key] = data_url(found) if found else None
+        print(f"{key:9s}: {found.name if found else '— нет файла'}")
+    for key, stem in (("techLogo", "logo"), ("techStack", "logo_stacked"), ("techPhone", "phone"), ("techAir", "air")):
+        found = find_one(BRAND / "tech", [stem], IMAGE_EXT)
         brand[key] = data_url(found) if found else None
         print(f"{key:9s}: {found.name if found else '— нет файла'}")
 
@@ -257,7 +276,8 @@ def main() -> int:
     html = html.replace("__BUNDLED__", bundled_js)
     html = html.replace("__FAVICON__", favicon_url)
     html = html.replace("__APPLE_TOUCH_ICON__", apple_icon_url)
-    html = html.replace("__RENDER_JS__", (SRC / "render.js").read_text(encoding="utf-8"))
+    html = html.replace("__RENDER_JS__", (SRC / "render.js").read_text(encoding="utf-8")
+                        + (SRC / "tech.js").read_text(encoding="utf-8"))
     html = html.replace("__APP_JS__", (SRC / "app.js").read_text(encoding="utf-8"))
     # журнал и админка — до auth.js: он в конце вызывает start() (src/auth.js)
     html = html.replace("__AUTH_JS__", "\n".join((SRC / f).read_text(encoding="utf-8")

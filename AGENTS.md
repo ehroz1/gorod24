@@ -72,6 +72,7 @@
 
 ```
 src/render.js            Canvas-рендер: LAYOUTS, шрифты слайда, тени, сетка, фото   (~1400 строк)
+src/tech.js              макеты The Tech (страница Figma 304:191)
 src/app.js               весь UI и состояние: редактор, форма, экспорт, видео…       (~4800 строк)
 src/styles.css           стили интерфейса (светлая/тёмная тема)
 src/index.template.html  разметка страницы (home / editor / sheet / viewer)
@@ -87,7 +88,7 @@ README.md                описание для пользователей
 .github/workflows/nbkr.yml  курсы НБКР для сторис «Погода»: живёт в gh-pages, к конструктору не относится
 ```
 
-Порядок скриптов в сборке: `ICONS`/`BUNDLED_*` → `render.js` → `app.js` — это
+Порядок скриптов в сборке: `ICONS`/`BUNDLED_*` → `render.js` → `tech.js` (макеты The Tech) → `app.js` — это
 **общие глобальные переменные одного `<script>`**, а не модули. `import`/
 `export`/`require` не используются.
 

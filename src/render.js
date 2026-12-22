@@ -253,8 +253,10 @@ function wrapLine(m, para, maxWidth) {
   for (let i = 0; i < units.length; i++) {
     const prev = groups[groups.length - 1];
     const prevUnit = units[i - 1];
-    const glued = prev && units[i].sep === ' ' && prevUnit && prevUnit.sep === ' ' &&
-      !HYPHENS.includes(prevUnit.text.slice(-1)) && isGlueWord(prevUnit.text);
+    // в The Tech тире не уходит в начало строки
+    const dash = prev && m.dash && (units[i].text === '—' || units[i].text === '–');
+    const glued = dash || (prev && units[i].sep === ' ' && prevUnit && prevUnit.sep === ' ' &&
+      !HYPHENS.includes(prevUnit.text.slice(-1)) && isGlueWord(prevUnit.text));
     if (glued) prev.end = units[i].end;
     else groups.push({ start: units[i].start, end: units[i].end });
   }
@@ -282,13 +284,15 @@ function textBlock(ctx, text, st, scale = 1, maxWidth = 1e6, runs = null) {
   const track = (st.track || 0) * scale;
   const fonts = [0, 1, 2, 3].map(f => fontSpec(st, size, f));
   const font = fonts[0];
-  const stretch = FONT_STRETCH[st.font] || 1;
-  const str = String(text || '');
+  const stretch = (FONT_STRETCH[st.font] || 1) * (st.squeeze || 1);
+  let str = String(text || '');
+  // прописными (The Tech) — только если длина та же, иначе съедет форматирование
+  if (st.upper && str.toUpperCase().length === str.length) str = str.toUpperCase();
   const flags = runs ? expandRuns(runs, str.length) : null;
   ctx.save();
   ctx.font = font;
   setTracking(ctx, track);
-  const m = { ctx, fonts, track, stretch };
+  const m = { ctx, fonts, track, stretch, dash: /^t(demi|cond|news|italic)$/.test(st.font) };
   const lines = [];
   let pos = 0;
   for (const raw of str.split('\n')) {

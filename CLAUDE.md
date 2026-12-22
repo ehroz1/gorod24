@@ -44,7 +44,7 @@ reach Playwright's router.
 ## Architecture
 
 Plain scripts concatenated into one `<script>` (shared globals, order:
-`ICONS`/`BUNDLED_*` → `render.js` → `app.js` → `telemetry.js` → `admin.js`
+`ICONS`/`BUNDLED_*` → `render.js` → `tech.js` → `app.js` → `telemetry.js` → `admin.js`
 → `auth.js`; the last three are joined into `__AUTH_JS__` by build.py).
 
 ### `src/auth.js` — Google sign-in and the access list
@@ -113,6 +113,28 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   (`g24_admin_news_save`), Версии (`g24_admin_health`: who runs an old
   build, load errors). All RPCs check `g24_is_admin()` server-side; schema
   and functions in `supabase/g24_admin.sql` (events purged after 180 days).
+
+### `src/tech.js` — The Tech layouts (Figma page `304:191`)
+
+- Adds `tech-*` entries to `LAYOUTS` with `brand: 'tech'`, using render.js
+  primitives, plus `project: 'thetech'` (project «TheTech» on the main screen, `#thetech`;
+  rubrics carry the same `project`). No brand-tone; `noLogo` hides the logo
+  picker, `valignable` enables «Место», `fixedAlign` hides alignment,
+  `hints` overrides field hints.
+- Text boxes there are **not** cap-trimmed: Figma `y` is the line-box top —
+  use `tDraw()`/`boxTop()` (metrics in `T_METRICS`), and `boxH()` =
+  lines × lead. Text styles (`TT`) support `upper` and `squeeze` (Demi Cond
+  is emulated by squeezing Franklin Gothic Demi). In `t*` fonts a dash never
+  starts a line.
+- **Several photos**: `L.slots` > 1 → `slide.photo` + `slide.more[]`
+  (images only; no video/adjust/turn), `env.more`, `res.slots`. In app.js use
+  `photoAt`/`setPhotoAt`/`slidePhotoIds`, not `slide.photo`, for anything that
+  must see every photo (media cleanup, gestures, export).
+- Export size: 4:5 layouts follow the 1440/1080 preference
+  (`isPost45`), others use `L.outW || L.W` (`exportScale`).
+- Franklin Gothic is commercial and lacks Kazakh/Tajik letters (Inter
+  fallback + the glyph warning).
+
 
 ### `src/render.js` — pure Canvas rendering
 
@@ -569,8 +591,7 @@ against the Figma screenshots and matches (line breaks differ only where
   with `cache: 'reload'`, `location.reload()`.
 
 - **Main screen («рабочий стол», `#home`)**: one screen for every project
-  (`PROJECTS`: gorod24, weproject, wesport, vacancy, thetech — the last has
-  no rubrics yet). Projects are switched by `#tabBar` (phone, bottom) or
+  (`PROJECTS`: gorod24, weproject, wesport, vacancy, thetech). Projects are switched by `#tabBar` (phone, bottom) or
   `#side` (≥900px), both built by `renderNav()` from `NAV_PROJECTS`; logos
   are CSS masks (`maskLogo`), WE SPORT / ВАКАНСИИ are Bebas Neue text.
   `renderHome()`: draft cards («Все N» → `openDraftsSheet`, the only place

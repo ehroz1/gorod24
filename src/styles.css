@@ -914,8 +914,8 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
 .status {
   position: fixed; left: 50%; top: calc(var(--app-top) + 64px + var(--safe-t)); z-index: 60;
   transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
-  max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px;
-  background: var(--cell); color: var(--text); font-weight: 600; font-size: 14.5px;
+  max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px;
+  background: var(--cell); color: var(--text); font-weight: 600; font-size: 13.5px;
   box-shadow: var(--shadow-pop); transition: opacity .2s, transform .2s; text-align: center;
 }
 .status.show { opacity: 1; transform: translate(-50%, 0); }
@@ -1253,6 +1253,10 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
   .panel-body { padding: 14px 16px 32px; }
 }
 @media (max-width: 899px) { .back-label { display: none; } }
+
+.slot-rows { margin-bottom: 10px; }
+.card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 12px; }
+.card-row + .card-row { border-top: 1px solid var(--border); }
 
 /* самые узкие телефоны */
 @media (max-width: 360px) {
