@@ -341,7 +341,7 @@ function renderTechAir(ctx, slide, env, L, g) {
 
   const [px, rows] = g.pills;
   // [поле, значок, сдвиг значка, сдвиг текста]
-  const PILLS = [['day', 'date', 11, 9, 55], ['time', 'time', 7, 7, 49], ['channel', 'tg', 15, 13, 55]];
+  const PILLS = [['airDay', 'date', 11, 9, 55], ['time', 'time', 7, 7, 49], ['channel', 'tg', 15, 13, 55]];
   PILLS.forEach(([key, icon, ix, iy, textX], i) => {
     const b = tBlock(ctx, slide, env, L, key, TT.pill, W - px - textX - 30);
     if (!b.lines.length) return;
@@ -487,14 +487,14 @@ function renderTechTgWide(ctx, slide, env, L, side) {
 /* ------------------------------------------------------------ список */
 
 /* brand: 'tech' — свой логотип и шрифты: без переключателей «Фирменный
-   цвет» и места логотипа. valignable — можно менять расположение текста;
+   цвет» и места логотипа (noLogo). valignable — можно менять расположение текста;
    slots — сколько на макете мест под фото; outW — ширина картинки при
    экспорте (у постов 4:5 — настройка «Размер поста»). */
 (function addTechLayouts() {
   const POST45 = [1080, 1350];
   const cover = { size: POST45, photo: true, shade: true, align: 'center', valign: 'bottom', valignable: true };
   const card = { size: POST45, photo: true, align: 'left', valign: 'top' };
-  const air = g => ({ fields: ['title', 'day', 'time', 'channel', 'subtitle'], photo: true,
+  const air = g => ({ fields: ['title', 'airDay', 'time', 'channel', 'subtitle'], photo: true,
     align: 'left', valign: 'top', plain: ['subtitle'],
     ph: { title: 'Прямой эфир:\n«Тема эфира в две-три строки»', subtitle: 'Спикер: Имя Фамилия\nДолжность и компания' },
     render: (ctx, s, env, L) => renderTechAir(ctx, s, env, L, T_AIR[g]) });
@@ -529,7 +529,7 @@ function renderTechTgWide(ctx, slide, env, L, side) {
       fields: ['name1', 'role1', 'name2', 'role2', 'name3', 'role3', 'name4', 'role4'],
       slots: 4, plain: ['role'],
       ph: { nameN: 'Имя Фамилия', roleN: 'должность и компания' },
-      render: renderTechSpeakers }, card, { align: 'center', noAlign: true }),
+      render: renderTechSpeakers }, card, { align: 'center', fixedAlign: true }),
     'tech-air': Object.assign({ name: 'The Tech — эфир, пост', short: 'Эфир', size: [1024, 1280] }, air('post')),
     'tech-air-story': Object.assign({ name: 'The Tech — эфир, сторис', short: 'Эфир 9:16', size: [1080, 1920] }, air('tall')),
     'tech-air-wide': Object.assign({ name: 'The Tech — эфир, 16:9', short: 'Эфир 16:9', size: [1920, 1080] }, air('wide')),
@@ -543,7 +543,7 @@ function renderTechTgWide(ctx, slide, env, L, side) {
       ph: { title: 'Заголовок новости в две строки' },
       render: renderTechStory },
     'tech-phone': { name: 'The Tech — сторис с телефоном', short: 'Телефон', size: [720, 1280], outW: 1080,
-      fields: ['button'], photo: true, align: 'center', valign: 'top', noAlign: true,
+      fields: ['button'], photo: true, align: 'center', valign: 'top', fixedAlign: true,
       ph: { button: 'место для ссылки' },
       render: renderTechPhone },
     'tech-tg': { name: 'The Tech — телеграм, вертикальная', short: 'ТГ 9:16', size: [720, 1280], outW: 1080,
@@ -566,9 +566,11 @@ function renderTechTgWide(ctx, slide, env, L, side) {
   for (const [id, L] of Object.entries(list)) {
     L.id = id;
     L.brand = 'tech';
+    L.project = 'thetech';   // свой экран в хабе, свои макеты в «Макет»
+    L.noLogo = true;         // логотип The Tech стоит по макету
     L.W = L.size[0];
     L.H = L.size[1];
     LAYOUTS[id] = L;
   }
 })();
-Object.assign(PLACEHOLDERS, { label: PLACEHOLDERS.label, day: '25 августа', time: '18:00', channel: 'Telegram-канал The Tech' });
+Object.assign(PLACEHOLDERS, { label: PLACEHOLDERS.label, airDay: '25 августа', time: '18:00', channel: 'Telegram-канал The Tech' });

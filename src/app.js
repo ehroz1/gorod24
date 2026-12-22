@@ -50,7 +50,7 @@ const RUBRICS = [
   { id: 'new', name: 'Новые места', desc: 'Обложка и карточки заведений',
     slides: ['new-cover', 'new-card', 'new-card'], card: 'new-card', layouts: ['new-cover', 'new-card'] },
   { id: 'ev', name: 'Мероприятия', desc: 'Афиша недели: обложка и события',
-    slides: ['ev-cover', 'ev-card', 'ev-card'], card: 'ev-card', layouts: ['ev-cover', 'ev-card'] },
+    slides: ['ev-cover', 'ev-card', 'ev-card'], card: 'ev-card', layouts: ['ev-cover', 'ev-cover2', 'ev-card'] },
   { id: 'kino', name: 'Киноафиша', desc: 'Премьеры: обложка и карточки фильмов',
     slides: ['kino-cover', 'kino-card', 'kino-card'], card: 'kino-card', layouts: ['kino-cover', 'kino-card'] },
   { id: 'com', name: 'Коммерция', desc: 'Рекламный пост: фото сверху или снизу',
@@ -59,28 +59,51 @@ const RUBRICS = [
     slides: ['post'], card: 'post', layouts: ['post'] },
   { id: 'reels', name: 'Рилс', desc: 'Обложка для рилс, 1080×1920',
     slides: ['reels'], card: 'reels', layouts: ['reels'] },
+  { id: 'weather', name: 'Погода', desc: 'Сторис: погода и курсы валют, 1080×1920',
+    slides: ['weather'], card: 'weather', layouts: ['weather'] },
+  // WeProject — свой экран в хабе
+  { id: 'we', project: 'weproject', name: 'Анонс статьи', desc: 'Сторис: анонс статьи — фото, заголовок, текст, «Подробнее»',
+    slides: ['we-article'], card: 'we-article', layouts: ['we-article'] },
+  { id: 'wecollage', project: 'weproject', name: 'Коллажи для сайта', desc: 'Мобилка и десктоп: от 2 до 8 фото в кадре',
+    slides: ['col-2x2', 'col-h4a'], card: 'col-2x2', layouts: COLLAGE_IDS },
+  // WE Sport — телеграм-канал @wesportmedia (свой экран в хабе, project)
+  { id: 'wesport', project: 'wesport', name: 'Пост в канал', desc: 'Карточка 1280×720: вид спорта, фото, плашки',
+    slides: ['ws-post'], card: 'ws-post', layouts: ['ws-post'] },
+  // Вакансии ЦА — телеграм-канал вакансий (свой экран в хабе)
+  { id: 'vacancy', project: 'vacancy', name: 'Вакансия', desc: 'Карточка 1080×1080: должность, компания, доход, формат, город',
+    slides: ['job-post'], card: 'job-post', layouts: ['job-post'] },
 
   // The Tech
-  { id: 'tech-post', brand: 'tech', name: 'Новости', desc: 'Обложка и карточки «фото и текст»',
+  { id: 'tech-post', project: 'thetech', name: 'Новости', desc: 'Обложка и карточки «фото и текст»',
     slides: ['tech-cover', 'tech-text', 'tech-text'], card: 'tech-text', layouts: ['tech-cover', 'tech-cover-news', 'tech-text'] },
-  { id: 'tech-people', brand: 'tech', name: 'Люди', desc: 'Обложка и карточки героев',
+  { id: 'tech-people', project: 'thetech', name: 'Люди', desc: 'Обложка и карточки героев',
     slides: ['tech-cover', 'tech-person', 'tech-person'], card: 'tech-person', layouts: ['tech-cover', 'tech-person'] },
-  { id: 'tech-wit', brand: 'tech', name: 'Women in Tech', desc: 'Обложка с цитатой и карточки',
+  { id: 'tech-wit', project: 'thetech', name: 'Women in Tech', desc: 'Обложка с цитатой и карточки',
     slides: ['tech-cover-wit', 'tech-text', 'tech-text'], card: 'tech-text', layouts: ['tech-cover-wit', 'tech-text'] },
-  { id: 'tech-int', brand: 'tech', name: 'Интервью', desc: 'Обложка и карточки с цитатой',
+  { id: 'tech-int', project: 'thetech', name: 'Интервью', desc: 'Обложка и карточки с цитатой',
     slides: ['tech-cover', 'tech-quote', 'tech-quote'], card: 'tech-quote', layouts: ['tech-cover', 'tech-quote'] },
-  { id: 'tech-speakers', brand: 'tech', name: 'Кого ждать', desc: 'Обложка и по четыре спикера на карточке',
+  { id: 'tech-speakers', project: 'thetech', name: 'Кого ждать', desc: 'Обложка и по четыре спикера на карточке',
     slides: ['tech-cover', 'tech-speakers'], card: 'tech-speakers', layouts: ['tech-cover', 'tech-speakers'] },
-  { id: 'tech-apps', brand: 'tech', name: 'Приложения', desc: 'Обновления приложений',
+  { id: 'tech-apps', project: 'thetech', name: 'Приложения', desc: 'Обновления приложений',
     slides: ['tech-cover', 'tech-app', 'tech-app'], card: 'tech-app', layouts: ['tech-cover', 'tech-app'] },
-  { id: 'tech-air', brand: 'tech', name: 'Прямой эфир', desc: 'Анонс: пост, сторис и 16:9',
+  { id: 'tech-air', project: 'thetech', name: 'Прямой эфир', desc: 'Анонс: пост, сторис и 16:9',
     slides: ['tech-air', 'tech-air-story', 'tech-air-wide'], card: 'tech-air', layouts: ['tech-air', 'tech-air-story', 'tech-air-wide'] },
-  { id: 'tech-stories', brand: 'tech', name: 'Сторис', desc: 'Tech News и обложка видео',
+  { id: 'tech-stories', project: 'thetech', name: 'Сторис', desc: 'Tech News и обложка видео',
     slides: ['tech-news', 'tech-story'], card: 'tech-news', layouts: ['tech-news', 'tech-story', 'tech-phone'] },
-  { id: 'tech-tg', brand: 'tech', name: 'Телеграм', desc: 'Картинки для канала',
+  { id: 'tech-tg', project: 'thetech', name: 'Телеграм', desc: 'Картинки для канала',
     slides: ['tech-tg', 'tech-tg-side', 'tech-tg-wide', 'tech-tg-text'], card: 'tech-tg',
     layouts: ['tech-tg', 'tech-tg-side', 'tech-tg-wide', 'tech-tg-text'] },
 ];
+/* Проекты в хабе, у которых есть экран с рубриками и черновиками. */
+const PROJECTS = {
+  gorod24: { name: 'Город 24', sub: 'обложки и карусели', hash: '#gorod24', magic: true },
+  weproject: { name: 'WeProject', sub: 'анонсы статей и коллажи для сайта', hash: '#weproject', magic: false },
+  wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false, mark: 'WE' },
+  vacancy: { name: 'Вакансии ЦА', sub: 'карточки вакансий для канала', hash: '#vacancy', magic: false, mark: 'ЦА' },
+  thetech: { name: 'TheTech', sub: 'посты, сторис и картинки для Телеграма', hash: '#thetech', magic: false, mark: 'TT' },
+};
+function rubricProject(r) { return (r && r.project) || 'gorod24'; }
+function layoutProject(L) { return (L && L.project) || 'gorod24'; }
 const RUBRIC_BY_ID = Object.fromEntries(RUBRICS.map(r => [r.id, r]));
 
 /* Поля формы. group: какой ползунок кегля их масштабирует. */
@@ -95,31 +118,58 @@ const FIELD_INFO = {
   date: { label: 'Дата и время', group: 'body', hint: '🗓️ добавится сам', optional: true },
   place: { label: 'Место', multiline: true, group: 'body', hint: '📍 добавится сам', optional: true },
   price: { label: 'Цена', group: 'body', hint: '💵 добавится сам', optional: true },
+  more: { label: 'Кнопка', group: 'body', hint: 'например «Подробнее»', optional: true },
   badge: { label: 'Плашка', group: 'body', hint: 'например «Премьера: 17 сентября»', optional: true },
   name: { label: 'Имя', group: 'title' },
   role: { label: 'Кто это', multiline: true, group: 'body', rich: true },
-  day: { label: 'Дата', group: 'body', optional: true },
+  airDay: { label: 'Дата', group: 'body', optional: true },
   time: { label: 'Время', group: 'body', optional: true },
   channel: { label: 'Где смотреть', group: 'body', optional: true },
   source: { label: 'Источник', group: 'body', hint: '«Источник:» добавится сам', optional: true },
   button: { label: 'Текст в рамке', group: 'body', hint: 'пусто — останется рамка под ссылку', optional: true },
   flag: { label: 'Флаг', group: 'title', hint: 'эмодзи флага, например 🇰🇿', optional: true },
+  // погода (сторис)
+  day: { label: 'Дата', group: 'title', hint: 'ставится сама, можно поправить' },
+  wicon: { label: 'Эмодзи погоды', group: 'body' },
+  tMorn: { label: 'Утром', group: 'body', hint: '«+» добавится сам' },
+  tDay: { label: 'Днем', group: 'body', hint: '«+» добавится сам' },
+  tEve: { label: 'Вечером', group: 'body', hint: '«+» добавится сам' },
+  ficon: { label: 'Эмодзи курсов', group: 'body' },
+  curA: { label: 'Валюта, строка 1', group: 'body' },
+  rateA: { label: 'Курс, строка 1', group: 'body' },
+  curB: { label: 'Валюта, строка 2', group: 'body' },
+  rateB: { label: 'Курс, строка 2', group: 'body' },
+  curC: { label: 'Валюта, строка 3', group: 'body' },
+  rateC: { label: 'Курс, строка 3', group: 'body' },
+  // WE Sport
+  word: { label: 'Слово на фоне', group: 'title', hint: 'огромными буквами за спортсменом' },
+  tag: { label: 'Плашка', multiline: true, group: 'body', hint: 'Enter — вторая строка' },
+  // Вакансии ЦА
+  company: { label: 'Компания', group: 'body', hint: 'в белой плашке', optional: true },
+  jobKind: { label: 'Пометка справа', group: 'body', hint: '«Вакансия», «Стажировка»…' },
+  pay: { label: 'Доход', group: 'body', hint: 'например «5000 ₸»', optional: true },
+  workFormat: { label: 'Формат', group: 'body', hint: 'Офис, удалённо, гибрид', optional: true },
+  city: { label: 'Город', group: 'body', optional: true },
 };
+// быстрый выбор эмодзи в форме погоды
+const WEATHER_ICONS = ['☀️', '🌤️', '⛅', '🌥️', '☁️', '🌦️', '🌧️', '⛈️', '🌩️', '🌨️', '❄️', '🌫️', '💨', '🌈'];
+const MONEY_ICONS = ['💵', '💰', '💸', '💶', '💱', '🏦'];
 const FIELD_LABELS = {
   'int-card': { title: 'Вопрос или заголовок', body: 'Ответ' },
   'new-card': { title: 'Название заведения', body: 'Описание (белая плашка)' },
   'ev-card': { title: 'Название события', body: 'Описание' },
-  'fav-card': { body: 'Текст под фото' },
+  'fav-card': { title: 'Заголовок (если нужен)', body: 'Текст под фото' },
   'kino-card': { title: 'Название фильма', body: 'Описание' },
   'tech-person': { title: 'Имя', body: 'О человеке' },
   'tech-quote': { title: 'Имя и должность', subtitle: 'Главная мысль' },
   'tech-app': { label: 'Страна', title: 'Что обновили' },
   'tech-air': { subtitle: 'Спикер' }, 'tech-air-story': { subtitle: 'Спикер' }, 'tech-air-wide': { subtitle: 'Спикер' },
   'tech-cover-wit': { badge: 'Зелёная плашка', subtitle: 'Кто говорит' },
+  'job-post': { title: 'Должность', company: 'Название компании' },
 };
 
 const el = {};
-['home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
+['homeName', 'homeSub', 'magicSection', 'hub', 'hubLogo', 'hubProjects', 'hubTelegram', 'hubSites', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
  'docName', 'docRubric', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
@@ -127,7 +177,8 @@ const el = {};
   .forEach(id => { el[id] = document.getElementById(id); });
 
 const state = {
-  screen: 'home',
+  screen: 'hub',
+  hubProject: 'gorod24',  // чей экран рубрик открыт (PROJECTS)         // hub (все проекты) → home (Город 24) → editor
   project: null,
   current: 0,
   tab: 'slide',
@@ -139,6 +190,8 @@ const state = {
   contrastFor: null,     // id слайда, для которого посчитан contrast
   exportFormat: 'png',
   exportWidth: 1440,
+  wxCity: 'bishkek',   // город для погоды и курсов (WX_CITIES)
+  wxSource: 'gismeteo', // откуда погода: gismeteo | openmeteo (WX_SOURCES)
   exportStory: false,    // окно «Сохранить»: посты сторис 9:16 (не запоминается)
   undo: [],
   redo: [],
@@ -158,6 +211,7 @@ const loadingMedia = new Map();
 
 let statusTimer = null;
 function say(text, ms = 3200) {
+  crumb('say', text);
   el.status.textContent = text;
   el.status.classList.add('show');
   clearTimeout(statusTimer);
@@ -321,9 +375,9 @@ function wireInstallBanner() {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (state.screen === 'home') showInstallBanner('android');
+    if (state.screen !== 'editor') showInstallBanner('android');
   });
-  if (isIosDevice()) setTimeout(() => { if (state.screen === 'home') showInstallBanner('ios'); }, 1500);
+  if (isIosDevice()) setTimeout(() => { if (state.screen !== 'editor') showInstallBanner('ios'); }, 1500);
   document.getElementById('installBannerAction').addEventListener('click', async () => {
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
@@ -390,7 +444,8 @@ async function deleteProjectMedia(projectId, keepIds = null) {
 
 /* ------------------------------------------------------ бренд и шрифты */
 
-const assets = { logoWhite: null, logoBlack: null, stack: null };
+const assets = { logoWhite: null, logoBlack: null, logoMass: 0.5, stack: null, nyTop: null, nyBottom: null, partner: id => partnerAsset(id),
+  companyLogo: id => companyLogoAsset(id) };
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -448,8 +503,11 @@ async function setLogoFrom(src) {
   const trimmed = trimTransparent(img);
   assets.logoWhite = tint(trimmed, '#ffffff');
   assets.logoBlack = tint(trimmed, '#000000');
+  assets.logoMass = inkMass(trimmed);
   const img2 = h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' });
   el.brandLogo.replaceChildren(img2);
+  const tileLogo = document.getElementById('hubLogoGorod24');
+  if (tileLogo) tileLogo.replaceChildren(h('img', { src: img2.src, alt: '' }));
 }
 
 async function loadBrand() {
@@ -462,6 +520,9 @@ async function loadBrand() {
   ['techPhone', img => { assets.techPhone = img; }], ['techAir', img => { assets.techAir = img; }]]) {
     if (BUNDLED_BRAND[key]) jobs.push(loadImage(BUNDLED_BRAND[key]).then(set).catch(() => {}));
   }
+  for (const [key, name] of [['nyTop', 'nyTop'], ['nyBottom', 'nyBottom']]) {
+    if (BUNDLED_BRAND[key]) jobs.push(loadImage(BUNDLED_BRAND[key]).then(img => { assets[name] = img; }).catch(() => {}));
+  }
   if (BUNDLED_BRAND.stack) jobs.push(loadImage(BUNDLED_BRAND.stack).then(img => { assets.stack = img; }).catch(() => {}));
   jobs.push((async () => {
     const custom = await idbGet('brand/logo');
@@ -471,6 +532,8 @@ async function loadBrand() {
     }
     if (BUNDLED_BRAND.logo) await setLogoFrom(BUNDLED_BRAND.logo).catch(() => {});
   })());
+  jobs.push(loadPartners());
+  jobs.push(loadCompanyLogos().catch(() => {}));
   await Promise.all(jobs);
 }
 
@@ -513,9 +576,9 @@ function missingFonts() {
 }
 
 async function loadFonts() {
-  const specs = ['400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
-    '700 40px G24Body', 'italic 700 40px G24Body', '400 40px G24TechDemi', '400 40px G24TechCond',
-    '400 40px G24TechNews', '400 40px G24TechItalic'];
+  const specs = ['400 40px G24Sport', '400 40px G24SportLabel', '400 40px G24Title', '400 40px G24Display', '400 40px G24Body', 'italic 400 40px G24Body',
+    '700 40px G24Body', 'italic 700 40px G24Body', '500 40px G24Accent', '700 40px G24Accent',
+    '400 40px G24TechDemi', '400 40px G24TechCond', '400 40px G24TechNews', '400 40px G24TechItalic'];
   if (document.fonts && document.fonts.load) {
     await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
   }
@@ -570,6 +633,350 @@ function afterBrandChange() {
   else { invalidateThumbs(); refreshEditor(); }
 }
 
+/* ------------------------------------------------- партнёры (коллаборация) */
+/*
+ * Логотипы для коллабораций на обложках (opts.collab, см. drawCoverLogo в
+ * render.js). Встроенные — все логотипы бренд-кита WE media group
+ * (BUNDLED_PARTNERS, brand/partners/), свои — загружаются в шторке и лежат
+ * в IndexedDB под ключом partner/<id> как { name, blob }. Каждый логотип
+ * превращается в маску (как наш): по правилам ко-брендинга оба знака одного
+ * цвета. В проекте хранится только id: чужой логотип, загруженный на другом
+ * устройстве, здесь не найдётся — обложка покажет один наш логотип.
+ */
+const partners = new Map();   // id → { id, name, user, asset: {white, black, mass, preview} | null }
+const PARTNER_PREFIX = 'partner/';
+const PARTNER_SIDE = 1000;    // длинная сторона растра маски
+
+function partnerAsset(id) {
+  const p = partners.get(id);
+  return p ? p.asset : null;
+}
+
+/* Доля закрашенных пикселей знака (в его рамке) — «плотность» для баланса. */
+function inkMass(canvas) {
+  let data;
+  try { data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; } catch { return 0.5; }
+  let sum = 0;
+  for (let i = 3; i < data.length; i += 4) sum += data[i];
+  return sum / 255 / (canvas.width * canvas.height);
+}
+
+/* Картинка → белая маска с обрезанными полями. У непрозрачной картинки
+   (JPG, PNG на подложке) знак — всё, что отличается от цвета фона в углах. */
+function logoMask(img) {
+  let [iw, ih] = mediaSize(img);
+  if (!iw || !ih) { iw = PARTNER_SIDE; ih = PARTNER_SIDE / 2; }
+  const s = PARTNER_SIDE / Math.max(iw, ih);
+  const w = Math.max(1, Math.round(iw * s)), hh = Math.max(1, Math.round(ih * s));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = hh;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, hh);
+  const id = ctx.getImageData(0, 0, w, hh);
+  const d = id.data;
+  let clear = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 200) clear++;
+  if (clear < w * hh * 0.01) {
+    const bg = [0, 0, 0];
+    const corners = [0, w - 1, (hh - 1) * w, (hh - 1) * w + w - 1];
+    for (const k of corners) for (let ch = 0; ch < 3; ch++) bg[ch] += d[k * 4 + ch] / corners.length;
+    for (let i = 0; i < d.length; i += 4) {
+      const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
+      d[i + 3] = Math.round(Math.min(Math.max((diff - 30) / 90, 0), 1) * 255);
+    }
+  }
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255;
+  ctx.putImageData(id, 0, 0);
+  return trimTransparent(c);
+}
+
+async function partnerFrom(src) {
+  const img = await loadImage(src);
+  const white = logoMask(img);
+  const mass = inkMass(white);
+  if (mass < 0.005 || mass > 0.98) throw new Error('empty logo');
+  return { white, black: tint(white, '#000000'), mass, preview: white.toDataURL('image/png') };
+}
+
+async function loadPartners() {
+  const jobs = [];
+  for (const b of (typeof BUNDLED_PARTNERS !== 'undefined' ? BUNDLED_PARTNERS : [])) {
+    const p = { id: b.id, name: b.name, user: false, asset: null };
+    partners.set(b.id, p);
+    jobs.push(partnerFrom(b.src).then(a => { p.asset = a; }).catch(() => partners.delete(b.id)));
+  }
+  const keys = (await idbKeys()) || [];
+  for (const key of keys) {
+    if (typeof key !== 'string' || !key.startsWith(PARTNER_PREFIX)) continue;
+    jobs.push(idbGet(key).then(async rec => {
+      if (!rec || !(rec.blob instanceof Blob)) return;
+      const url = URL.createObjectURL(rec.blob);
+      try {
+        partners.set(key.slice(PARTNER_PREFIX.length),
+          { id: key.slice(PARTNER_PREFIX.length), name: rec.name || 'Партнёр', user: true, asset: await partnerFrom(url) });
+      } catch { /* битый файл — пропускаем */ }
+      URL.revokeObjectURL(url);
+    }));
+  }
+  await Promise.all(jobs);
+}
+
+function setCollab(id) {
+  const slide = currentSlide();
+  pushUndo();
+  if (id) slide.opts.collab = id;
+  else delete slide.opts.collab;
+  commit({ panel: true });
+}
+
+function uploadPartner() {
+  const picker = el.brandPicker;
+  picker.accept = 'image/png,image/webp,image/svg+xml,image/jpeg';
+  picker.value = '';
+  picker.onchange = async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    let asset;
+    try { asset = await partnerFrom(url); } catch { asset = null; }
+    URL.revokeObjectURL(url);
+    if (!asset) { say('Не получилось выделить логотип — нужен PNG с прозрачным фоном, SVG или картинка на ровном фоне'); return; }
+    const id = 'u-' + Date.now().toString(36);
+    const name = (file.name || '').replace(/\.[^.]+$/, '').trim() || 'Партнёр';
+    await idbPut(PARTNER_PREFIX + id, { name, blob: file });
+    partners.set(id, { id, name, user: true, asset });
+    closeSheet();
+    setCollab(id);
+    say('Логотип партнёра добавлен');
+  };
+  picker.click();
+}
+
+async function deletePartner(id) {
+  const p = partners.get(id);
+  if (!p || !p.user) return;
+  await idbDel(PARTNER_PREFIX + id);
+  partners.delete(id);
+  // на слайдах этого проекта убираем ссылку на удалённый логотип
+  let used = false;
+  for (const slide of state.project.slides) if (slide.opts.collab === id) used = true;
+  if (used) {
+    pushUndo();
+    for (const slide of state.project.slides) if (slide.opts.collab === id) delete slide.opts.collab;
+    commit({ panel: true });
+  }
+  say('Логотип «' + p.name + '» удалён');
+  openCollabSheet();
+}
+
+function partnerChip(p) {
+  const chip = h('span', { class: 'partner-chip' });
+  if (p && p.asset) chip.append(h('img', { src: p.asset.preview, alt: '' }));
+  return chip;
+}
+
+function openCollabSheet() {
+  const slide = currentSlide();
+  const cur = slide.opts.collab || null;
+  const opt = (p, label) => {
+    const b = h('button', { type: 'button', class: 'partner-opt' + ((p ? p.id : null) === cur ? ' current' : ''),
+      'aria-pressed': String((p ? p.id : null) === cur) },
+      p ? partnerChip(p) : h('span', { class: 'partner-chip none', text: 'Только наш' }),
+      h('span', { class: 'partner-name', text: label }));
+    b.addEventListener('click', () => { closeSheet(); setCollab(p ? p.id : null); });
+    if (!p || !p.user) return b;
+    const del = iconBtn('trash', 'Удалить логотип «' + p.name + '»', e => { e.stopPropagation(); deletePartner(p.id); }, 'sm partner-del');
+    return h('div', { class: 'partner-cell' }, b, del);
+  };
+  const list = [...partners.values()].filter(p => p.asset);
+  const own = list.filter(p => !p.user), mine = list.filter(p => p.user);
+  const body = h('div', {},
+    h('div', { class: 'sheet-group' }, h('div', { class: 'partner-grid' },
+      opt(null, 'Без партнёра'), own.map(p => opt(p, p.name)))),
+    h('div', { class: 'sheet-group' }, h('h4', { text: 'Свои логотипы' }),
+      mine.length ? h('div', { class: 'partner-grid' }, mine.map(p => opt(p, p.name))) : null,
+      btn('btn btn-outline btn-sm', 'upload-simple', 'Загрузить логотип партнёра', () => uploadPartner()),
+      h('p', { class: 'sheet-note', text: 'PNG с прозрачным фоном или SVG, подойдёт и картинка на ровном фоне. ' +
+        'Логотип станет одноцветным, как наш, а размер подберётся сам: по правилам ко-брендинга ' +
+        'наш логотип слева, между ними линия, знак партнёра не больше чем в 1,6 раза выше нашего. ' +
+        'Свои логотипы хранятся только на этом устройстве.' })));
+  openSheet('Коллаборация', body);
+}
+
+/* ------------------------------------------- логотипы компаний (вакансии) */
+/*
+ * «Вакансии ЦА»: в белой плашке вместо названия компании можно поставить
+ * логотип (slide.opts.companyMode = 'logo', opts.companyLogo = id). Файлы —
+ * в IndexedDB под ключом joblogo/<id> как { name, blob }, чтобы следующий
+ * пост той же компании собрать в одно касание; в проекте хранится только
+ * id (на другом устройстве логотипа не будет — плашка покажет подсказку).
+ * Ровный фон картинки (JPG, PNG на подложке) вырезается, поля обрезаются.
+ * asset: { color — в своих цветах, mono — синим (opts.logoTint), preview }.
+ */
+const companyLogos = new Map();   // id → { id, name, asset }
+const COMPANY_LOGO_PREFIX = 'joblogo/';
+const COMPANY_LOGO_SIDE = 900;
+const COMPANY_LOGO_TINT = '#3856F8';   // как текст плашки (JOB_PILL_TEXT)
+
+function companyLogoAsset(id) {
+  const l = companyLogos.get(id);
+  return l ? l.asset : null;
+}
+
+async function companyLogoFrom(src) {
+  const img = await loadImage(src);
+  let [iw, ih] = mediaSize(img);
+  if (!iw || !ih) { iw = COMPANY_LOGO_SIDE; ih = COMPANY_LOGO_SIDE / 2; }
+  const k = COMPANY_LOGO_SIDE / Math.max(iw, ih);
+  const w = Math.max(1, Math.round(iw * k)), hh = Math.max(1, Math.round(ih * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = hh;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, hh);
+  const id = ctx.getImageData(0, 0, w, hh);
+  const d = id.data;
+  // непрозрачная картинка: фон — цвет углов, знак — всё, что от него отличается
+  let clear = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 200) clear++;
+  if (clear < w * hh * 0.01) {
+    const bg = [0, 0, 0];
+    const corners = [0, w - 1, (hh - 1) * w, (hh - 1) * w + w - 1];
+    for (const q of corners) for (let ch = 0; ch < 3; ch++) bg[ch] += d[q * 4 + ch] / corners.length;
+    for (let i = 0; i < d.length; i += 4) {
+      const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
+      d[i + 3] = Math.round(Math.min(Math.max((diff - 30) / 90, 0), 1) * 255);
+    }
+  }
+  let ink = 0;
+  for (let i = 3; i < d.length; i += 4) ink += d[i];
+  ink /= 255 * w * hh;
+  if (ink < 0.003) throw new Error('empty logo');
+  ctx.putImageData(id, 0, 0);
+  const color = trimTransparent(c);
+  // белый на белой плашке не виден — такой логотип сразу просится «одним цветом»
+  const cd = color.getContext('2d').getImageData(0, 0, color.width, color.height).data;
+  let light = 0, n = 0;
+  for (let i = 0; i < cd.length; i += 4) {
+    if (cd[i + 3] < 128) continue;
+    n++;
+    if (cd[i] > 225 && cd[i + 1] > 225 && cd[i + 2] > 225) light++;
+  }
+  const mono = tint(color, COMPANY_LOGO_TINT);
+  const white = Boolean(n && light / n > 0.6);
+  // превью белого логотипа — синим, иначе на белой плашке его не видно
+  return { color, mono, white, preview: (white ? mono : color).toDataURL('image/png') };
+}
+
+async function loadCompanyLogos() {
+  const keys = (await idbKeys()) || [];
+  await Promise.all(keys.filter(key => typeof key === 'string' && key.startsWith(COMPANY_LOGO_PREFIX)).map(key =>
+    idbGet(key).then(async rec => {
+      if (!rec || !(rec.blob instanceof Blob)) return;
+      const url = URL.createObjectURL(rec.blob);
+      try {
+        const lid = key.slice(COMPANY_LOGO_PREFIX.length);
+        companyLogos.set(lid, { id: lid, name: rec.name || 'Логотип', asset: await companyLogoFrom(url) });
+      } catch { /* битый файл — пропускаем */ }
+      URL.revokeObjectURL(url);
+    })));
+}
+
+function setCompanyLogo(id, white) {
+  const slide = currentSlide();
+  if (!slide) return;
+  pushUndo();
+  slide.opts.companyMode = 'logo';
+  if (id) slide.opts.companyLogo = id;
+  else delete slide.opts.companyLogo;
+  // белый логотип на белой плашке пропал бы — сразу синим
+  if (white) slide.opts.logoTint = true;
+  commit({ panel: true });
+}
+
+function uploadCompanyLogo() {
+  const picker = el.brandPicker;
+  picker.accept = 'image/png,image/webp,image/svg+xml,image/jpeg';
+  picker.value = '';
+  picker.onchange = async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    let asset;
+    try { asset = await companyLogoFrom(url); } catch { asset = null; }
+    URL.revokeObjectURL(url);
+    if (!asset) { say('Не получилось выделить логотип — нужен PNG с прозрачным фоном, SVG или картинка на ровном фоне'); return; }
+    const id = 'c-' + Date.now().toString(36);
+    const name = (file.name || '').replace(/\.[^.]+$/, '').trim() || 'Логотип';
+    await idbPut(COMPANY_LOGO_PREFIX + id, { name, blob: file });
+    companyLogos.set(id, { id, name, asset });
+    closeSheet();
+    setCompanyLogo(id, asset.white);
+    say('Логотип добавлен');
+  };
+  picker.click();
+}
+
+async function deleteCompanyLogo(id) {
+  const l = companyLogos.get(id);
+  if (!l) return;
+  await idbDel(COMPANY_LOGO_PREFIX + id);
+  companyLogos.delete(id);
+  if (state.project && state.project.slides.some(x => x.opts.companyLogo === id)) {
+    pushUndo();
+    for (const x of state.project.slides) if (x.opts.companyLogo === id) delete x.opts.companyLogo;
+    commit({ panel: true });
+  }
+  say('Логотип «' + l.name + '» удалён');
+  openCompanyLogoSheet();
+}
+
+function openCompanyLogoSheet() {
+  const slide = currentSlide();
+  const cur = slide && slide.opts.companyLogo;
+  const list = [...companyLogos.values()];
+  const cell = l => {
+    const b = h('button', { type: 'button', class: 'partner-opt' + (l.id === cur ? ' current' : ''), 'aria-pressed': String(l.id === cur) },
+      h('span', { class: 'partner-chip company' }, h('img', { src: l.asset.preview, alt: '' })),
+      h('span', { class: 'partner-name', text: l.name }));
+    b.addEventListener('click', () => { closeSheet(); setCompanyLogo(l.id, l.asset.white && !slide.opts.logoTint); });
+    const del = iconBtn('trash', 'Удалить логотип «' + l.name + '»', e => { e.stopPropagation(); deleteCompanyLogo(l.id); }, 'sm partner-del');
+    return h('div', { class: 'partner-cell' }, b, del);
+  };
+  const body = h('div', {},
+    h('div', { class: 'sheet-group' },
+      list.length ? h('div', { class: 'partner-grid' }, list.map(cell)) : null,
+      btn('btn btn-outline btn-sm', 'upload-simple', 'Загрузить логотип', () => uploadCompanyLogo()),
+      h('p', { class: 'sheet-note', text: 'PNG с прозрачным фоном или SVG, подойдёт и картинка на ровном фоне — ' +
+        'фон уберётся, поля обрежутся. Логотипы хранятся только на этом устройстве и пригодятся для следующих вакансий.' })));
+  openSheet('Логотип компании', body);
+}
+
+/* Форма: «Название / Логотип» над полем компании. */
+function buildCompanyField(slide, index) {
+  const logo = slide.opts.companyMode === 'logo';
+  const mode = segControl([['text', 'Название'], ['logo', 'Логотип']], logo ? 'logo' : 'text', v => {
+    pushUndo();
+    if (v === 'logo') slide.opts.companyMode = 'logo';
+    else delete slide.opts.companyMode;
+    commit({ panel: true });
+    if (v === 'logo' && !slide.opts.companyLogo) openCompanyLogoSheet();
+  }, 'Компания: название или логотип');
+  const head = h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Компания' }), mode);
+  if (!logo) {
+    return h('div', { class: 'company-field' }, head, buildField(slide, 'company', index));
+  }
+  const l = slide.opts.companyLogo && companyLogos.get(slide.opts.companyLogo);
+  const pick = h('button', { type: 'button', class: 'btn btn-outline btn-sm collab-pick' },
+    l ? h('span', { class: 'partner-chip company' }, h('img', { src: l.asset.preview, alt: '' })) : iconSpan('upload-simple'),
+    l ? l.name : (slide.opts.companyLogo ? 'Логотипа нет на этом устройстве' : 'Выбрать логотип'));
+  pick.addEventListener('click', () => openCompanyLogoSheet());
+  return h('div', { class: 'company-field' }, head,
+    h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Логотип' }), pick),
+    switchRow('Одним цветом (синим)', Boolean(slide.opts.logoTint), v => setOpt('logoTint', v)));
+}
+
 /* ------------------------------------------------------------------ фото */
 
 /* Раскодирование через <img>, а не createImageBitmap: <img> везде учитывает
@@ -617,8 +1024,8 @@ const ADJ_SMALL = 640;             // копия для миниатюр и дл
 const ADJ_BAND = 256;              // строк за один getImageData — меньше памяти на больших фото
 const adjCache = new Map();        // `${photoId}|${сигнатура}` → canvas, по давности использования
 
-function photoAdj(slide) {
-  const a = slide && slide.photo && slide.photo.adj;
+function photoAdj(slide, ph = slide && slide.photo) {
+  const a = ph && ph.adj;
   return a && ADJ_KEYS.some(k => a[k]) ? a : null;
 }
 function adjSig(a) { return ADJ_KEYS.map(k => a[k] || 0).join(','); }
@@ -675,11 +1082,11 @@ function freeCanvas(c) { if (c) { c.width = 0; c.height = 0; } }
 /* То, что рисуется в слоте фото на превью: оригинал или исправленная копия.
    small — хватит копии поменьше (миниатюра; превью, пока тянут ползунок:
    полный пересчёт на телефоне — заметная доля секунды). */
-function slidePhoto(slide, m, small) {
+function slidePhoto(slide, m, small, ph = slide.photo) {
   if (!m) return null;
-  const a = !isVideoMedia(m) && !state.adjOff && photoAdj(slide);
+  const a = !isVideoMedia(m) && !state.adjOff && photoAdj(slide, ph);
   if (!a) return m.prev;
-  const key = slide.photo.id + (small ? '|s|' : '|') + adjSig(a);
+  const key = ph.id + (small ? '|s|' : '|') + adjSig(a);
   let c = adjCache.get(key);
   if (c) adjCache.delete(key);
   else c = adjustImage(small ? m.small || (m.small = downscale(m.prev, ADJ_SMALL)) : m.prev, a);
@@ -763,7 +1170,9 @@ async function importPhoto(file) {
   if (Math.max(w, h) > PHOTO_MAX || !plain) {
     const big = downscale(img, PHOTO_MAX);
     fw = big.width; fh = big.height;
-    blob = await canvasToBlob(big, 'image/jpeg', 0.92) || file;
+    // PNG и WebP могут быть с прозрачностью (вырезанный фон) — остаются PNG
+    const alpha = plain && /png|webp/.test(file.type);
+    blob = await canvasToBlob(big, alpha ? 'image/png' : 'image/jpeg', 0.92) || file;
     big.width = big.height = 0;
   }
   const prev = downscale(img, PREVIEW_MAX);
@@ -1169,7 +1578,17 @@ async function recordVideoSlide(slide, index, onProgress, story = false) {
 /* ------------------------------------------------------------- проекты */
 
 function newSlide(layout) {
-  return { id: newId(), layout, fields: {}, opts: {}, size: {}, photo: null };
+  const L = LAYOUTS[layout];
+  return { id: newId(), layout, fields: L && L.defaults ? L.defaults() : {}, opts: {}, size: {}, photo: null };
+}
+
+/* Перешли на макет со значениями по умолчанию (погода) — заполняем пустые поля. */
+function fillDefaults(slide) {
+  const L = layoutOf(slide);
+  if (!L.defaults) return;
+  for (const [key, value] of Object.entries(L.defaults())) {
+    if (!(slide.fields[key] || '').trim()) slide.fields[key] = value;
+  }
 }
 
 function currentSlide() {
@@ -1204,9 +1623,6 @@ function setPhotoAt(slide, k, value) {
   if (more.some(Boolean)) slide.more = more;
   else delete slide.more;
 }
-function photoIds(slide) {
-  return [slide.photo, ...(slide.more || [])].filter(p => p && p.id).map(p => p.id);
-}
 
 function readDrafts() {
   const list = readJson(STORE_DRAFTS, []);
@@ -1232,14 +1648,57 @@ function normalizeSlides(slides) {
     ...(s.fmt && typeof s.fmt === 'object' && Object.keys(s.fmt).length ? { fmt: Object.assign({}, s.fmt) } : {}),
     opts: Object.assign({}, s.opts),
     size: Object.assign({}, s.size),
-    photo: s.photo && s.photo.id ? Object.assign({ id: String(s.photo.id), zoom: Number(s.photo.zoom) || 1,
-      x: Number(s.photo.x) || 0, y: Number(s.photo.y) || 0 },
-      s.photo.end > 0 ? { start: Number(s.photo.start) || 0, end: Number(s.photo.end) } : {},
-      normalizeAdj(s.photo.adj) ? { adj: normalizeAdj(s.photo.adj) } : {},
-      normalizeTurn(s.photo)) : null,
+    photo: normalizePhotoData(s.photo),
+    ...(Array.isArray(s.cells) ? { cells: s.cells.slice(0, 16).map(normalizePhotoData),
+      cell: Math.max(0, Math.floor(Number(s.cell) || 0)) } : {}),
     ...(Array.isArray(s.more) && s.more.some(p => p && p.id) ? { more: s.more.slice(0, 3).map(p => p && p.id
       ? { id: String(p.id), zoom: Number(p.zoom) || 1, x: Number(p.x) || 0, y: Number(p.y) || 0 } : null) } : {}),
-  }));
+  })).map(syncCells);
+}
+
+function normalizePhotoData(p) {
+  return p && p.id ? Object.assign({ id: String(p.id), zoom: Number(p.zoom) || 1,
+    x: Number(p.x) || 0, y: Number(p.y) || 0 },
+    p.end > 0 ? { start: Number(p.start) || 0, end: Number(p.end) } : {},
+    normalizeAdj(p.adj) ? { adj: normalizeAdj(p.adj) } : {},
+    normalizeTurn(p)) : null;
+}
+
+/*
+ * Коллаж: slide.cells[i] — фото ячейки (объект того же вида, что slide.photo),
+ * slide.cell — выбранная ячейка. slide.photo всегда = фото выбранной ячейки,
+ * поэтому вкладка «Фото», жесты и коррекция работают как с одним фото;
+ * syncCells переносит его в cells перед отрисовкой, сохранением и снимком.
+ */
+function isCollage(slide) { return Boolean(layoutOf(slide).collage); }
+function cellIndex(slide) {
+  const n = Math.max(layoutOf(slide).collage ? collageCells(slide, layoutOf(slide)).length : 1, 1);
+  return clamp(Math.floor(Number(slide.cell) || 0), 0, n - 1);
+}
+function cellList(slide) {
+  const n = collageCells(slide, layoutOf(slide)).length;
+  const list = Array.from({ length: Math.max(n, (slide.cells || []).length) }, (_, i) => (slide.cells && slide.cells[i]) || null);
+  list[cellIndex(slide)] = slide.photo || null;
+  return list;
+}
+function syncCells(slide) {
+  if (slide && isCollage(slide)) {
+    slide.cells = cellList(slide);
+    slide.cell = cellIndex(slide);
+  }
+  return slide;
+}
+function selectCell(slide, i) {
+  syncCells(slide);
+  slide.cell = clamp(i, 0, collageCells(slide, layoutOf(slide)).length - 1);
+  slide.photo = slide.cells[slide.cell] || null;
+}
+/* Все фото слайда (для загрузки из хранилища и чистки неиспользуемых). */
+function slidePhotoIds(slide) {
+  const ids = new Set();
+  if (slide.photo && slide.photo.id) ids.add(slide.photo.id);
+  for (const p of [...(slide.cells || []), ...(slide.more || [])]) if (p && p.id) ids.add(p.id);
+  return [...ids];
 }
 
 function autoName(p) {
@@ -1276,6 +1735,7 @@ function createProject(rubricId) {
   p.name = autoName(p);
   openProject(p);
   saveProject();
+  track('project_create', { rubric: r.id, project: rubricProject(r) });
 }
 
 function openDraft(id) {
@@ -1286,18 +1746,20 @@ function openDraft(id) {
               slides: normalizeSlides(d.data.slides) };
   if (!p.slides.length) p.slides = rubricOf(p).slides.map(newSlide);
   openProject(p);
+  track('project_open', { rubric: p.rubric, slides: p.slides.length });
 }
 
 function openProject(p) {
   freeMedia();
   state.project = p;
+  state.hubProject = rubricProject(rubricOf(p));   // «назад» из редактора — на экран этого проекта
   state.current = 0;
   state.undo = [];
   state.redo = [];
   state.overflow = [];
   state.tab = 'slide';
   showEditor();
-  const ids = p.slides.flatMap(photoIds);
+  const ids = p.slides.flatMap(slidePhotoIds);
   if (ids.length) ensureMedia(p.id, ids).then(() => { if (state.project === p) { invalidateThumbs(); refreshEditor(); } });
 }
 
@@ -1361,7 +1823,7 @@ function restoreSnapshot(snap) {
   state.project.slides = normalizeSlides(d.slides);
   state.current = clamp(d.current || 0, 0, state.project.slides.length - 1);
   lastUndoKey = null;
-  const ids = state.project.slides.flatMap(photoIds);
+  const ids = state.project.slides.flatMap(slidePhotoIds);
   ensureMedia(state.project.id, ids).then(() => { invalidateThumbs(); scheduleRender(); });
   refreshEditor(true);
   scheduleSave();
@@ -1457,6 +1919,7 @@ function changeLayout(layout, index = state.current) {
   if (slide.layout === layout) return;
   pushUndo();
   slide.layout = layout;
+  fillDefaults(slide);
   if (!LAYOUTS[layout].photo) { /* фото остаётся в данных — вернётся при смене обратно */ }
   commit({ structure: true });
 }
@@ -1730,11 +2193,34 @@ function setTone(on) {
   commit({ panel: true });
 }
 
+/* Свой фирменный цвет: включает тон; кремовый = без toneColor. */
+function setToneColor(hex) {
+  const slide = currentSlide();
+  pushUndo('tone:' + slide.id);
+  slide.opts.tone = 'brand';
+  if (!hex || hex.toLowerCase() === BRAND_CREAM.toLowerCase()) delete slide.opts.toneColor;
+  else slide.opts.toneColor = hex;
+  scheduleRender();
+  scheduleSave();
+}
+
+/* Новогоднее оформление (ветки, шар, лента) — на слайд. */
+function setNewYear(on) {
+  const slide = currentSlide();
+  pushUndo();
+  if (on) slide.opts.theme = 'ny';
+  else delete slide.opts.theme;
+  commit({ panel: true });
+}
+
 function setToneAll(on) {
   pushUndo();
+  const color = currentSlide().opts.toneColor;
   for (const slide of state.project.slides) {
-    if (on) slide.opts.tone = 'brand';
-    else delete slide.opts.tone;
+    if (on) {
+      slide.opts.tone = 'brand';
+      if (color) slide.opts.toneColor = color; else delete slide.opts.toneColor;
+    } else delete slide.opts.tone;
   }
   commit({ panel: true });
   say(on ? 'Фирменный цвет — на всех слайдах' : 'Фирменный цвет убран со всех слайдов');
@@ -1755,12 +2241,22 @@ async function addPhotos(files, startIndex = state.current, startSlot = 0) {
   const list = [...files].filter(f => f && (/^image\//.test(f.type || 'image/') || isVideoFile(f) ||
     /\.hei[cf]$/i.test(f.name || '') || f.type === 'application/octet-stream'));
   if (!list.length) return;
+  track('photos', { n: list.length, videos: list.filter(isVideoFile).length });
   const slides = state.project.slides;
+  // места под фото: [слайд, ячейка коллажа или -1]; в коллаже первое фото — в выбранную ячейку, остальные — в пустые
   const targets = [];
   for (let i = startIndex; i < slides.length && targets.length < list.length; i++) {
-    for (let k = i === startIndex ? startSlot : 0; k < photoSlots(layoutOf(slides[i])); k++) {
-      if ((i === startIndex && k === startSlot) || !photoAt(slides[i], k)) targets.push([i, k]);
-    }
+    const sl = slides[i], Ls = layoutOf(sl);
+    if (!Ls.photo) continue;
+    if (Ls.collage) {
+      const cells = cellList(sl), act = cellIndex(sl);
+      if (i === startIndex) targets.push([i, act]);
+      cells.slice(0, collageCells(sl, Ls).length).forEach((c, ci) => { if (!c && !(i === startIndex && ci === act)) targets.push([i, ci]); });
+    } else if (photoSlots(Ls) > 1) {
+      for (let k = i === startIndex ? startSlot : 0; k < photoSlots(Ls); k++) {
+        if ((i === startIndex && k === startSlot) || !photoAt(sl, k)) targets.push([i, -1, k]);
+      }
+    } else if (i === startIndex || !sl.photo) targets.push([i, -1]);
   }
   pushUndo();
   stopPlayback();
@@ -1769,21 +2265,33 @@ async function addPhotos(files, startIndex = state.current, startSlot = 0) {
   const cardLayout = rubricOf().card;
   for (const file of list) {
     let id;
-    try { id = await importMedia(file); } catch (err) { failed++; say(err.message); continue; }
-    let next = targets.shift();
-    if (next === undefined) {
+    try { id = await importMedia(file); } catch (err) {
+      failed++;
+      track('load_error', { what: 'фото', msg: String(err.message || err).slice(0, 120) + ' · ' + (file.type || (file.name || '').split('.').pop() || '?') });
+      say(err.message);
+      continue;
+    }
+    let slot = targets.shift();
+    if (!slot) {
       if (!LAYOUTS[cardLayout].photo) { failed++; continue; }
       const slide = newSlide(cardLayout);
       state.project.slides.push(slide);
       const at = state.project.slides.length - 1;
-      for (let k = 1; k < photoSlots(LAYOUTS[cardLayout]); k++) targets.push([at, k]);
-      next = [at, 0];
+      if (LAYOUTS[cardLayout].collage) {
+        for (let ci = 1; ci < collageCells(slide, LAYOUTS[cardLayout]).length; ci++) targets.push([at, ci]);
+        slot = [at, 0];
+      } else {
+        for (let k = 1; k < photoSlots(LAYOUTS[cardLayout]); k++) targets.push([at, -1, k]);
+        slot = [at, -1];
+      }
     }
-    const [idx, slot] = next;
+    const [idx, cell, place = 0] = slot;
     const target = state.project.slides[idx];
     const m = media.get(id);
-    if (slot && isVideoMedia(m)) { failed++; say('Видео можно поставить только в первое место под фото'); continue; }
-    setPhotoAt(target, slot, { id, zoom: 1, x: 0, y: 0 });
+    if (cell >= 0 && isVideoMedia(m)) { failed++; say('В коллаже только фото'); continue; }
+    if (place && isVideoMedia(m)) { failed++; say('Видео можно поставить только в первое место под фото'); continue; }
+    if (cell >= 0) selectCell(target, cell);
+    setPhotoAt(target, place, { id, zoom: 1, x: 0, y: 0 });
     if (isVideoMedia(m)) {
       target.photo.start = 0;
       target.photo.end = Math.min(m.duration, videoLimit(target));
@@ -1842,15 +2350,16 @@ function autoFit(index = state.current) {
     t = Math.max(FIT_MIN, Math.round((t - 0.02) * 100) / 100);
     b = Math.max(FIT_MIN, Math.round((b - 0.02) * 100) / 100);
   }
-  slide.size = { title: t, body: b };
+  slide.size = Object.assign({}, slide.size, { title: t, body: b });
   if (test(slide.size)) say('Даже мельче не помещается — сократите текст или перенесите часть на новый слайд');
-  else say('Готово: кегль ' + Math.round(b * 100) + '%');
+  else say('Готово: текст уменьшен до ' + Math.round(b * 100) + '% от макета');
   commit({ panel: true });
 }
 
 /* -------------------------------------------------------------- отрисовка */
 
 function envFor(slide, index, extra = {}) {
+  syncCells(slide);
   const env = Object.assign({
     assets,
     photo: null,
@@ -1867,6 +2376,14 @@ function envFor(slide, index, extra = {}) {
     env.more = slide.more.map(p => {
       const m = p && media.get(p.id);
       return { photo: m ? m.prev : null, transform: p || {} };
+    });
+  }
+  const L = layoutOf(slide);
+  if (L.collage && !('cells' in extra)) {
+    const small = state.adjDrag || env.k * L.W < ADJ_SMALL;
+    env.cells = cellList(slide).slice(0, collageCells(slide, L).length).map(p => {
+      const m = p && media.get(p.id);
+      return { photo: m ? slidePhoto(slide, m, small, p) : null, transform: p || {} };
     });
   }
   return env;
@@ -1906,6 +2423,25 @@ function stageBox() {
   return { w: Math.max(40, w), h: Math.max(40, hh) };
 }
 
+/* текстовое описание холста для скринридеров: номер, макет и тексты слайда */
+function describeStage(slide, L) {
+  const n = state.project.slides.length;
+  const parts = [];
+  for (const k of slideFields(slide, L)) {
+    const t = String(slide.fields[k] || '').replace(/\s+/g, ' ').trim();
+    if (!t || (slide.opts && slide.opts.hidden && slide.opts.hidden[k])) continue;
+    const info = FIELD_INFO[baseKey(k)];
+    parts.push((info ? info.label + ': ' : '') + t);
+  }
+  const label = `Слайд ${state.current + 1} из ${n}, макет «${L.name}». ` +
+    (parts.length ? parts.join('. ') : 'Текст пока не заполнен.') +
+    (slide.photo ? ' Есть фото.' : '');
+  if (el.stageCanvas.getAttribute('aria-label') !== label) {
+    el.stageCanvas.setAttribute('role', 'img');
+    el.stageCanvas.setAttribute('aria-label', label);
+  }
+}
+
 function renderStage() {
   const slide = currentSlide();
   if (!slide) return;
@@ -1917,8 +2453,9 @@ function renderStage() {
   const cssH = Math.round(cssW * L.H / L.W);
   el.stageCanvas.style.width = cssW + 'px';
   el.stageCanvas.style.height = cssH + 'px';
-  const res = paintSlide(el.stageCanvas, slide, state.current, cssW);
+  const res = paintSlide(el.stageCanvas, slide, state.current, cssW, { cellMark: true });
   state.lastRender = { res, cssW, cssH, scale: cssW / L.W, layout: L };
+  describeStage(slide, L);
   state.overflow[state.current] = Boolean(res.overflow);
   renderOverlay();
   renderTextMarks();
@@ -1978,14 +2515,16 @@ function renderOverlay() {
     return;
   }
   if (!hasPhoto) {
-    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : (isWide() ? 'Добавить фото или видео' : 'Фото или видео'), e => {
+    const tiny = L.collage && area.w * r.scale < 220;
+    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
     });
+    pill.setAttribute('aria-label', 'Добавить фото');
     // рядом — ссылка на Picta.cc (там можно подобрать или сделать фото)
     const picta = h('a', { class: 'photo-pill picta-pill', href: PICTA_URL, target: '_blank', rel: 'noopener',
       onclick: e => e.stopPropagation() }, iconSpan('picta'), document.createTextNode('Picta.cc'));
-    const pills = h('div', { class: 'photo-pills' }, pill, picta);
+    const pills = h('div', { class: 'photo-pills' }, pill, L.collage ? null : picta);
     pills.style.left = cx + 'px';
     pills.style.top = cy + 'px';
     el.stageOverlay.append(pills);
@@ -2064,7 +2603,7 @@ function scheduleThumbs() {
 }
 
 function slideSig(slide, index) {
-  const m = photoIds(slide).filter(id => media.has(id)).length;
+  const m = slidePhotoIds(slide).map(id => media.has(id) ? 1 : 0).join('');
   return JSON.stringify(slide) + '|' + m + '|' + state.fontsVersion + '|' + cardNo(index);
 }
 
@@ -2192,7 +2731,7 @@ function syncSlideSelection(scroll) {
  * FONT_FAMILY) и выбиваются из заголовка — предупреждаем под полем и в
  * плашке под превью. Шрифт, загруженный вручную, не проверяем.
  */
-const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter',
+const FONT_NAMES = { title: 'Bravo Pro', display: 'Nauryz Red Keds', body: 'Inter', accent: 'Raleway',
   tdemi: 'Franklin Gothic', tcond: 'Franklin Gothic', tnews: 'Dela Gothic One', titalic: 'Ubuntu' };
 
 function glyphIssues(slide, texts) {
@@ -2258,7 +2797,8 @@ function colorLum(css) {
 function contrastIssues(slide, index, over = null) {
   const L = layoutOf(slide);
   const m = L.photo && slideMedia(slide);
-  if (!m) return [];
+  // WE Sport: тексты на плашках, слово на фоне бледное нарочно
+  if (!m || L.sport) return [];
   const s = over ? Object.assign({}, slide, {
     opts: Object.assign({}, slide.opts, over.opts),
     photo: Object.assign({}, slide.photo, over.adj ? { adj: over.adj } : {}),
@@ -2526,6 +3066,14 @@ function inArea(a, pt) {
   return pt.x >= a.x && pt.x <= a.x + a.w && pt.y >= a.y && pt.y <= a.y + a.h;
 }
 
+/* Ячейка коллажа под точкой (в единицах макета) или -1. */
+function cellAt(pt) {
+  const r = state.lastRender;
+  const cells = r && r.res.cells;
+  if (!cells) return -1;
+  return cells.findIndex(c => pt.x >= c.x && pt.x < c.x + c.w && pt.y >= c.y && pt.y < c.y + c.h);
+}
+
 function pinchDistance() {
   const pts = [...pointers.values()];
   return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2553,6 +3101,15 @@ function wireStage() {
     try { stage.setPointerCapture(e.pointerId); } catch { /* ок */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const slide = currentSlide();
+    if (isCollage(slide) && pointers.size === 1) {
+      // нажали на другую ячейку коллажа — она становится выбранной (дальше тянем/масштабируем её)
+      const c = cellAt(toDesign(e.clientX, e.clientY));
+      if (c >= 0 && c !== cellIndex(slide)) {
+        selectCell(slide, c);
+        renderStage();
+        renderPanel();
+      }
+    }
     if (pointers.size === 2) {
       // щипок — то фото, на котором начали жест
       const k = gesture && gesture.slot > 0 ? gesture.slot : 0;
@@ -2791,10 +3348,10 @@ function richToHtml(text, runs, explicit = false) {
       // цвет и маркер в поле — «экранными» цветами (UI_*): кремовый на белом
       // поле не прочитать; на слайде они станут фирменными (см. render.js)
       const open = (f & MARK ? `<span style="background-color:${UI_MARK}">` : '') +
-        (f & RED ? `<span style="color:${UI_RED}">` : f & CREAM ? `<span style="color:${UI_CREAM}">` : '') +
+        (f & CUSTOM ? `<span style="color:${customColor(f)}">` : f & RED ? `<span style="color:${UI_RED}">` : f & CREAM ? `<span style="color:${UI_CREAM}">` : '') +
         (f & BOLD ? '<b>' : '') + (f & ITALIC ? '<i>' : '');
       const close = (f & ITALIC ? '</i>' : '') + (f & BOLD ? '</b>' : '') +
-        (f & (RED | CREAM) ? '</span>' : '') + (f & MARK ? '</span>' : '');
+        (f & (RED | CREAM | CUSTOM) ? '</span>' : '') + (f & MARK ? '</span>' : '');
       html += open + piece + close;
     }
   }
@@ -2808,6 +3365,7 @@ function readRich(root) {
   let text = '';
   const flags = [];
   let softBreak = false;   // последний \n — от <br>/конца блока: в конце поля он не виден
+  const baseColor = getComputedStyle(root).color;
   const add = (str, f) => { text += str; for (let k = 0; k < str.length; k++) flags.push(f); };
   const flagsOf = node => {
     const cs = getComputedStyle(node);
@@ -2815,6 +3373,7 @@ function readRich(root) {
     let f = (w >= 600 ? BOLD : 0) | (/italic|oblique/.test(cs.fontStyle) ? ITALIC : 0);
     if (sameColor(cs.color, UI_RED)) f |= RED;
     else if (sameColor(cs.color, UI_CREAM)) f |= CREAM;
+    else if (rgbOf(cs.color) && !sameColor(cs.color, baseColor)) f = withCustomColor(f, hexOf(cs.color));
     // фон не наследуется — ищем плашку маркера у предков до самого поля
     for (let n = node; n && n !== root; n = n.parentElement) {
       if (sameColor(getComputedStyle(n).backgroundColor, UI_MARK)) { f |= MARK; break; }
@@ -2972,15 +3531,14 @@ function buildRichField(slide, key, label, ph, info, mode = 'full') {
   const tools = h('span', { class: 'fmt-tools', role: 'toolbar', 'aria-label': 'Начертание' },
     mode === 'full' ? fmtButton(editor, 'bold', 'Ж', 'Жирный (⌘B)') : null,
     mode === 'full' ? fmtButton(editor, 'italic', 'К', 'Курсив (⌘I)') : null,
-    fmtButton(editor, 'red', null, 'Красный'),
-    fmtButton(editor, 'cream', null, 'Кремовый'),
-    fmtButton(editor, 'marker', 'А', 'Маркер — кремовая плашка за словами'),
-    fmtButton(editor, 'plain', 'Обычный', 'Обычный — убрать выделение'));
-  const tip = mode === 'full' ? 'Выделите слова и нажмите «Ж», «К», цвет или маркер.' : 'Выделите слова и выберите цвет или маркер.';
+    fmtColorButton(editor),
+    fmtButton(editor, 'marker', 'А', 'Маркер — кремовая плашка за словами'));
+  // повторное нажатие на цвет / маркер / Ж / К снимает его — отдельной кнопки «Обычный» нет;
+  // у заголовков подсказки под полем нет
   return h('div', { class: 'field rich-field' },
     h('span', { class: 'field-label' }, h('span', { text: label }), tools),
     editor,
-    h('span', { class: 'field-hint', text: (info.hint ? info.hint + '. ' : '') + tip }));
+    mode === 'full' ? h('span', { class: 'field-hint', text: 'Выделите слова и нажмите «Ж», «К», цвет или маркер.' }) : null);
 }
 
 /* Экранные цвета выделения в поле (на слайде — ACCENT_RED / BRAND_CREAM). */
@@ -2994,6 +3552,10 @@ function rgbOf(color) {
   const parts = r[1].split(',').map(v => parseFloat(v));
   if (parts.length > 3 && parts[3] === 0) return '';   // прозрачный
   return parts.slice(0, 3).map(Math.round).join(',');
+}
+function hexOf(color) {
+  const x = rgbOf(color);
+  return x ? '#' + x.split(',').map(v => (+v).toString(16).padStart(2, '0')).join('') : '';
 }
 function sameColor(a, b) { const x = rgbOf(a); return Boolean(x) && x === rgbOf(b); }
 
@@ -3014,9 +3576,46 @@ function fmtButton(editor, cmd, text, title) {
   return b;
 }
 
+/* Кнопка «любой цвет»: системная палитра (input type=color) поверх значка.
+   Выделение запоминаем при нажатии — палитра забирает фокус у поля. */
+function fmtColorButton(editor) {
+  const input = h('input', { type: 'color', value: '#ff5a1f', tabindex: '-1', 'aria-label': 'Любой цвет' });
+  const b = h('label', { class: 'fmt-btn fmt-custom', title: 'Любой цвет — выбрать из палитры (ещё раз — снять)' },
+    h('span', { class: 'fmt-dot', 'aria-hidden': 'true' }), input);
+  const keep = () => {
+    const sel = window.getSelection();
+    if (sel.rangeCount && editor.contains(sel.anchorNode)) {
+      const r = sel.getRangeAt(0).cloneRange();
+      editor._pick = r;
+      if (!sel.isCollapsed) editor._sel = r;
+    }
+  };
+  const restore = () => {
+    const sel = window.getSelection();
+    editor.focus({ preventScroll: true });
+    if (editor._pick) { sel.removeAllRanges(); sel.addRange(editor._pick); }
+  };
+  input.addEventListener('pointerdown', keep);
+  input.addEventListener('click', e => {
+    keep();
+    // цвет уже стоит — повторное нажатие снимает его, как у остальных кнопок
+    if (b.classList.contains('on')) {
+      e.preventDefault();
+      restore();
+      applyFormat(editor, 'color', false, getComputedStyle(editor).color);
+    }
+  });
+  input.addEventListener('change', () => {
+    restore();
+    applyFormat(editor, 'color', false, input.value);
+    b.style.setProperty('--picked', input.value);
+  });
+  return b;
+}
+
 /* fromPopup — нажали во всплывающей панели у выделения: если касание успело
    сбросить выделение, возвращаем последнее непустое (editor._sel). */
-function applyFormat(editor, cmd, fromPopup = false) {
+function applyFormat(editor, cmd, fromPopup = false, value = '') {
   const sel = window.getSelection();
   const lost = document.activeElement !== editor || !sel.rangeCount || !editor.contains(sel.anchorNode);
   if (lost || (fromPopup && sel.isCollapsed)) {
@@ -3038,7 +3637,7 @@ function applyFormat(editor, cmd, fromPopup = false) {
     if (document.queryCommandState('bold')) document.execCommand('bold');
     if (document.queryCommandState('italic')) document.execCommand('italic');
     css(true);
-    if (sameColor(fore(), UI_RED) || sameColor(fore(), UI_CREAM)) document.execCommand('foreColor', false, base);
+    if (rgbOf(fore()) && !sameColor(fore(), base)) document.execCommand('foreColor', false, base);
     if (sameColor(back(), UI_MARK)) document.execCommand('hiliteColor', false, 'transparent');
     css(false);
   } else if (cmd === 'red' || cmd === 'cream') {
@@ -3046,6 +3645,11 @@ function applyFormat(editor, cmd, fromPopup = false) {
     const want = cmd === 'red' ? UI_RED : UI_CREAM;
     css(true);
     document.execCommand('foreColor', false, sameColor(fore(), want) ? base : want);
+    css(false);
+  } else if (cmd === 'color') {
+    // произвольный цвет из палитры (value — #rrggbb)
+    css(true);
+    document.execCommand('foreColor', false, value);
     css(false);
   } else if (cmd === 'marker') {
     css(true);
@@ -3061,7 +3665,7 @@ function applyFormat(editor, cmd, fromPopup = false) {
 /* Подсветка «Ж» / «К» по месту курсора; запоминаем выделение, чтобы
    вернуть его, если нажатие на кнопку всё-таки сняло фокус (iOS). */
 function syncFmtButtons() {
-  scheduleFmtPopup();
+  scheduleFmtDock();
   const ed = document.activeElement;
   if (!ed || !ed.classList || !ed.classList.contains('rich')) return;
   const sel = window.getSelection();
@@ -3076,92 +3680,162 @@ function syncFmtButtons() {
 function syncFmtStates(ed) {
   const wrap = ed.closest('.rich-field');
   const val = c => { try { return document.queryCommandValue(c); } catch { return ''; } };
-  for (const cmd of ['bold', 'italic', 'red', 'cream', 'marker']) {
+  const fore = val('foreColor');
+  const custom = rgbOf(fore) && !sameColor(fore, getComputedStyle(ed).color) && !sameColor(fore, UI_RED) && !sameColor(fore, UI_CREAM);
+  const cb = wrap && wrap.querySelector('.fmt-custom');
+  if (cb) {
+    cb.classList.toggle('on', Boolean(custom));
+    if (custom) cb.querySelector('input').value = hexOf(fore);
+  }
+  if (fmtDock) {
+    fmtDock._colorBtn.style.setProperty('--sw', custom ? hexOf(fore) : '');
+    fmtDock._colorBtn.classList.toggle('has', Boolean(custom));
+    fmtDock.querySelectorAll('.dock-swatch[data-color]').forEach(b => b.classList.toggle('on', Boolean(custom) && sameColor(fore, b.dataset.color)));
+  }
+  for (const cmd of ['bold', 'italic', 'marker']) {
     let on = false;
     try {
-      if (cmd === 'red') on = sameColor(val('foreColor'), UI_RED);
-      else if (cmd === 'cream') on = sameColor(val('foreColor'), UI_CREAM);
-      else if (cmd === 'marker') on = sameColor(val('hiliteColor') || val('backColor'), UI_MARK);
+      if (cmd === 'marker') on = sameColor(val('hiliteColor') || val('backColor'), UI_MARK);
       else on = document.queryCommandState(cmd);
     } catch { /* нет */ }
-    for (const b of [wrap && wrap.querySelector('.fmt-' + cmd), fmtPopup && fmtPopup.querySelector('.fmt-' + cmd)]) {
+    for (const b of [wrap && wrap.querySelector('.fmt-' + cmd), fmtDock && fmtDock.querySelector('.fmt-' + cmd)]) {
       if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     }
   }
 }
 
 /*
- * Всплывающая панель «Ж · К · Обычный» у выделенного текста — на телефоне.
- * В системное меню (Вырезать / Копировать / Вставить) свои пункты не
- * добавить, а наши кнопки над полем оно закрывает. Поэтому своя панель:
- * под выделением (системное меню встаёт над ним, «ручки» — прямо под
- * текстом), а если снизу не помещается — над системным меню или у нижнего
- * края видимой области. Кнопки срабатывают на касание (pointerdown) и
- * отменяют его — так выделение и клавиатура остаются.
+ * Панель форматирования на телефоне — полоса над клавиатурой, пока в поле с
+ * форматированием стоит курсор (вместо кнопок в строке подписи: их закрывает
+ * системное меню выделения). Она — последний ребёнок редактора, а редактор
+ * по высоте равен видимой области, поэтому полоса сама встаёт над клавиатурой.
+ * Кнопки срабатывают на pointerdown и отменяют касание — выделение и
+ * клавиатура остаются. «Цвет» раскрывает второй ряд: готовые цвета,
+ * «убрать цвет» и системная палитра (любой цвет).
  */
-let fmtPopup = null;
-let fmtPopupEditor = null;
-let fmtPopupFrame = 0;
-const POPUP_BELOW = 34;   // от низа выделения: место под «ручки»
-const POPUP_ABOVE = 64;   // над выделением: место под системное меню
+const DOCK_COLORS = ['#FFFFFF', '#000000', '#FF3B30', '#FF8A00', '#FFD60A', '#4CD964', '#00B2FF', '#AF52DE', '#FF2D92'];
+let fmtDock = null;
+let fmtDockEditor = null;   // поле, к которому относится панель (и пока открыта системная палитра)
+let fmtDockPicking = false;
+let fmtDockFrame = 0;
 
-function buildFmtPopup() {
-  fmtPopup = h('div', { class: 'fmt-pop', role: 'toolbar', 'aria-label': 'Начертание', hidden: true });
-  for (const [cmd, text, title] of [['bold', 'Ж', 'Жирный'], ['italic', 'К', 'Курсив'], ['red', null, 'Красный'],
-    ['cream', null, 'Кремовый'], ['marker', 'А', 'Маркер'], ['plain', 'Обычный', 'Обычный — убрать выделение']]) {
-    const b = h('button', { type: 'button', class: 'fmt-pop-btn fmt-' + cmd, text, title, 'aria-label': title,
-      'aria-pressed': cmd === 'plain' ? null : 'false' });
-    if (cmd === 'red' || cmd === 'cream') b.append(h('span', { class: 'fmt-dot', 'aria-hidden': 'true' }));
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      if (fmtPopupEditor) applyFormat(fmtPopupEditor, cmd, true);
-    });
-    // без этого касание снимает выделение и уводит фокус (Android, iOS)
-    b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-    b.addEventListener('mousedown', e => e.preventDefault());
-    fmtPopup.append(b);
+function useFmtDock() { return isTouch() && !isWide(); }
+
+function dockButton(cls, content, title, act) {
+  const b = h('button', { type: 'button', class: 'dock-btn ' + cls, title, 'aria-label': title }, content);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); act(); });
+  // без этого касание снимает выделение и уводит фокус (Android, iOS)
+  b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  b.addEventListener('mousedown', e => e.preventDefault());
+  return b;
+}
+
+function buildFmtDock() {
+  const ed = () => fmtDockEditor;
+  const fmt = (cmd, value) => { if (ed()) applyFormat(ed(), cmd, false, value); };
+  const colors = h('div', { class: 'dock-colors', hidden: true });
+  const colorBtn = dockButton('dock-color', h('span', { class: 'dock-dot' }), 'Цвет текста', () => {
+    colors.hidden = !colors.hidden;
+    colorBtn.classList.toggle('open', !colors.hidden);
+  });
+  for (const c of DOCK_COLORS) {
+    const b = dockButton('dock-swatch', null, 'Цвет ' + c, () => fmt('color', c));
+    b.style.setProperty('--sw', c);
+    b.dataset.color = c;
+    colors.append(b);
   }
-  document.body.append(fmtPopup);
+  colors.append(dockButton('dock-swatch dock-clear', null, 'Убрать цвет', () => {
+    if (ed()) fmt('color', getComputedStyle(ed()).color);
+  }));
+  // любой цвет — системная палитра; она забирает фокус у поля, поэтому цвет
+  // ставим не через execCommand, а прямо в сохранённые отрезки (pickColorInto)
+  const input = h('input', { type: 'color', value: '#ff5a1f', 'aria-label': 'Любой цвет' });
+  const any = h('label', { class: 'dock-swatch dock-any', title: 'Любой цвет' }, input);
+  input.addEventListener('pointerdown', () => {
+    const e = ed();
+    const sel = window.getSelection();
+    if (!e) return;
+    const r = sel.rangeCount && e.contains(sel.anchorNode) && !sel.isCollapsed ? sel.getRangeAt(0) : e._sel;
+    e._pick = r ? r.cloneRange() : null;
+    fmtDockPicking = true;
+  });
+  input.addEventListener('change', () => {
+    const e = fmtDockEditor;
+    fmtDockPicking = false;
+    if (e && e._pick) pickColorInto(e, e._pick, input.value);
+    syncFmtDock();
+  });
+  input.addEventListener('blur', () => setTimeout(() => { fmtDockPicking = false; syncFmtDock(); }, 400));
+  colors.append(any);
+  const main = h('div', { class: 'dock-main' },
+    dockButton('dock-bold fmt-bold', 'Ж', 'Жирный', () => fmt('bold')),
+    dockButton('dock-italic fmt-italic', 'К', 'Курсив', () => fmt('italic')),
+    dockButton('dock-marker fmt-marker', 'А', 'Маркер', () => fmt('marker')),
+    colorBtn,
+    h('span', { class: 'dock-gap' }),
+    dockButton('dock-done', 'Готово', 'Готово — убрать клавиатуру', () => {
+      colors.hidden = true;
+      colorBtn.classList.remove('open');
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }));
+  fmtDock = h('div', { class: 'fmt-dock', role: 'toolbar', 'aria-label': 'Оформление текста', hidden: true }, colors, main);
+  fmtDock._colors = colors;
+  fmtDock._colorBtn = colorBtn;
+  el.editor.append(fmtDock);
 }
 
-function scheduleFmtPopup() {
-  if (fmtPopupFrame) return;
-  fmtPopupFrame = requestAnimationFrame(() => { fmtPopupFrame = 0; placeFmtPopup(); });
+function scheduleFmtDock() {
+  if (fmtDockFrame) return;
+  fmtDockFrame = requestAnimationFrame(() => { fmtDockFrame = 0; syncFmtDock(); });
 }
 
-function hideFmtPopup() {
-  if (fmtPopup && !fmtPopup.hidden) fmtPopup.hidden = true;
-  fmtPopupEditor = null;
-}
-
-function placeFmtPopup() {
+function syncFmtDock() {
   const ed = document.activeElement;
-  const sel = window.getSelection();
-  const ok = isTouch() && ed && ed.classList && ed.classList.contains('rich') && sel.rangeCount &&
-    !sel.isCollapsed && ed.contains(sel.anchorNode) && ed.contains(sel.focusNode);
-  if (!ok) { hideFmtPopup(); return; }
-  const box = sel.getRangeAt(0).getBoundingClientRect();
-  if (!box.width && !box.height) { hideFmtPopup(); return; }
-  if (!fmtPopup) buildFmtPopup();
-  fmtPopupEditor = ed;
-  // у заголовков нет «Ж» и «К»
-  const colorOnly = ed.dataset.mode === 'color';
-  fmtPopup.querySelectorAll('.fmt-bold, .fmt-italic').forEach(b => { b.hidden = colorOnly; });
-  fmtPopup.hidden = false;
-  syncFmtStates(ed);
-  const pw = fmtPopup.offsetWidth, ph = fmtPopup.offsetHeight;
-  // видимая область (над клавиатурой) — в координатах страницы, как у position: fixed
-  const vv = window.visualViewport;
-  const vTop = vv ? vv.offsetTop : 0, vLeft = vv ? vv.offsetLeft : 0;
-  const vBottom = vTop + (vv ? vv.height : window.innerHeight);
-  const vRight = vLeft + (vv ? vv.width : window.innerWidth);
-  let top = box.bottom + POPUP_BELOW;
-  if (top + ph > vBottom - 6) {
-    top = box.top - POPUP_ABOVE - ph;
-    if (top < vTop + 6) top = vBottom - ph - 6;
+  const focused = ed && ed.classList && ed.classList.contains('rich') && el.editor.contains(ed);
+  const show = useFmtDock() && (focused || (fmtDockPicking && fmtDockEditor));
+  if (!show) {
+    if (fmtDock && !fmtDock.hidden) {
+      fmtDock.hidden = true;
+      fmtDock._colors.hidden = true;
+      fmtDock._colorBtn.classList.remove('open');
+    }
+    if (!fmtDockPicking) fmtDockEditor = null;
+    return;
   }
-  const left = Math.min(Math.max((box.left + box.right) / 2 - pw / 2, vLeft + 8), vRight - pw - 8);
-  fmtPopup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  if (!fmtDock) buildFmtDock();
+  if (focused) fmtDockEditor = ed;
+  // у заголовков нет «Ж» и «К»
+  const colorOnly = fmtDockEditor.dataset.mode === 'color';
+  fmtDock.querySelectorAll('.dock-bold, .dock-italic').forEach(b => { b.hidden = colorOnly; });
+  fmtDock.hidden = false;
+  if (focused) syncFmtStates(ed);
+}
+
+/*
+ * Цвет в отрезки по диапазону, без фокуса в поле (после системной палитры
+ * iOS не отдаёт фокус обратно, и execCommand не срабатывает). Ставим в
+ * границы диапазона метки, читаем поле, красим символы между ними и
+ * перерисовываем поле из отрезков.
+ */
+function pickColorInto(editor, range, hex) {
+  if (!editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return;
+  const A = '\uE000', B = '\uE001';
+  const end = range.cloneRange(); end.collapse(false);
+  end.insertNode(document.createTextNode(B));
+  const start = range.cloneRange(); start.collapse(true);
+  start.insertNode(document.createTextNode(A));
+  const r = readRich(editor);
+  const flags = (r.runs.length ? r.runs : [[r.text.length, 0]]).flatMap(([len, f]) => Array(len).fill(f));
+  const chars = [...r.text];
+  let i = chars.indexOf(A);
+  chars.splice(i, 1); flags.splice(i, 1);
+  const j = chars.indexOf(B);
+  chars.splice(j, 1); flags.splice(j, 1);
+  if (i < 0 || j < i) return;
+  for (let k = i; k < j; k++) if (chars[k] !== '\n') flags[k] = withCustomColor(flags[k], hex);
+  lastUndoKey = null;
+  editor.innerHTML = richToHtml(chars.join(''), flagsToRuns(flags));
+  editor.dispatchEvent(new Event('input'));
 }
 
 function rangeRow(label, { min, max, step = 1, value, unit = '', onInput, onChange, key }) {
@@ -3233,7 +3907,9 @@ function buildSlideForm() {
 
   // тексты
   const fields = h('div', { class: 'section' });
-  for (const key of L.fields) fields.append(buildField(slide, key, i));
+  if (L.sport) fields.append(buildSportPicker(slide));
+  if (L.id === 'weather') fields.append(...buildWeatherFields(slide));
+  else for (const key of L.fields) fields.append(key === 'company' && L.companyLogo ? buildCompanyField(slide, i) : buildField(slide, key, i));
   // доп. блоки «заголовок + текст» (карточка интервью)
   if (L.sections > 1) {
     const n = sectionCount(slide, L);
@@ -3249,16 +3925,21 @@ function buildSlideForm() {
       fields.append(btn('btn btn-outline btn-sm add-section', 'plus', 'Ещё заголовок и текст', () => addSection()));
     }
   }
-  root.append(fields);
+  if (!L.collage) root.append(fields);
 
+  // коллаж: выбор ячейки
+  if (L.collage) root.append(buildCellSection(slide));
   // фото
   if (L.photo) root.append(buildPhotoSection(slide));
+  // место и размер рамки под фото (стопка, полароид)
+  if (L.frame) root.append(buildFrameSection(slide, L));
 
+  if (!L.collage) {
   // оформление
   const look = [];
   // выравнивание и расположение текста (по умолчанию — как в макете)
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
-  if (!L.noAlign) look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Выравнивание' }),
+  if (!L.fixedAlign) look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Выравнивание' }),
     segControl([['left', 'По левому краю', 'text-align-left'], ['center', 'По центру', 'text-align-center'],
       ['right', 'По правому краю', 'text-align-right'], ['justify', 'По ширине', 'text-align-justify']],
     align, v => setTextLayout('align', v), 'Выравнивание текста')));
@@ -3270,8 +3951,8 @@ function buildSlideForm() {
       state.project.slides.some(x => textAlign(x, layoutOf(x)) !== align || textVAlign(x, layoutOf(x)) !== valign)) {
     look.push(btn('btn btn-ghost btn-sm look-all', null, 'Так же на всех слайдах', () => setTextLayoutAll()));
   }
-  if (!L.brand) {
-    // логотип: одна из 8 точек на схеме слайда
+  // логотип: одна из 8 точек на схеме слайда
+  if (!L.noLogo) {
     const spot = logoSpot(slide, L);
     look.push(h('div', { class: 'look-row logo-row' },
       h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип' }),
@@ -3280,48 +3961,717 @@ function buildSlideForm() {
     if (slide.opts.logo && state.project.slides.some(x => logoSpot(x, layoutOf(x)) !== spot)) {
       look.push(btn('btn btn-ghost btn-sm look-all', null, 'Логотип так же на всех слайдах', () => setLogoSpotAll()));
     }
+    // коллаборация: логотип партнёра рядом с нашим (только обложки постов)
+  }
+  if (!L.brand) {
+    if (L.collab) {
+      const id = slide.opts.collab;
+      const p = id ? partners.get(id) : null;
+      const pick = h('button', { type: 'button', class: 'btn btn-outline btn-sm collab-pick' },
+        p && p.asset ? partnerChip(p) : iconSpan('plus'), p && p.asset ? p.name : 'Добавить партнёра');
+      pick.addEventListener('click', () => openCollabSheet());
+      look.push(h('div', { class: 'look-row' },
+        h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Коллаборация' }),
+          id && !(p && p.asset) ? h('span', { class: 'field-hint', text: 'Логотипа партнёра нет на этом устройстве' }) : null),
+        pick));
+    }
     const tone = switchRow('Фирменный цвет', brandTone(slide), v => setTone(v));
-    tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', 'aria-hidden': 'true' }));
+    const toneHex = brandColor(slide);
+    tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', style: `background:${toneHex}`, 'aria-hidden': 'true' }));
     look.push(tone, h('p', { class: 'field-hint tone-hint', text: L.photo && L.shade
-      ? 'Текст и плашки — кремовым #FEF3BD, логотип остаётся белым.'
-      : 'Фон карточки — кремовый #FEF3BD, текст остаётся тёмным.' }));
+      ? 'Текст и плашки — фирменным цветом, логотип остаётся белым.'
+      : 'Фон карточки — фирменным цветом, текст остаётся тёмным.' }));
+    // свой цвет: палитра + возврат к кремовому
+    const picker = h('input', { type: 'color', value: toneHex.toLowerCase(), class: 'sport-color', 'aria-label': 'Фирменный цвет' });
+    picker.addEventListener('input', () => {
+      setToneColor(picker.value);
+      const sw = tone.querySelector('.swatch');
+      if (sw) sw.style.background = picker.value;
+      const sz = tone.querySelector('input[type=checkbox]');
+      if (sz) sz.checked = true;
+    });
+    picker.addEventListener('change', () => commit({ panel: true }));
+    const creamBtn = slide.opts.toneColor ? btn('btn btn-ghost btn-sm', null, 'Кремовый', () => { setToneColor(null); commit({ panel: true }); }) : null;
+    look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Цвет' }), h('span', { class: 'sport-color-row' }, creamBtn, picker)));
     // предлагаем распространить выбор, только если другие слайды отличаются
     const on = brandTone(slide);
-    if (state.project.slides.some(x => brandTone(x) !== on)) {
+    if (state.project.slides.some(x => brandTone(x) !== on || (on && brandColor(x) !== toneHex))) {
       look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
     }
   }
+  if (L.ny) look.push(switchRow('Новогоднее оформление', nyTheme(slide), v => setNewYear(v)));
   if (L.arrow) look.push(switchRow('Стрелка «листай»', arrowOn(slide, L), v => setOpt('arrow', v)));
   if (L.shade) {
     const v = Math.round(shadeStrength(slide, L) * 100);
     look.push(rangeRow('Затемнение', { min: 0, max: 100, value: v, unit: '%', key: 'shade',
       onInput: x => setOpt('shade', x / 100, 'shade:' + slide.id) }));
   }
-  if (look.length) root.append(section('Оформление', null, ...look));
+  if (L.sport) root.append(buildSportLook(slide));
+  else if (look.length && !L.noLook) root.append(section('Оформление', null, ...look));
 
-  // кегль
-  const groups = new Set(L.fields.map(k => FIELD_INFO[baseKey(k)].group));
-  const sizeRows = [];
-  if (groups.has('title')) sizeRows.push(rangeRow('Заголовок', { min: 50, max: 140, value: Math.round((slide.size.title || 1) * 100), unit: '%', key: 'size-title', onInput: x => setSize('title', x / 100) }));
-  if (groups.has('body')) sizeRows.push(rangeRow('Текст', { min: 50, max: 140, value: Math.round((slide.size.body || 1) * 100), unit: '%', key: 'size-body', onInput: x => setSize('body', x / 100) }));
+  // кегль и межстрочный — в пунктах (единицах макета)
+  const sizeRows = buildSizeRows(slide, i);
   const resetSize = btn('btn btn-ghost btn-sm', null, 'Как в макете', () => {
     pushUndo(); slide.size = {}; commit({ panel: true });
   });
   root.append(section('Размер текста', resetSize, ...sizeRows,
     btn('btn btn-outline btn-sm', 'magic-wand', 'Уместить, если не влезает', () => autoFit())));
+  }
 
   // слайд
   const wide = isWide();
   // на телефоне — строкой иконок (то же есть в меню по нажатию на миниатюру)
-  const act = (cls, icon, label, fn) => btn(cls, icon, label, fn, label);
-  root.append(section('Слайд', null, h('div', { class: 'actions-grid' },
-    act('btn btn-outline', 'plus', 'Новый слайд', () => openLayoutSheet('add')),
-    act('btn btn-outline', 'copy', 'Дублировать', () => duplicateSlide()),
+  // на телефоне подпись короткая (под иконкой), полное название — в aria-label и title
+  const act = (cls, icon, label, fn, short) => {
+    const b = btn(cls, icon, wide ? label : (short || label), fn, label);
+    b.setAttribute('aria-label', label);
+    return b;
+  };
+  root.append(section('Слайд', null, h('div', { class: 'actions-grid slide-actions' },
+    act('btn btn-outline', 'plus', 'Новый слайд', () => openLayoutSheet('add'), 'Новый'),
+    act('btn btn-outline', 'copy', 'Дублировать', () => duplicateSlide(), 'Копия'),
     act('btn btn-outline', wide ? 'arrow-up' : 'arrow-left', wide ? 'Выше' : 'Левее', () => moveSlide(i, i - 1)),
     act('btn btn-outline', wide ? 'arrow-down' : 'arrow-right', wide ? 'Ниже' : 'Правее', () => moveSlide(i, i + 1)),
-    act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide()))));
+    act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide(), 'Удалить'))));
 
   return root;
+}
+
+/*
+ * WE Sport: вид спорта (22 из макета) задаёт фон, слово и подпись. Слово
+ * и подпись меняются, только если в них стояло значение другого вида
+ * спорта или пусто — набранное вручную не трогаем.
+ */
+function buildSportPicker(slide) {
+  const st = sportStyle(slide);
+  // выпадающий список (системный — на телефоне открывается колесом/листом);
+  // кружок цвета рядом, в самих пунктах цвет показать нельзя
+  const select = h('select', { class: 'input sport-select', 'aria-label': 'Вид спорта' },
+    SPORT_PRESETS.map(p => h('option', { value: p.id, selected: p.id === st.preset.id, text: p.label.replace('\n', ' ') })));
+  select.addEventListener('change', () => setSport(select.value));
+  return h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }),
+    h('span', { class: 'sport-pick' }, h('span', { class: 'sport-dot', style: `background:${st.preset.color}` }), select));
+}
+
+function setSport(id) {
+  const slide = currentSlide();
+  const p = SPORT_BY_ID[id];
+  if (!slide || !p) return;
+  pushUndo();
+  const auto = (v, list) => !String(v || '').trim() || list.includes(String(v).trim());
+  if (auto(slide.fields.word, SPORT_PRESETS.map(x => x.word))) slide.fields.word = p.word;
+  if (auto(slide.fields.tag, SPORT_PRESETS.map(x => x.label))) slide.fields.tag = p.label;
+  if (slide.fmt) { delete slide.fmt.word; delete slide.fmt.tag; }
+  slide.opts.sport = id;
+  delete slide.opts.bg;
+  commit({ panel: true });
+}
+
+function buildSportLook(slide) {
+  const st = sportStyle(slide);
+  const color = h('input', { type: 'color', value: st.bg, class: 'sport-color', 'aria-label': 'Цвет фона' });
+  color.addEventListener('input', () => setOpt('bg', color.value, 'bg:' + slide.id));
+  const reset = slide.opts.bg ? btn('btn btn-ghost btn-sm', null, 'Как у вида спорта', () => {
+    pushUndo(); delete slide.opts.bg; commit({ panel: true });
+  }) : null;
+  const shift = Math.round(Number(slide.opts.wordX) || 0);
+  return section('Оформление', null,
+    h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Цвет фона' }), h('span', { class: 'sport-color-row' }, reset, color)),
+    rangeRow('Слово ↔', { min: -1200, max: 600, step: 10, value: shift, unit: '', key: 'wordX',
+      onInput: x => setOpt('wordX', x, 'wordX:' + slide.id) }),
+    h('p', { class: 'field-hint', text: 'Спортсмен лучше без фона — кнопка «Убрать фон» у фото.' }));
+}
+
+/*
+ * Форма погоды (сторис): дата с «Сегодня / Завтра», эмодзи с быстрым
+ * выбором, температура «Утром / Днем / Вечером» и курсы — знак валюты +
+ * число. Подписи «Утром…» на слайде не меняются. Поля — обычные
+ * (slide.fields), так что быстрая правка с превью работает как везде.
+ */
+function buildWeatherFields(slide) {
+  const L = layoutOf(slide);
+  const input = (key, cls = '') => {
+    const c = h('input', { class: 'input ' + cls, type: 'text', placeholder: placeholderFor(L, key),
+      enterkeyhint: 'done', autocomplete: 'off', 'aria-label': FIELD_INFO[key].label });
+    c.value = slide.fields[key] || '';
+    c.dataset.field = key;
+    c.addEventListener('input', () => { setField(key, c.value); syncChips(); });
+    c.addEventListener('keydown', e => { if (e.key === 'Enter') c.blur(); });
+    return c;
+  };
+  const chipSets = [];
+  const syncChips = () => chipSets.forEach(([key, list]) =>
+    list.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.value === (slide.fields[key] || '').trim())));
+  // кнопки-варианты: нажали — значение в поле и на слайд
+  const chips = (key, control, options, cls = '') => {
+    const list = h('div', { class: 'chips ' + cls });
+    for (const [label, value] of options) {
+      const b = h('button', { type: 'button', class: 'chip-btn', text: label });
+      b.dataset.value = value;
+      b.addEventListener('click', () => {
+        control.value = value; setField(key, value); syncChips();
+        if (key === 'day') autoWeather(slide);
+      });
+      list.append(b);
+    }
+    list.dataset.key = key;
+    chipSets.push([key, list]);
+    return list;
+  };
+  const tomorrow = new Date(Date.now() + 864e5);
+  const day = input('day');
+  // дату поменяли — через паузу подтягиваем погоду и курсы на неё
+  let dayTimer = 0;
+  day.addEventListener('input', () => {
+    clearTimeout(dayTimer);
+    dayTimer = setTimeout(() => autoWeather(slide), WX_TYPE_DELAY);
+  });
+  const wicon = input('wicon', 'wx-emoji');
+  const ficon = input('ficon', 'wx-emoji');
+  const out = [
+    h('div', { class: 'field' },
+      h('span', { class: 'field-label' }, h('span', { text: 'Дата' }),
+        h('span', { class: 'muted small', text: FIELD_INFO.day.hint })),
+      day,
+      chips('day', day, [['Сегодня', ruDayMonth()], ['Завтра', ruDayMonth(tomorrow)]]),
+      buildWxStatus(slide)),
+    h('div', { class: 'field' },
+      h('span', { class: 'field-label' }, h('span', { text: 'Город' }),
+        h('span', { class: 'muted small', text: 'для погоды и курсов' })),
+      cityChips(slide),
+      h('span', { class: 'field-label' }, h('span', { text: 'Источник погоды' }),
+        h('span', { class: 'muted small', text: 'Gismeteo — до 10 дней вперёд' })),
+      segControl(WX_SOURCES, state.wxSource, v => { state.wxSource = v; savePrefs(); autoWeather(slide); }, 'Источник погоды'),
+      h('div', { class: 'wx-beta' },
+        'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Gismeteo / Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
+        h('a', { href: 'https://t.me/hhrrzz1', target: '_blank', rel: 'noopener', text: '@hhrrzz1' }), '.')),
+    h('div', { class: 'field' },
+      h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
+        h('span', { class: 'muted small', text: FIELD_INFO.tMorn.hint })),
+      h('div', { class: 'wx-pick' }, wicon, chips('wicon', wicon, WEATHER_ICONS.map(e => [e, e]), 'wx-emojis')),
+      h('div', { class: 'wx-grid' }, WEATHER_ROWS.map(([key, label]) =>
+        [h('span', { class: 'wx-lbl', text: label }), input(key)]).flat())),
+    h('div', { class: 'field' },
+      h('span', { class: 'field-label' }, h('span', { text: 'Курсы валют' })),
+      h('div', { class: 'wx-pick' }, ficon, chips('ficon', ficon, MONEY_ICONS.map(e => [e, e]), 'wx-emojis')),
+      h('div', { class: 'wx-grid wx-rates' }, WEATHER_RATES.map(([cur, rate]) =>
+        [input(cur, 'wx-cur'), input(rate)]).flat())),
+  ];
+  syncChips();
+  // новый слайд погоды (температура ещё не набрана) — заполняем сразу
+  if (!WEATHER_ROWS.some(([key]) => (slide.fields[key] || '').trim())) setTimeout(() => autoWeather(slide), 0);
+  return out;
+}
+
+/*
+ * Погода и курсы из сети — по дате из поля «Дата» и городу из «Настроек».
+ * Погода: Open-Meteo (без ключа, CORS): температура в WX_HOURS по местному
+ * времени, эмодзи — по коду погоды за день (WMO). Курсы: открытый
+ * currency-api (jsDelivr, запасной адрес — Cloudflare Pages) — сколько
+ * местной валюты за 1 $ / € / ₽…; на прошедшую дату — архив того дня, на
+ * сегодня и вперёд — последний известный. Сначала — официальный курс
+ * нацбанка страны (fetchBankRates), рыночный — только если его нет.
+ * Перезаписываются только пустые поля, значения по умолчанию и то, что
+ * подставили в прошлый раз (slide.opts.wx.vals) — набранное руками не
+ * трогаем; «Обновить» перезаписывает всё.
+ */
+const WX_CITIES = [
+  { id: 'bishkek', name: 'Бишкек', lat: 42.8746, lon: 74.5698, tz: 'Asia/Bishkek', gm: 'bishkek-5327', base: 'kgs', bank: 'nbkr' },
+  { id: 'tbilisi', name: 'Тбилиси', lat: 41.7151, lon: 44.8271, tz: 'Asia/Tbilisi', gm: 'tbilisi-5277', base: 'gel', bank: 'nbg' },
+  { id: 'dushanbe', name: 'Душанбе', lat: 38.5598, lon: 68.787, tz: 'Asia/Dushanbe', gm: 'dushanbe-5358', base: 'tjs', bank: 'nbt' },
+  { id: 'almaty', name: 'Алматы', lat: 43.2389, lon: 76.8897, tz: 'Asia/Almaty', gm: 'almaty-5205', base: 'kzt', bank: 'nbk' },
+  { id: 'astana', name: 'Астана', lat: 51.1694, lon: 71.4491, tz: 'Asia/Almaty', gm: 'astana-5164', base: 'kzt', bank: 'nbk' },
+  { id: 'baku', name: 'Баку', lat: 40.4093, lon: 49.8671, tz: 'Asia/Baku', gm: 'baku-5302', base: 'azn', bank: 'cbar' },
+  { id: 'tashkent', name: 'Ташкент', lat: 41.2995, lon: 69.2401, tz: 'Asia/Tashkent', gm: 'tashkent-5331', base: 'uzs', bank: 'cbu' },
+];
+const WX_HOURS = { tMorn: 9, tDay: 14, tEve: 19 };
+const WX_SOURCES = [['gismeteo', 'Gismeteo'], ['openmeteo', 'Open-Meteo']];
+const GM_DAYS = 9;                  // Gismeteo: страницы дней — сегодня и ещё 9 вперёд
+const WX_TYPE_DELAY = 800;          // пауза после ввода даты, мс
+const WX_FORECAST_DAYS = 15;        // Open-Meteo: прогноз на 16 дней вперёд
+const WX_PAST_DAYS = 90;            // старше — из архива
+const CUR_CODES = { '$': 'usd', '€': 'eur', '₽': 'rub', '₸': 'kzt', '¥': 'cny', '£': 'gbp', '₺': 'try', '₩': 'krw', '₴': 'uah', 'сом': 'kgs' };
+const RU_MONTHS = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+
+/* Город — общий для всех сторис (запоминается в настройках браузера);
+   сменили — сразу подтягиваем погоду и курсы для этого слайда. */
+function cityChips(slide) {
+  const list = h('div', { class: 'chips wx-cities' });
+  for (const c of WX_CITIES) {
+    const b = h('button', { type: 'button', class: 'chip-btn' + (c.id === wxCity().id ? ' on' : ''), text: c.name });
+    b.addEventListener('click', () => {
+      state.wxCity = c.id;
+      savePrefs();
+      list.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      autoWeather(slide);
+    });
+    list.append(b);
+  }
+  return list;
+}
+
+function wxCity() {
+  return WX_CITIES.find(c => c.id === state.wxCity) || WX_CITIES[0];
+}
+
+/* «5 декабря», «5 дек», «05.12», «5.12.2026» → Date (год — ближайший к сегодня). */
+function parseRuDate(text) {
+  const t = String(text || '').toLowerCase().replace(/ё/g, 'е');
+  let day, month, year = null;
+  let m = t.match(/(\d{1,2})\s*([а-я]+)/);
+  if (m) {
+    month = RU_MONTHS.findIndex(r => new RegExp('^' + r).test(m[2]) || (r.length > 3 && m[2].length >= 3 && r.startsWith(m[2])));
+    day = +m[1];
+  } else if ((m = t.match(/(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?/))) {
+    day = +m[1]; month = +m[2] - 1;
+    if (m[3]) year = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  }
+  if (!(month >= 0 && month < 12) || !(day >= 1 && day <= 31)) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let d;
+  if (year) d = new Date(year, month, day);
+  else {
+    // из трёх лет — ближайший к сегодня
+    d = [-1, 0, 1].map(k => new Date(today.getFullYear() + k, month, day))
+      .sort((a, b) => Math.abs(a - today) - Math.abs(b - today))[0];
+  }
+  return d.getDate() === day ? d : null;   // «31 ноября» и т. п.
+}
+function isoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function daysFromToday(d) {
+  const now = new Date();
+  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+}
+
+/* Код погоды WMO → эмодзи из WEATHER_ICONS. */
+function wmoEmoji(code) {
+  if (code === 0) return '☀️';
+  if (code === 1) return '🌤️';
+  if (code === 2) return '⛅';
+  if (code === 3) return '☁️';
+  if (code === 45 || code === 48) return '🌫️';
+  if (code >= 51 && code <= 57) return '🌦️';
+  if (code >= 61 && code <= 67) return '🌧️';
+  if (code === 75 || code === 86) return '❄️';
+  if ((code >= 71 && code <= 77) || code === 85) return '🌨️';
+  if (code >= 80 && code <= 82) return '🌦️';
+  if (code >= 95) return '⛈️';
+  return null;
+}
+
+const wxCache = new Map();   // url → Promise<json>
+function wxFetchJson(url) {
+  if (!wxCache.has(url)) {
+    const p = fetch(url, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+    p.catch(() => wxCache.delete(url));
+    wxCache.set(url, p);
+  }
+  return wxCache.get(url);
+}
+
+async function fetchOpenMeteo(city, date) {
+  const off = daysFromToday(date);
+  if (off > WX_FORECAST_DAYS) throw new Error(`прогноз — только на ${WX_FORECAST_DAYS + 1} дней вперёд`);
+  const iso = isoDate(date);
+  const host = off < -WX_PAST_DAYS ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
+  const j = await wxFetchJson(`${host}?latitude=${city.lat}&longitude=${city.lon}&hourly=temperature_2m&daily=weather_code&timezone=auto&start_date=${iso}&end_date=${iso}`);
+  const out = {};
+  const icon = wmoEmoji(j.daily && j.daily.weather_code && j.daily.weather_code[0]);
+  if (icon) out.wicon = icon;
+  const times = (j.hourly && j.hourly.time) || [];
+  for (const [key, hour] of Object.entries(WX_HOURS)) {
+    const i = times.indexOf(`${iso}T${String(hour).padStart(2, '0')}:00`);
+    const v = i >= 0 ? j.hourly.temperature_2m[i] : null;
+    if (typeof v === 'number') out[key] = formatTemp(String(Math.round(v) || 0));
+  }
+  if (!out.tDay) throw new Error('нет данных на эту дату');
+  return out;
+}
+
+/*
+ * Gismeteo: у сайта нет открытого API, но страницы прогноза отдаются с
+ * CORS «*» — читаем страницу дня напрямую: 8 отметок через 3 часа (время
+ * в UTC, переводим в пояс города), температура между ближайшими отметками
+ * считается линейно. Значок дня — по описанию погоды в 14:00. Только
+ * сегодня и ещё GM_DAYS дней вперёд — дальше и в прошлом Gismeteo не
+ * показывает (тогда падаем на Open-Meteo, см. fetchWeather).
+ */
+function gmSlug(off) { return off === 0 ? '' : off === 1 ? 'tomorrow/' : `${off + 1}-day/`; }
+
+function gmEmoji(text) {
+  const t = String(text || '').toLowerCase();
+  if (/гроз/.test(t)) return '⛈️';
+  if (/снег|метел|град/.test(t)) return /дожд/.test(t) ? '🌨️' : '❄️';
+  if (/небольшой дождь|морос/.test(t)) return '🌦️';
+  if (/дожд|ливень/.test(t)) return '🌧️';
+  if (/туман|дымк/.test(t)) return '🌫️';
+  if (/безоблач|ясно/.test(t)) return '☀️';
+  if (/малооблач/.test(t)) return '🌤️';
+  if (/пасмурн/.test(t)) return '☁️';
+  if (/облачно/.test(t)) return '⛅';
+  return null;
+}
+
+/* Местные часы (дробные) для метки времени в поясе tz → { day: 'YYYY-MM-DD', h }. */
+function localParts(ts, tz) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const o = {};
+  for (const p of f.formatToParts(new Date(ts * 1000))) o[p.type] = p.value;
+  return { day: `${o.year}-${o.month}-${o.day}`, h: +o.hour + +o.minute / 60 };
+}
+
+async function fetchGismeteo(city, date) {
+  const off = daysFromToday(date);
+  if (off < 0 || off > GM_DAYS) throw new Error(`Gismeteo показывает только сегодня и ${GM_DAYS} дней вперёд`);
+  const url = `https://www.gismeteo.ru/weather-${city.gm}/${gmSlug(off)}`;
+  if (!wxCache.has(url)) {
+    const p = fetch(url, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    });
+    p.catch(() => wxCache.delete(url));
+    wxCache.set(url, p);
+  }
+  const doc = new DOMParser().parseFromString(await wxCache.get(url), 'text/html');
+  const stamps = [...doc.querySelectorAll('.widget-row-datetime-time [timestamp]')].slice(0, 8).map(e => +e.getAttribute('timestamp'));
+  const temps = [...doc.querySelectorAll('.widget-row-chart-temperature-air temperature-value')].map(e => parseFloat(e.getAttribute('value')));
+  const tips = [...doc.querySelectorAll('.widget-row-icon .row-item')].map(e => e.getAttribute('data-tooltip'));
+  const iso = isoDate(date);
+  const pts = stamps.map((ts, i) => ({ ...localParts(ts, city.tz), t: temps[i], tip: tips[i] }))
+    .filter(x => x.day === iso && Number.isFinite(x.t));
+  if (pts.length < 3) throw new Error('Gismeteo: нет данных на эту дату');
+  const at = hour => {
+    let lo = null, hi = null;
+    for (const x of pts) {
+      if (x.h <= hour) lo = x;
+      if (x.h >= hour && !hi) hi = x;
+    }
+    if (lo && hi && lo !== hi) return lo.t + (hi.t - lo.t) * (hour - lo.h) / (hi.h - lo.h);
+    const x = lo || hi;
+    return Math.abs(x.h - hour) <= 3 ? x.t : null;
+  };
+  const out = {};
+  for (const [key, hour] of Object.entries(WX_HOURS)) {
+    const v = at(hour);
+    if (v != null) out[key] = formatTemp(String(Math.round(v) || 0));
+  }
+  if (!out.tDay) throw new Error('Gismeteo: нет данных на эту дату');
+  const noon = pts.reduce((a, b) => (Math.abs(b.h - 14) < Math.abs(a.h - 14) ? b : a));
+  const icon = gmEmoji(noon.tip);
+  if (icon) out.wicon = icon;
+  return out;
+}
+
+/* Выбранный источник; Gismeteo не ответил / нет даты → Open-Meteo. */
+async function fetchWeather(city, date) {
+  if (state.wxSource === 'gismeteo') {
+    try {
+      return { vals: await fetchGismeteo(city, date), source: 'Gismeteo' };
+    } catch (e) {
+      const vals = await fetchOpenMeteo(city, date);
+      return { vals, source: 'Open-Meteo', note: wxErr(e) };
+    }
+  }
+  return { vals: await fetchOpenMeteo(city, date), source: 'Open-Meteo' };
+}
+
+/*
+ * Официальные курсы нацбанков (WX_BANKS, банк — у города в WX_CITIES).
+ * НБКР, НБТ, НБК, ЦБ Азербайджана браузеру данные не отдают (нет CORS) — их раз в несколько
+ * часов дописывает в rates/<банк>.json GitHub Actions (tools/rates.py),
+ * курс на дату = последний установленный не позже неё (выходные —
+ * пятничный). ЦБ Узбекистана и НБГ читаем напрямую, на любую дату.
+ * Нет курса банка (дата раньше файла, сбой) → рыночный (currency-api).
+ */
+const WX_BANKS = {
+  nbkr: { name: 'НБКР', file: 'rates/nbkr.json' },
+  nbt: { name: 'НБТ', file: 'rates/nbt.json' },
+  nbk: { name: 'НБК', file: 'rates/nbk.json' },
+  cbar: { name: 'ЦБ Азербайджана', file: 'rates/cbar.json' },
+  cbu: { name: 'ЦБ Узбекистана', direct: fetchCbu },
+  nbg: { name: 'НБГ', direct: fetchNbg },
+};
+const bankFiles = new Map();   // файл → Promise<json|null>
+function loadBankFile(file) {
+  if (!bankFiles.has(file)) {
+    const p = fetch(file, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    p.then(j => { if (!j) bankFiles.delete(file); });             // не вышло — попробуем в следующий раз
+    setTimeout(() => bankFiles.delete(file), 30 * 60e3);           // курс мог обновиться
+    bankFiles.set(file, p);
+  }
+  return bankFiles.get(file);
+}
+async function fetchBankFile(bank, date) {
+  const j = await loadBankFile(bank.file);
+  const days = j && j.rates ? Object.keys(j.rates).sort() : [];
+  const iso = isoDate(date);
+  const day = days.filter(d => d <= iso).pop();
+  if (!day) return null;
+  const table = j.rates[day];
+  return { date: day, rate: code => table[code.toUpperCase()] || null };
+}
+/* ЦБ Узбекистана: [{Ccy, Nominal, Rate, Date: «05.12.2026»}] */
+async function fetchCbu(iso) {
+  const j = await wxFetchJson(`https://cbu.uz/ru/arkhiv-kursov-valyut/json/all/${iso}/`);
+  if (!Array.isArray(j) || !j.length) return null;
+  const table = {};
+  for (const c of j) table[c.Ccy.toUpperCase()] = parseFloat(c.Rate) / (parseFloat(c.Nominal) || 1);
+  return { date: j[0].Date.split('.').reverse().join('-'), table };
+}
+/* НБГ: [{date, currencies: [{code, quantity, rate}]}] */
+async function fetchNbg(iso) {
+  const j = await wxFetchJson(`https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/?date=${iso}`);
+  const list = j && j[0] && j[0].currencies;
+  if (!list || !list.length) return null;
+  const table = {};
+  for (const c of list) table[c.code.toUpperCase()] = c.rate / (c.quantity || 1);
+  return { date: String(j[0].date).slice(0, 10), table };
+}
+async function fetchBankDirect(bank, date) {
+  // на будущую дату курса ещё нет — берём сегодняшний
+  const tries = [isoDate(date)];
+  if (daysFromToday(date) > 0) tries.push(isoDate(new Date()));
+  for (const iso of tries) {
+    const got = await bank.direct(iso).catch(() => null);
+    if (got && got.table.USD > 0) return { date: got.date, rate: code => got.table[code.toUpperCase()] || null };
+  }
+  return null;
+}
+async function fetchBankRates(city, date) {
+  const bank = WX_BANKS[city.bank];
+  if (!bank) return null;
+  const got = bank.direct ? await fetchBankDirect(bank, date) : await fetchBankFile(bank, date);
+  return got && Object.assign(got, { source: bank.name, official: true });
+}
+
+/* Курсы: { rate(code), date, source, official } — местной валюты за единицу. */
+async function fetchRates(city, date) {
+  const nb = await fetchBankRates(city, date);
+  if (nb) return nb;
+  const base = city.base;
+  const tag = daysFromToday(date) >= 0 ? 'latest' : isoDate(date);
+  const path = `/v1/currencies/${base}.json`;
+  let j;
+  try {
+    j = await wxFetchJson(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${tag}${path}`);
+  } catch {
+    j = await wxFetchJson(`https://${tag}.currency-api.pages.dev${path}`);
+  }
+  const table = j && j[base];
+  if (!table) throw new Error('нет курсов');
+  return { date: j.date, source: 'рыночные', official: false, rate: code => (table[code] > 0 ? 1 / table[code] : null) };
+}
+/* 87,45 · 1,055 · 12 084,47 — запятая, тысячи через пробел. */
+function formatRate(v) {
+  const [int, frac] = v.toFixed(v >= 10 ? 2 : v >= 0.1 ? 3 : 4).split('.');
+  return int.replace(/\B(?=(\d{3})+$)/g, ' ') + ',' + frac;
+}
+function curCode(sym) {
+  const t = String(sym || '').trim().toLowerCase();
+  return CUR_CODES[t] || (/^[a-z]{3}$/.test(t) ? t : null);
+}
+
+const wxStatus = new Map();   // slide.id → { busy, text, error }
+const wxToken = new Map();    // slide.id → последний запрос (старые ответы отбрасываем)
+
+function buildWxStatus(slide) {
+  const box = h('div', { class: 'wx-status' });
+  box.dataset.slide = slide.id;
+  fillWxStatus(box, slide);
+  return box;
+}
+function fillWxStatus(box, slide) {
+  const st = wxStatus.get(slide.id) || {};
+  box.replaceChildren(
+    h('span', { class: 'wx-status-text muted small' + (st.error ? ' warn' : ''),
+      text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || 'Погода и курсы подтянутся по дате и городу' }),
+    btn('btn btn-ghost btn-sm', 'arrow-clockwise', 'Обновить', () => autoWeather(slide, { force: true })));
+  box.classList.toggle('busy', Boolean(st.busy));
+}
+function setWxStatus(slide, st) {
+  wxStatus.set(slide.id, st);
+  document.querySelectorAll('.wx-status').forEach(box => {
+    if (box.dataset.slide === slide.id) fillWxStatus(box, slide);
+  });
+}
+
+async function autoWeather(slide, { force = false } = {}) {
+  const date = parseRuDate(slide.fields.day);
+  if (!date) {
+    setWxStatus(slide, { error: true, text: 'Не понял дату — напишите, например, «5 декабря»' });
+    return;
+  }
+  const city = wxCity();
+  const key = isoDate(date) + '|' + city.id + '|' + state.wxSource;
+  const prev = slide.opts.wx || {};
+  if (!force && prev.key === key) return;
+  const token = {};
+  wxToken.set(slide.id, token);
+  setWxStatus(slide, { busy: true });
+
+  const codes = WEATHER_RATES.map(([cur]) => curCode(slide.fields[cur]));
+  const [w, r] = await Promise.allSettled([fetchWeather(city, date), codes.some(Boolean) ? fetchRates(city, date) : Promise.reject(new Error('нет знаков валют'))]);
+  if (wxToken.get(slide.id) !== token) return;
+  wxToken.delete(slide.id);
+  const vals = {};
+  if (w.status === 'fulfilled') Object.assign(vals, w.value.vals);
+  if (r.status === 'fulfilled') {
+    WEATHER_RATES.forEach(([, rate], i) => {
+      const v = codes[i] && r.value.rate(codes[i]);
+      if (v) vals[rate] = formatRate(v);
+    });
+  }
+  // слайд могли удалить или закрыть проект, пока ждали ответ
+  const alive = state.project && state.project.slides.includes(slide);
+  if (alive && Object.keys(vals).length) {
+    const defs = layoutOf(slide).defaults ? layoutOf(slide).defaults() : {};
+    const old = prev.vals || {};
+    const keep = Object.assign({}, old);
+    let changed = false;
+    for (const [k, v] of Object.entries(vals)) {
+      const cur = (slide.fields[k] || '').trim();
+      const free = force || !cur || cur === old[k] || cur === defs[k];
+      if (!free) continue;
+      if (!changed) { pushUndo('wx:' + slide.id); changed = true; }
+      slide.fields[k] = v;
+      setFmt(slide, k, null);
+      keep[k] = v;
+    }
+    slide.opts.wx = { key, vals: keep };
+    if (changed) syncWxInputs(slide);
+    scheduleRender();
+    scheduleSave();
+  } else if (alive) {
+    slide.opts.wx = { key, vals: prev.vals || {} };
+  }
+
+  const parts = [];
+  const errs = [];
+  if (w.status === 'rejected') track('load_error', { what: 'погода', msg: wxErr(w.reason) + ' · ' + city.name });
+  if (r.status === 'rejected' && codes.some(Boolean)) track('load_error', { what: 'курсы валют', msg: wxErr(r.reason) + ' · ' + city.name });
+  if (w.status === 'fulfilled') parts.push(`погода ${city.name} · ${w.value.source}` + (w.value.note ? ` (Gismeteo недоступен: ${w.value.note})` : ''));
+  else errs.push('погода: ' + wxErr(w.reason));
+  if (r.status === 'fulfilled') {
+    const rd = r.value.date ? parseRuDate(r.value.date.split('-').reverse().join('.')) : null;
+    parts.push('курсы ' + (r.value.official ? r.value.source : '(рыночные)') + (rd && isoDate(rd) !== isoDate(date) ? ' на ' + ruDayMonth(rd) : ''));
+  } else errs.push('курсы: ' + wxErr(r.reason));
+  setWxStatus(slide, {
+    error: errs.length > 0,
+    text: (parts.length ? '✓ ' + parts.join(', ') : '') + (parts.length && errs.length ? ' · ' : '') + errs.join(' · '),
+  });
+}
+function wxErr(e) {
+  const m = e && e.message || '';
+  return /HTTP|fetch|network|load/i.test(m) || e instanceof TypeError ? 'нет связи' : m || 'ошибка';
+}
+
+/* Подставили значения — обновляем поля формы (кроме того, где сейчас курсор). */
+function syncWxInputs(slide) {
+  if (currentSlide() !== slide) return;
+  el.panel.querySelectorAll('[data-field]').forEach(c => {
+    const k = c.dataset.field;
+    if (c !== document.activeElement && 'value' in c && k in slide.fields) c.value = slide.fields[k] || '';
+  });
+  el.panel.querySelectorAll('.chips[data-key]').forEach(list => {
+    const v = (slide.fields[list.dataset.key] || '').trim();
+    list.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.value === v));
+  });
+}
+
+/*
+ * «Размер текста»: кегль и межстрочный интервал заголовка и текста — в
+ * пунктах макета (как в Figma). Хранятся множителями к макету
+ * (slide.size.title / body, titleLead / bodyLead), пункты считаем по
+ * главному полю группы: title / body или L.sizeKeys, иначе первое поле
+ * группы. Кегль и интервал берём из отрисовки (res.texts).
+ */
+const LEAD_MIN = 0.5, LEAD_MAX = 2;
+
+function groupMetrics(slide, index) {
+  const L = layoutOf(slide);
+  const c = document.createElement('canvas');
+  c.width = c.height = 4;
+  const env = { assets, photo: null, transform: {}, ghost: true, noText: true, k: 1, cardNo: index >= 0 ? cardNo(index) : 1 };
+  const texts = renderSlide(c.getContext('2d'), slide, env).texts || [];
+  const out = {};
+  for (const group of ['title', 'body']) {
+    const keys = slideFields(slide, L).filter(k => FIELD_INFO[baseKey(k)].group === group);
+    if (!keys.length) continue;
+    const main = (L.sizeKeys && L.sizeKeys[group]) || (keys.includes(group) ? group : null);
+    const t = texts.find(x => x.key === main) || keys.map(k => texts.find(x => x.key === k)).find(Boolean);
+    if (!t) continue;
+    const sc = sizeScale(slide, group), lm = leadScale(slide, group);
+    out[group] = { size: t.size / sc, lead: t.lead / (sc * lm) };
+  }
+  return out;
+}
+
+function buildSizeRows(slide, index) {
+  const m = groupMetrics(slide, index);
+  const rows = [];
+  for (const [group, title] of [['title', 'Заголовок'], ['body', 'Текст']]) {
+    const g = m[group];
+    if (!g) continue;
+    const sc = () => sizeScale(slide, group);
+    const leadPt = () => g.lead * sc() * leadScale(slide, group);
+    const leadRow = rangeRow('Интервал', { min: Math.round(g.lead * sc() * LEAD_MIN), max: Math.round(g.lead * sc() * LEAD_MAX),
+      value: Math.round(leadPt()), unit: ' пт', key: 'lead-' + group,
+      onInput: x => setSize(group + 'Lead', x / (g.lead * sc())) });
+    // кегль меняется — интервал в пунктах растёт вместе с ним (множитель тот же)
+    const syncLead = () => {
+      const input = leadRow.querySelector('input');
+      input.min = Math.round(g.lead * sc() * LEAD_MIN);
+      input.max = Math.round(g.lead * sc() * LEAD_MAX);
+      input.value = Math.round(leadPt());
+      leadRow.querySelector('output').textContent = input.value + ' пт';
+    };
+    const sizeRow = rangeRow('Кегль', { min: Math.round(g.size * 0.5), max: Math.round(g.size * 1.4),
+      value: Math.round(g.size * sc()), unit: ' пт', key: 'size-' + group,
+      onInput: x => { setSize(group, x / g.size); syncLead(); } });
+    rows.push(h('div', { class: 'size-sub', text: title }), sizeRow, leadRow);
+  }
+  return rows;
+}
+
+/* Коллаж: ячейки-кнопки (заполненные отмечены), выбранная — та, с которой работают вкладки и жесты. */
+function buildCellSection(slide) {
+  const L = layoutOf(slide);
+  const list = cellList(slide);
+  const act = cellIndex(slide);
+  const row = h('div', { class: 'cell-chips' }, collageCells(slide, L).map((_, i) => {
+    const b = h('button', { type: 'button', class: 'cell-chip' + (i === act ? ' active' : '') + (list[i] ? ' filled' : ''),
+      'aria-label': `Фото ${i + 1}${list[i] ? '' : ' (пусто)'}`, 'aria-pressed': String(i === act), text: String(i + 1) });
+    b.addEventListener('click', () => { selectCell(slide, i); commit({ panel: true }); });
+    return b;
+  }));
+  const total = collageCells(slide, L).length;
+  const countRow = h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Фото в кадре' }),
+    h('div', { class: 'cell-chips' }, Array.from({ length: COLLAGE_MAX }, (_, k) => {
+      const b = h('button', { type: 'button', class: 'cell-chip' + (k + 1 === total ? ' active' : ''), text: String(k + 1),
+        'aria-label': `${k + 1} фото в кадре`, 'aria-pressed': String(k + 1 === total) });
+      b.addEventListener('click', () => setCellCount(slide, k + 1));
+      return b;
+    })));
+  const filled = list.slice(0, total).filter(Boolean).length;
+  return section(`Ячейки · ${filled} из ${total}`, null, countRow, row,
+    h('p', { class: 'field-hint', text: 'Нажмите на ячейку на превью или здесь. Несколько фото сразу — кнопкой «Выбрать фото»: они займут пустые ячейки. Размер кадра: ' + L.W + '×' + L.H + ' px.' }));
+}
+
+/* Число ячеек 1…10: фото остаются в своих номерах (лишние прячутся, но не теряются). */
+function setCellCount(slide, n) {
+  pushUndo();
+  syncCells(slide);
+  slide.opts.count = n;
+  slide.cell = Math.min(cellIndex(slide), n - 1);
+  slide.photo = (slide.cells || [])[slide.cell] || null;
+  commit({ panel: true });
+  invalidateThumbs();
 }
 
 function buildPhotoSection(slide) {
@@ -3337,7 +4687,8 @@ function buildPhotoSection(slide) {
   }
   const actions = h('div', { class: 'photo-actions' },
     btn('btn btn-primary btn-sm', 'image', m ? 'Заменить' : 'Выбрать фото или видео', () => pickPhotos()),
-    m ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto()) : null);
+    m ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto()) : null,
+    m && !video ? btn('btn btn-outline btn-sm', 'magic-wand', 'Убрать фон', () => removeSlideBackground()) : null);
   const rows = [h('div', { class: 'photo-row' }, thumb, actions)];
   if (video) rows.push(...buildTrimRows(slide, m));
   if (m) {
@@ -3360,6 +4711,35 @@ function buildPhotoSection(slide) {
         has ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto(state.current, k)) : null)));
   }
   return section(video ? 'Видео' : 'Фото или видео', m ? btn('btn btn-ghost btn-sm', null, 'Сбросить кадр', () => resetFrame()) : null, ...rows);
+}
+
+/* Где стоит рамка под фото (стопка, полароид) и какого она размера:
+   slide.opts.frame = {x, y, s}; всё по нулям — настройку убираем. */
+function setFrame(key, value) {
+  const slide = currentSlide();
+  pushUndo('frame-pos:' + slide.id);
+  const f = Object.assign({ x: 0, y: 0, s: 1 }, slide.opts.frame, { [key]: value });
+  if (!f.x && !f.y && f.s === 1) delete slide.opts.frame;
+  else slide.opts.frame = f;
+  scheduleRender();
+  scheduleSave();
+}
+
+function buildFrameSection(slide, L) {
+  const f = frameOf(slide) || { x: 0, y: 0, s: 1 };
+  const rows = [
+    rangeRow('Вбок', { min: -FRAME_SHIFT_MAX, max: FRAME_SHIFT_MAX, step: 5, value: Math.round(f.x), key: 'frame-x',
+      onInput: v => setFrame('x', v), onChange: () => renderPanel() }),
+    rangeRow('Вверх-вниз', { min: -FRAME_SHIFT_MAX, max: FRAME_SHIFT_MAX, step: 5, value: Math.round(f.y), key: 'frame-y',
+      onInput: v => setFrame('y', v), onChange: () => renderPanel() }),
+    rangeRow('Размер', { min: FRAME_SCALE_MIN * 100, max: FRAME_SCALE_MAX * 100, value: Math.round(f.s * 100), unit: '%', key: 'frame-s',
+      onInput: v => setFrame('s', v / 100), onChange: () => renderPanel() }),
+    h('p', { class: 'field-hint', text: 'Текст под рамкой едет вместе с ней.' }),
+  ];
+  const reset = slide.opts.frame ? btn('btn btn-ghost btn-sm', null, 'Как в макете', () => {
+    pushUndo(); delete slide.opts.frame; commit({ panel: true });
+  }) : null;
+  return section(L.frame, reset, ...rows);
 }
 
 /* Начало и конец фрагмента: два ползунка с шагом 0,1 с. Пока тянешь —
@@ -3618,23 +4998,65 @@ function buildSettingsForm() {
 }
 
 function savePrefs() {
-  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth });
+  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity, wxSource: state.wxSource });
 }
 function loadPrefs() {
   const p = readJson(STORE_PREFS, {});
   if (p.exportFormat === 'png' || p.exportFormat === 'jpeg') state.exportFormat = p.exportFormat;
   if (p.exportWidth === 1440 || p.exportWidth === 1080) state.exportWidth = p.exportWidth;
+  if (WX_CITIES.some(c => c.id === p.wxCity)) state.wxCity = p.wxCity;
+  if (WX_SOURCES.some(o => o[0] === p.wxSource)) state.wxSource = p.wxSource;
 }
 
 /* ------------------------------------------------------------ шторка */
 
 let sheetOnClose = null;
+let dialogOpener = null;
+
+/* пока открыто окно, остальная страница недоступна ни Tab-ом, ни скринридеру */
+function setPageInert(on) {
+  for (const id of ['home', 'editor', 'installBanner']) {
+    const n = document.getElementById(id);
+    if (n) n.inert = on;
+  }
+}
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+function dialogFocusables(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE)).filter(n => !n.closest('[hidden]') && n.offsetParent !== null);
+}
+/* фокус внутрь окна; на «поле ввода» не ставим — на iOS это открыло бы клавиатуру */
+function enterDialog(card) {
+  const a = document.activeElement;
+  dialogOpener = a && a !== document.body ? a : dialogOpener;
+  setPageInert(true);
+  card.setAttribute('tabindex', '-1');
+  card.focus({ preventScroll: true });
+}
+function leaveDialog() {
+  setPageInert(false);
+  const o = dialogOpener;
+  dialogOpener = null;
+  if (o && o.isConnected && !isEditable(o) && o.focus) o.focus({ preventScroll: true });
+}
+function trapTab(e, root) {
+  const items = dialogFocusables(root);
+  if (!items.length) { e.preventDefault(); root.focus(); return; }
+  const first = items[0], last = items[items.length - 1];
+  if (!root.contains(document.activeElement) || document.activeElement === root) {
+    e.preventDefault(); (e.shiftKey ? last : first).focus(); return;
+  }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
 function openSheet(title, content, onClose = null) {
+  const wasOpen = !el.sheet.hidden;
   el.sheetTitle.textContent = title;
   el.sheetBody.replaceChildren(content);
   el.sheet.hidden = false;
   sheetOnClose = onClose;
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!wasOpen) enterDialog(el.sheet.querySelector('.sheet-card'));
+  else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 function closeSheet() {
   if (el.sheet.hidden) return;
@@ -3642,6 +5064,7 @@ function closeSheet() {
   el.sheetBody.replaceChildren();
   const cb = sheetOnClose;
   sheetOnClose = null;
+  leaveDialog();
   if (cb) cb();
 }
 
@@ -3658,7 +5081,7 @@ function openLayoutSheet(mode) {
   const r = rubricOf();
   const slide = currentSlide();
   const own = r.layouts;
-  const others = Object.keys(LAYOUTS).filter(id => !own.includes(id));
+  const others = Object.keys(LAYOUTS).filter(id => !own.includes(id) && layoutProject(LAYOUTS[id]) === rubricProject(r));
   const pick = id => {
     closeSheet();
     if (mode === 'add') addSlide(id);
@@ -3672,10 +5095,7 @@ function openLayoutSheet(mode) {
   }));
   const body = h('div', {},
     h('div', { class: 'sheet-group' }, h('h4', { text: 'Рубрика «' + r.name + '»' }), grid(own)),
-    ...[['The Tech', others.filter(id => LAYOUTS[id].brand === 'tech')], ['Город 24', others.filter(id => !LAYOUTS[id].brand)]]
-      .sort((a, b) => (b[0] === (r.brand === 'tech' ? 'The Tech' : 'Город 24')) - (a[0] === (r.brand === 'tech' ? 'The Tech' : 'Город 24')))
-      .filter(g => g[1].length)
-      .map(([name, ids]) => h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты · ' + name }), grid(ids))));
+    others.length ? h('div', { class: 'sheet-group' }, h('h4', { text: 'Другие макеты' }), grid(others)) : null);
   openSheet(mode === 'add' ? 'Новый слайд' : 'Макет слайда', body);
 }
 
@@ -3706,7 +5126,8 @@ function downloadBlob(blob, name) {
 
 function slideHasContent(slide) {
   const L = layoutOf(slide);
-  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) || Boolean(L.photo && photoIds(slide).some(id => media.has(id)));
+  return slideFields(slide, L).some(k => (slide.fields[k] || '').trim()) ||
+    Boolean(L.photo && slidePhotoIds(slide).some(id => media.has(id)));
 }
 
 function isVideoSlide(slide) {
@@ -3728,6 +5149,28 @@ async function renderExport(slide, index, width = 0) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.imageSmoothingQuality = 'high';
+  if (L.collage) {
+    // каждая ячейка: оригинал → (коррекция) → копия до 2400 px; по одной, чтобы не держать все оригиналы сразу
+    const cellsEnv = [], temp = [];
+    for (const p of cellList(slide).slice(0, collageCells(slide, L).length)) {
+      const cm = p && media.get(p.id);
+      let img = cm ? cm.prev : null;
+      if (cm && !isVideoMedia(cm)) {
+        let full = null;
+        try { full = await decodeBlob(cm.blob); } catch { full = null; }
+        const src = full || cm.prev;
+        const a = photoAdj(slide, p);
+        img = downscale(src, 2400);
+        if (a) { const fixedCell = adjustImage(img, a); freeCanvas(img); img = fixedCell; }
+        releaseImage(full);
+        temp.push(img);
+      }
+      cellsEnv.push({ photo: img, transform: p || {} });
+    }
+    renderSlide(ctx, slide, envFor(slide, index, { ghost: false, k, cells: cellsEnv }));
+    temp.forEach(freeCanvas);
+    return canvas;
+  }
   const m = L.photo && slide.photo && media.get(slide.photo.id);
   let full = null, fixed = null;
   if (m && !isVideoMedia(m)) { try { full = await decodeBlob(m.blob); } catch { full = null; } }
@@ -3912,7 +5355,7 @@ async function buildFiles(only, onProgress) {
       if (isVideoSlide(slide)) videoSkipped++;
       const story = storyMode(slide);
       const canvas = story ? await renderStoryExport(slide, i) : await renderExport(slide, i);
-      const blob = await canvasToBlob(canvas, mime, 0.95);
+      const blob = await tagImage(await canvasToBlob(canvas, mime, 0.95));
       canvas.width = canvas.height = 0;
       if (blob) files.push(new File([blob], exportName(i, ext, story ? '-story' : ''), { type: mime }));
     }
@@ -3922,6 +5365,88 @@ async function buildFiles(only, onProgress) {
   }
   if (videoSkipped) say('Этот браузер не умеет записывать видео — видео-слайды сохранены картинкой. Откройте в Chrome или Safari', 7000);
   return files;
+}
+
+/*
+ * Метка конструктора в метаданных экспортированных картинок — видна в
+ * «Свойствах» на Mac (Finder → Свойства, Просмотр → Инспектор), в интерфейсе
+ * нигде не показывается. PNG: tEXt Software/Description + XMP (iTXt);
+ * JPEG: EXIF (ImageDescription, Software) + XMP (APP1) сразу после JFIF.
+ * Если формат не распознан — файл возвращается как есть.
+ */
+const EXPORT_TAG = '[gorod24]';
+const XMP_PACKET = '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+  + '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+  + '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/">'
+  + `<xmp:CreatorTool>${EXPORT_TAG}</xmp:CreatorTool>`
+  + `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${EXPORT_TAG}</rdf:li></rdf:Alt></dc:description>`
+  + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="r"?>';
+
+function joinBytes(parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+function pngChunk(type, data) {
+  const body = joinBytes([new TextEncoder().encode(type), data]);
+  const out = new Uint8Array(body.length + 8);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length);
+  out.set(body, 4);
+  dv.setUint32(body.length + 4, crc32(body));
+  return out;
+}
+
+function jpegSegment(marker, data) {
+  const out = new Uint8Array(data.length + 4);
+  out[0] = 0xFF; out[1] = marker;
+  new DataView(out.buffer).setUint16(2, data.length + 2);
+  out.set(data, 4);
+  return out;
+}
+
+/* EXIF: TIFF big-endian, IFD0 с двумя ASCII-тегами (0x010E ImageDescription, 0x0131 Software). */
+function exifBytes(text) {
+  const str = new TextEncoder().encode(text + '\0');
+  const tags = [0x010E, 0x0131];
+  const ifdSize = 2 + tags.length * 12 + 4;
+  const tiff = new Uint8Array(8 + ifdSize + str.length * tags.length);
+  const dv = new DataView(tiff.buffer);
+  tiff.set([0x4D, 0x4D, 0, 42, 0, 0, 0, 8]);
+  dv.setUint16(8, tags.length);
+  tags.forEach((tag, i) => {
+    const at = 10 + i * 12, data = 8 + ifdSize + i * str.length;
+    dv.setUint16(at, tag);
+    dv.setUint16(at + 2, 2);
+    dv.setUint32(at + 4, str.length);
+    dv.setUint32(at + 8, data);
+    tiff.set(str, data);
+  });
+  return joinBytes([new TextEncoder().encode('Exif\0\0'), tiff]);
+}
+
+async function tagImage(blob) {
+  if (!blob) return blob;
+  try {
+    const src = new Uint8Array(await blob.arrayBuffer());
+    const enc = new TextEncoder();
+    if (blob.type === 'image/png' && src[1] === 0x50 && src[12] === 0x49 && src[15] === 0x52) {
+      const ihdrEnd = 8 + 12 + new DataView(src.buffer).getUint32(8);
+      const text = (k, v) => pngChunk('tEXt', joinBytes([enc.encode(k), new Uint8Array(1), enc.encode(v)]));
+      const xmp = pngChunk('iTXt', joinBytes([enc.encode('XML:com.adobe.xmp'), new Uint8Array(5), enc.encode(XMP_PACKET)]));
+      return new Blob([src.subarray(0, ihdrEnd), text('Software', EXPORT_TAG), text('Description', EXPORT_TAG), xmp, src.subarray(ihdrEnd)], { type: blob.type });
+    }
+    if (blob.type === 'image/jpeg' && src[0] === 0xFF && src[1] === 0xD8) {
+      let at = 2;
+      if (src[2] === 0xFF && src[3] === 0xE0) at = 4 + ((src[4] << 8) | src[5]);
+      const exif = jpegSegment(0xE1, exifBytes(EXPORT_TAG));
+      const xmp = jpegSegment(0xE1, joinBytes([enc.encode('http://ns.adobe.com/xap/1.0/\0'), enc.encode(XMP_PACKET)]));
+      return new Blob([src.subarray(0, at), exif, xmp, src.subarray(at)], { type: blob.type });
+    }
+  } catch { /* метка не обязательна */ }
+  return blob;
 }
 
 /* ZIP без сжатия (store): PNG/JPG и так сжаты, а store — это пара десятков строк без библиотек. */
@@ -4044,7 +5569,17 @@ function openExportSheet() {
     if (videos) primeVideoAudio(slides);
     list.querySelectorAll('button').forEach(b => { b.disabled = true; });
     setProgress(0);
-    try { await fn(); } catch (err) { console.error(err); say('Не получилось: ' + (err && err.message || 'ошибка')); }
+    try {
+      await fn();
+      // журнал админки: сколько, как и через сколько минут после создания проекта
+      track('export', { how: label, slides: label === 'one' ? 1 : count, story: state.exportStory, format: state.exportFormat,
+        width: state.exportWidth, videos, rubric: state.project.rubric, age: Date.now() - (state.project.createdAt || Date.now()) });
+    } catch (err) {
+      console.error(err);
+      track('export_fail', { how: label, msg: String(err && err.message || err).slice(0, 200) });
+      captureError(err, 'выгрузка · ' + label);
+      say('Не получилось: ' + (err && err.message || 'ошибка'));
+    }
     exportBusy = false;
     list.querySelectorAll('button').forEach(b => { b.disabled = false; });
     setTimeout(() => { progress.hidden = true; }, 600);
@@ -4162,6 +5697,7 @@ function openViewer() {
   stopPlayback();
   const slides = state.project.slides;
   viewer.el.hidden = false;
+  enterDialog(viewer.el);
   const boxW = viewer.track.clientWidth, boxH = viewer.track.clientHeight;
   viewer.track.replaceChildren(...slides.map((slide, i) => {
     const L = layoutOf(slide);
@@ -4181,6 +5717,7 @@ function closeViewer() {
   const i = viewerIndex();
   viewer.el.hidden = true;
   viewer.track.replaceChildren();
+  leaveDialog();
   selectSlide(i);
 }
 
@@ -4203,12 +5740,13 @@ function openHelp() {
     </ul>
     <h4>Жирный, курсив, цвет, выравнивание</h4>
     <ul>
-      <li>В полях «Текст» и «Подзаголовок» выделите слова и нажмите «Ж» (жирный), «К» (курсив) или «Обычный». На компьютере — <kbd>⌘B</kbd> / <kbd>⌘I</kbd>.</li>
-      <li>Там же (и в заголовках) — красный и кремовый цвет слов и маркер «А»: кремовая плашка под словами. Повторное нажатие снимает, «Обычный» — снимает всё.</li>
+      <li>В полях «Текст» и «Подзаголовок» выделите слова и нажмите «Ж» (жирный) или «К» (курсив), повторное нажатие снимает. На компьютере — <kbd>⌘B</kbd> / <kbd>⌘I</kbd>.</li>
+      <li>Там же (и в заголовках) — красный и кремовый цвет слов и маркер «А»: кремовая плашка под словами. Повторное нажатие снимает.</li>
       <li>Текст, скопированный из Заметок, Google Docs, Word или с сайта, вставляется с жирным и курсивом, остальное оформление отбрасывается.</li>
       <li>«Оформление → Выравнивание»: по левому краю, по центру, по правому, по ширине. «Расположение»: сверху, по центру, снизу. Изначально — как в макете; «Так же на всех слайдах» применит выбор ко всей карусели.</li>
+      <li>«Стопка фото» / «Полароид» (карточки «Любимых мест» и «Мероприятий»): ползунки двигают рамку под фото вбок и вверх-вниз и меняют её размер; текст под рамкой едет за ней. «Как в макете» — вернуть на место.</li>
       <li>«Оформление → Логотип»: нажмите одну из 8 точек на схеме — углы или середины сторон. Текст сам отодвигается, чтобы не наезжать на логотип.</li>
-      <li>На телефоне при выделении текста под ним всплывает панель «Ж · К · Обычный» и цвета.</li>
+      <li>На телефоне при выделении текста под ним всплывает панель «Ж · К», цвета и маркер.</li>
     </ul>
     <h4>Если текст не помещается или плохо виден</h4>
     <p>Под превью появится «Текст не помещается» и жёлтая точка на миниатюре. «Уместить» уменьшит кегль, пока текст не влезет, или подвиньте ползунки «Размер текста».</p>
@@ -4234,27 +5772,28 @@ function openHelp() {
  * «Собрать карусель из текста» — кнопка только на стартовом экране. Вставили
  * текст (из Заметок, Docs, Telegram — жирный сохраняется) → обложка и
  * карточки рубрики заполнены. Разбор:
- *  - строки до первого пункта — обложка (заголовок, подзаголовок);
- *  - пункт начинается со строки-заголовка: «1.» / «1)», жирной строки,
- *    вопроса (интервью) или короткой строки после пустой (подборки);
- *  - в пункте: адрес (📍, «ул.»…), дата и время, место, цена, «Премьера…» —
- *    по рубрике; остальное — текст карточки.
- * Если пунктов не нашлось — каждый абзац (через пустую строку) — карточка.
+ *  - слайды разделяют две пустые строки подряд или строка «//»
+ *    (текст после «//» — уже начало следующей карточки);
+ *  - первый блок — обложка (заголовок, подзаголовок);
+ *  - в карточке первая строка — заголовок, дальше: адрес (📍, «ул.»…),
+ *    дата и время, место, цена, «Премьера…» — по рубрике; остальное
+ *    (одиночные пустые строки — абзацы) — текст карточки.
  */
 const MAGIC_RUBRICS = ['int', 'zav', 'new', 'fav', 'ev', 'kino', 'com'];
 const STORE_MAGIC = 'g24.magic.v1';   // последняя выбранная рубрика и «нумеровать»
+const MAGIC_SPLIT = 'Слайды разделяйте двумя пустыми строками или строкой «//».';
 const MAGIC_HINTS = {
-  int: 'Первая строка — заголовок обложки. Дальше вопросы (с «?», «1.» или жирные) и ответы под ними.',
-  zav: 'Первая строка — обложка. Дальше заведения: название, строка с адресом (📍 или «ул.»), описание.',
-  new: 'Первая строка — обложка. Дальше места: название, адрес (📍 или «ул.»), описание.',
-  fav: 'Первая строка — обложка. Дальше места: название и пара предложений о нём.',
-  ev: 'Первая строка — обложка (например, «мероприятий недели», даты 21.09-27.09). Дальше события: название, дата и время, место, цена, описание.',
-  kino: 'Первая строка — обложка. Дальше фильмы: название, «Премьера: …», описание.',
-  com: 'Первая строка — обложка. Дальше карточки: заголовок и текст.',
+  int: 'Первый блок — заголовок обложки. Дальше карточки: вопрос первой строкой, ниже ответ.',
+  zav: 'Первый блок — обложка. Дальше заведения: название, строка с адресом (📍 или «ул.»), описание.',
+  new: 'Первый блок — обложка. Дальше места: название, адрес (📍 или «ул.»), описание.',
+  fav: 'Первый блок — обложка. Дальше места: название и пара предложений о нём.',
+  ev: 'Первый блок — обложка (например, «мероприятий недели», даты 21.09-27.09). Дальше события: название, дата и время, место, цена, описание.',
+  kino: 'Первый блок — обложка. Дальше фильмы: название, «Премьера: …», описание.',
+  com: 'Первый блок — обложка. Дальше карточки: заголовок и текст.',
 };
 const MAGIC_EXAMPLE = {
-  int: 'Шеф о своём первом ресторане\nИнтервью\n\nКак всё началось?\nС маленькой кухни у друзей…\n\nЧто дальше?\nВторой ресторан весной.',
-  zav: 'Где позавтракать в Душанбе\nпять мест с лучшими сырниками\n\nКофейня «Зерно»\n📍 ул. Рудаки, 45\nСырники с соленой карамелью и спешелти-кофе.\n\nБулочная «Хлеб»\n📍 пр. Исмоили Сомони, 12\nТёплые круассаны с 8 утра.',
+  int: 'Шеф о своём первом ресторане\nИнтервью\n//\nКак всё началось?\nС маленькой кухни у друзей…\n//\nЧто дальше?\nВторой ресторан весной.',
+  zav: 'Где позавтракать в Душанбе\nпять мест с лучшими сырниками\n//\nКофейня «Зерно»\n📍 ул. Рудаки, 45\nСырники с соленой карамелью и спешелти-кофе.\n//\nБулочная «Хлеб»\n📍 пр. Исмоили Сомони, 12\nТёплые круассаны с 8 утра.',
 };
 const MONTHS = 'январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр';
 // \b в JS не видит кириллицу: слово — через \p{L}. Без lookbehind (?<…) —
@@ -4270,6 +5809,7 @@ const RE = {
   badge: /^\s*(?:премьер|в кино|в прокате|старт|с\s+\d{1,2}\s)/iu,
   range: /\d{1,2}\.\d{1,2}\s*[-–—]\s*\d{1,2}\.\d{1,2}/,
   emoji: /^\s*\p{Extended_Pictographic}\uFE0F?\s*/u,
+  split: /^\/\/+\s*/,   // «//» в начале строки — новая карточка
 };
 /* Адрес — ключевое слово и номер дома («наб. Рудаки, 5»), а не просто «Набережная». */
 const looksAddress = t => /^\s*📍/u.test(t) || (RE.address.test(t) && /\d/.test(t));
@@ -4287,16 +5827,6 @@ function magicLines(text, runs) {
     pos += raw.length + 1;
   }
   return lines;
-}
-
-function lineBold(l) {
-  let letters = 0;
-  for (let i = 0; i < l.text.length; i++) {
-    if (/\s/.test(l.text[i])) continue;
-    if (!(l.flags[i] & BOLD)) return false;
-    letters++;
-  }
-  return letters > 1;
 }
 
 /* Убрать «1.» / маркер списка спереди (с флагами). */
@@ -4323,65 +5853,59 @@ function joinLines(lines) {
   return { text, flags };
 }
 
-function magicItemsFrom(lines, rubric) {
-  // как узнали заголовок пункта: 'num' — «1.», 'bold' — жирный, 'q' — вопрос,
-  // 'title' — короткая строка после пустой (подборки); false — не заголовок
-  const headKind = (l, i) => {
-    if (!l.text) return false;
-    if (RE.numbered.test(l.text)) return 'num';
-    if (lineBold(l)) return 'bold';
-    if (rubric === 'int') return /[?？]\s*$/.test(l.text) && l.text.length <= 160 ? 'q' : false;
-    const prevBlank = i === 0 || !lines[i - 1].text;
-    const next = lines[i + 1];
-    return prevBlank && next && next.text && l.text.length <= 70 && !/[.!…:;,]$/.test(l.text) &&
-      !looksAddress(l.text) ? 'title' : false;
+/* «Название — описание» одной строкой. */
+const DASH_HEAD = /^(.{2,50}?)\s+[—–-]\s+(.{12,})$/;
+
+/* Строки → блоки-слайды: разделитель — две пустые строки подряд или «//».
+   Одиночные пустые строки остаются внутри блока (абзацы). */
+function magicBlocks(lines) {
+  const blocks = [];
+  let cur = [], blank = 0;
+  const close = () => {
+    while (cur.length && !cur[cur.length - 1].text) cur.pop();
+    if (cur.length) blocks.push(cur);
+    cur = []; blank = 0;
   };
-  const heads = lines.map((l, i) => headKind(l, i));
-  const first = heads.findIndex(Boolean);
-  let coverLines = (first < 0 ? [] : lines.slice(0, first)).filter(l => l.text);
-  const items = [];
-  if (first >= 0) {
-    let cur = null;
-    lines.slice(first).forEach((l, k) => {
-      if (heads[first + k]) { cur = { head: cutLead(l), kind: heads[first + k], rest: [] }; items.push(cur); }
-      else cur.rest.push(l);
-    });
-  }
-  // обложки не нашлось, а первый «пункт» в самом начале — скорее это она:
-  // заголовок без текста (жирные строки из Docs) или короткая шапка из 1–2
-  // строк без адреса, даты и цены
-  if (!coverLines.length && items.length >= 2 && items[0].kind !== 'num') {
-    const restText = items[0].rest.filter(l => l.text);
-    const plainShort = restText.length <= 2 && restText.every(l => l.text.length <= 90 &&
-      !looksAddress(l.text) && !RE.date.test(l.text) && !RE.price.test(l.text) && !RE.badge.test(l.text));
-    if (!restText.length || (items[0].kind === 'title' && plainShort)) {
-      coverLines = [items[0].head, ...restText];
-      items.shift();
+  for (const l of lines) {
+    const m = l.text.match(RE.split);
+    if (m) {
+      close();
+      const t = { text: l.text.slice(m[0].length), flags: l.flags.slice(m[0].length) };
+      if (t.text) cur.push(t);
+      continue;
     }
+    if (!l.text) {
+      if (++blank >= 2) close();
+      else if (cur.length) cur.push(l);
+      continue;
+    }
+    blank = 0;
+    cur.push(l);
   }
-  return { coverLines, items };
+  close();
+  return blocks;
 }
 
 /* Разбор текста под рубрику → { cover: {fields, fmt}, items: [{layout, fields, fmt}] }. */
 function parseCarouselText(text, runs, rubricId, opts = {}) {
   const r = RUBRIC_BY_ID[rubricId] || RUBRICS[0];
-  const lines = magicLines(text, runs);
-  let { coverLines, items } = magicItemsFrom(lines, rubricId);
-  if (!items.length) {
-    // без явных пунктов: блоки через пустую строку, первый — обложка
-    const blocks = [];
-    let cur = [];
-    for (const l of lines) { if (l.text) cur.push(l); else if (cur.length) { blocks.push(cur); cur = []; } }
-    if (cur.length) blocks.push(cur);
-    coverLines = blocks.length > 1 || (blocks[0] && blocks[0].length <= 2) ? (blocks.shift() || []) : [];
-    items = blocks.map(b => (b.length > 1 && b[0].text.length <= 80
-      ? { head: cutLead(b[0]), rest: b.slice(1) }
-      : { head: null, rest: b }));
-  }
+  const blocks = magicBlocks(magicLines(text, runs));
+  const filled = b => b.filter(l => l.text);
+  // первый блок — обложка; один короткий блок — тоже обложка, длинный — карточка
+  const coverLines = blocks.length > 1 || (blocks[0] && filled(blocks[0]).length <= 2)
+    ? filled(blocks.shift() || []) : [];
+  // первая строка — заголовок, если не слишком длинная; карточка из одной
+  // строки — заголовок, только если короткая или «Название — описание»
+  const headMax = rubricId === 'int' ? 160 : 80;
+  const isHead = b => b[0].text.length <= headMax && (filled(b).length > 1 ||
+    b[0].text.length <= 50 || DASH_HEAD.test(b[0].text));
+  const items = blocks.map(b => (isHead(b)
+    ? { head: cutLead(b[0]), rest: b.slice(1) }
+    : { head: null, rest: b }));
 
   const cover = { fields: {}, fmt: {} };
   const coverKind = r.slides[0];
-  if (coverKind === 'ev-cover') {
+  if (coverKind === 'ev-cover' || coverKind === 'ev-cover2') {
     const all = coverLines.map(l => l.text).join('\n');
     const range = all.match(RE.range);
     if (range) cover.fields.dates = range[0].replace(/\s+/g, '');
@@ -4399,7 +5923,7 @@ function parseCarouselText(text, runs, rubricId, opts = {}) {
     let rest = it.rest.slice();
     // «Название — описание» одной строкой
     if (head && rubricId !== 'int') {
-      const m = head.text.match(/^(.{2,50}?)\s+[—–-]\s+(.{12,})$/);
+      const m = head.text.match(DASH_HEAD);
       if (m) {
         const cut = head.text.length - m[2].length;
         rest.unshift({ text: m[2], flags: head.flags.slice(cut) });
@@ -4425,13 +5949,8 @@ function parseCarouselText(text, runs, rubricId, opts = {}) {
       if (addr) card.fields.address = addr.replace(/^\s*адрес[:\s]*/i, '');
       setRichValue(card, 'body', joinLines(rest));
     } else if (rubricId === 'fav') {
-      // у карточки «Любимых мест» только текст — название первой строкой, жирным
-      const body = joinLines(rest);
-      if (title) {
-        const t = { text: title + (body.text ? '\n' + body.text : ''),
-          flags: [...Array(title.length).fill(BOLD), ...(body.text ? [0, ...body.flags] : [])] };
-        setRichValue(card, 'body', t);
-      } else setRichValue(card, 'body', body);
+      card.fields.title = title;
+      setRichValue(card, 'body', joinLines(rest));
     } else if (rubricId === 'ev') {
       card.fields.title = title;
       const date = take(RE.date, 60);
@@ -4510,7 +6029,7 @@ function openMagicSheet() {
 
   let timer = 0;
   const refresh = () => {
-    hint.textContent = MAGIC_HINTS[rubric];
+    hint.textContent = MAGIC_SPLIT + ' ' + MAGIC_HINTS[rubric];
     numberRow.hidden = rubric !== 'int';
     setPlaceholder();
     syncEmpty();
@@ -4562,6 +6081,7 @@ function openMagicSheet() {
     closeSheet();
     openProject(p);
     saveProject();
+    track('magic', { rubric, slides: p.slides.length, photos: picked.length });
     if (picked.length) addPhotos(picked, 0);
     say(`Готово: ${p.slides.length} ${pluralRu(p.slides.length, 'слайд', 'слайда', 'слайдов')} — проверьте тексты`);
   };
@@ -4579,11 +6099,405 @@ function openMagicSheet() {
   setTimeout(() => area.focus(), 250);
 }
 
+/* ------------------------------------------------------- удаление фона */
+/*
+ * BiRefNet 1024×1024 (onnx-community/BiRefNet-ONNX) прямо в браузере через
+ * onnxruntime-web с WebGPU. Модель скачивается один раз по кнопке
+ * («Дополнения» в хабе или «Убрать фон» у фото) и лежит в Cache Storage
+ * (BG_CACHE). На WASM полная модель не помещается в 4 ГБ памяти движка
+ * (std::bad_alloc), поэтому без WebGPU — только ссылка на Photoroom.
+ * Видеокарта с shader-f16 получает fp16 (490 МБ), без неё — fp32 (973 МБ).
+ * Вход: RGB 1024×1024, нормализация ImageNet; выход — логиты маски
+ * 1×1×1024×1024 → сигмоида → альфа-канал фото в исходном размере.
+ */
+// 1.22 — последняя с JSEP (WebGPU на JS). В 1.31 новый WebGPU EP на C++ просит
+// 10 storage-буферов на шейдер, а Safari/Mac дают 9 — «Too many storage buffers».
+const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const BG_REPO = 'https://huggingface.co/onnx-community/BiRefNet-ONNX/resolve/534d3c82d3bb8b2f0867db6dfbc3a525b8e42f67/onnx/';
+const BG_MODELS = {
+  fp16: { file: 'model_fp16.onnx', size: 489666272, label: 'BiRefNet 1024 · fp16' },
+  fp32: { file: 'model.onnx', size: 972666916, label: 'BiRefNet 1024 · fp32' },
+};
+const BG_CACHE = 'g24-models-v1';
+const BG_SIZE = 1024;
+const PHOTOROOM_URL = 'https://www.photoroom.com/ru/tools/background-remover';
+const bg = { variant: null, session: null, loading: null, download: null, progress: 0, ort: null };
+
+/* Какая версия модели подойдёт этому устройству: null — WebGPU нет. */
+async function bgVariant() {
+  if (bg.variant !== null) return bg.variant;
+  let v = false;
+  try {
+    const a = navigator.gpu && await navigator.gpu.requestAdapter();
+    if (a) v = a.features && a.features.has('shader-f16') ? 'fp16' : 'fp32';
+  } catch { /* нет WebGPU */ }
+  bg.variant = v;
+  return v;
+}
+
+async function bgCached(variant) {
+  if (!variant || !('caches' in window)) return null;
+  try {
+    const cache = await caches.open(BG_CACHE);
+    return await cache.match(BG_REPO + BG_MODELS[variant].file);
+  } catch { return null; }
+}
+
+/* Скачивает модель с прогрессом (onProgress(0…1)); можно прервать bgCancel(). */
+async function bgDownload(onProgress) {
+  const variant = await bgVariant();
+  if (!variant) throw new Error('Нужен браузер с WebGPU');
+  if (await bgCached(variant)) return;
+  if (bg.download) return bg.download.promise;
+  const ctrl = new AbortController();
+  const job = { ctrl, listeners: new Set(onProgress ? [onProgress] : []) };
+  bg.download = job;
+  const tell = x => { bg.progress = x; job.listeners.forEach(f => f(x)); };
+  job.promise = (async () => {
+    const url = BG_REPO + BG_MODELS[variant].file;
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok || !res.body) throw new Error('Модель не скачалась (' + res.status + ')');
+    const total = Number(res.headers.get('content-length')) || BG_MODELS[variant].size;
+    const reader = res.body.getReader();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+      tell(Math.min(got / total, 0.999));
+    }
+    const blob = new Blob(parts, { type: 'application/octet-stream' });
+    parts.length = 0;
+    const cache = await caches.open(BG_CACHE);
+    await cache.put(url, new Response(blob, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(blob.size) } }));
+    tell(1);
+  })().finally(() => { bg.download = null; });
+  return job.promise;
+}
+
+function bgCancel() { if (bg.download) bg.download.ctrl.abort(); }
+
+async function bgDelete() {
+  bg.session = null;
+  bg.loading = null;
+  try { await caches.delete(BG_CACHE); } catch { /* нет Cache Storage */ }
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+    s.onload = resolve; s.onerror = () => reject(new Error('Не загрузилась библиотека ' + src));
+    document.head.append(s);
+  });
+}
+
+async function bgSession() {
+  if (bg.session) return bg.session;
+  if (bg.loading) return bg.loading;
+  bg.loading = (async () => {
+    const variant = await bgVariant();
+    const cached = await bgCached(variant);
+    if (!cached) throw new Error('Сначала скачайте модель');
+    if (!window.ort) await loadScript(ORT_URL + 'ort.webgpu.min.js');
+    const ort = window.ort;
+    ort.env.wasm.wasmPaths = ORT_URL;
+    ort.env.wasm.numThreads = 1;   // GitHub Pages без COOP/COEP — потоков всё равно нет
+    // своё устройство с максимальными лимитами адаптера (по умолчанию WebGPU
+    // даёт урезанные: 8 storage-буферов, 128 МБ на буфер — модели мало)
+    try {
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      const lim = {};
+      for (const k of ['maxStorageBuffersPerShaderStage', 'maxStorageBufferBindingSize', 'maxBufferSize',
+        'maxComputeWorkgroupStorageSize', 'maxComputeInvocationsPerWorkgroup', 'maxComputeWorkgroupSizeX',
+        'maxComputeWorkgroupSizeY', 'maxComputeWorkgroupSizeZ', 'maxComputeWorkgroupsPerDimension']) {
+        if (adapter.limits[k]) lim[k] = adapter.limits[k];
+      }
+      const feats = ['shader-f16', 'timestamp-query'].filter(f => adapter.features.has(f));
+      ort.env.webgpu.adapter = adapter;
+      ort.env.webgpu.device = await adapter.requestDevice({ requiredLimits: lim, requiredFeatures: feats });
+    } catch { /* пусть ORT создаст устройство сам */ }
+    const buf = new Uint8Array(await cached.arrayBuffer());
+    bg.session = await ort.InferenceSession.create(buf, { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' });
+    bg.ort = ort;
+    return bg.session;
+  })().catch(e => { bg.loading = null; throw e; });
+  return bg.loading;
+}
+
+/* Картинка → canvas того же размера с прозрачным фоном. */
+async function removeBackground(img) {
+  const session = await bgSession();
+  const ort = bg.ort;
+  const [w, h] = mediaSize(img);
+  const N = BG_SIZE * BG_SIZE;
+  const inp = document.createElement('canvas');
+  inp.width = inp.height = BG_SIZE;
+  const ic = inp.getContext('2d', { willReadFrequently: true });
+  ic.drawImage(img, 0, 0, BG_SIZE, BG_SIZE);
+  const px = ic.getImageData(0, 0, BG_SIZE, BG_SIZE).data;
+  const data = new Float32Array(3 * N);
+  const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < 3; k++) data[k * N + i] = (px[i * 4 + k] / 255 - MEAN[k]) / STD[k];
+  }
+  freeCanvas(inp);
+  const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', data, [1, 3, BG_SIZE, BG_SIZE]) });
+  const t = out[session.outputNames[0]];
+  const logits = t.data;
+  const half = t.type === 'float16' && !(logits instanceof Float32Array);
+  // маска 1024×1024 → в размер фото (сглаживание браузера) → альфа
+  const mc = document.createElement('canvas');
+  mc.width = mc.height = BG_SIZE;
+  const mx = mc.getContext('2d');
+  const mi = mx.createImageData(BG_SIZE, BG_SIZE);
+  for (let i = 0; i < N; i++) {
+    const v = half ? halfToFloat(logits[i]) : logits[i];
+    mi.data[i * 4 + 3] = Math.round(255 / (1 + Math.exp(-v)));
+  }
+  mx.putImageData(mi, 0, 0);
+  if (t.dispose) t.dispose();
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cx = c.getContext('2d');
+  cx.drawImage(mc, 0, 0, w, h);
+  freeCanvas(mc);
+  cx.globalCompositeOperation = 'source-in';
+  cx.drawImage(img, 0, 0, w, h);
+  return c;
+}
+
+function halfToFloat(h) {
+  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
+  if (!e) return s * m * Math.pow(2, -24);
+  if (e === 31) return m ? NaN : s * Infinity;
+  return s * Math.pow(2, e - 15) * (1 + m / 1024);
+}
+
+/* Кнопка «Убрать фон» у фото слайда. */
+async function removeSlideBackground() {
+  const slide = currentSlide();
+  const m = slide && slideMedia(slide);
+  if (!m || isVideoMedia(m)) return;
+  const variant = await bgVariant();
+  if (!variant) { openBgSheet(); return; }
+  if (!(await bgCached(variant))) { openBgSheet(true); return; }
+  const slideId = slide.id;
+  say('Убираем фон… первый раз модель готовится дольше', 60000);
+  try {
+    const img = await decodeBlob(m.blob);
+    const cut = await removeBackground(img);
+    releaseImage(img);
+    const blob = await canvasToBlob(cut, 'image/png');
+    freeCanvas(cut);
+    const file = new File([blob], 'cutout.png', { type: 'image/png' });
+    const id = await importPhoto(file);
+    const target = state.project && state.project.slides.find(x => x.id === slideId);
+    if (!target || !target.photo) return;
+    pushUndo();
+    target.photo = Object.assign({}, target.photo, { id });
+    delete target.photo.adj;
+    commit({ panel: true });
+    say('Фон убран');
+    track('bg_removed');
+  } catch (e) {
+    captureError(e, 'удаление фона', { toast: false });
+    say('Не получилось убрать фон: ' + ((e && e.message) || e), 6000);
+  }
+}
+
+function bgSizeText(variant) {
+  return Math.round(BG_MODELS[variant].size / 1048576) + ' МБ';
+}
+
+/* Окно «Удаление фона»: скачать / удалить модель, ссылка на Photoroom. */
+async function openBgSheet(thenRemove = false) {
+  const body = h('div', { class: 'bg-sheet' });
+  openSheet('Удаление фона', body);
+  const variant = await bgVariant();
+  const link = h('a', { class: 'btn btn-outline btn-sm', href: PHOTOROOM_URL, target: '_blank', rel: 'noopener' },
+    iconSpan('arrow-up-right'), 'Photoroom — онлайн');
+  if (!variant) {
+    body.replaceChildren(
+      h('p', { text: 'Модель BiRefNet работает на видеокарте через WebGPU, а этот браузер его не поддерживает.' }),
+      h('p', { class: 'field-hint', text: 'Подойдут Chrome или Edge на компьютере и Android, Safari 26 на iPhone и Mac. Пока можно убрать фон онлайн и загрузить PNG.' }),
+      link);
+    return;
+  }
+  const status = h('p', { class: 'field-hint' });
+  const bar = h('div', { class: 'progress' }, h('div'));
+  const actions = h('div', { class: 'bg-actions' });
+  const paint = async () => {
+    const have = Boolean(await bgCached(variant));
+    const busy = Boolean(bg.download);
+    bar.hidden = !busy;
+    bar.firstChild.style.width = Math.round(bg.progress * 100) + '%';
+    status.textContent = have ? 'Модель скачана и хранится в этом браузере.'
+      : busy ? 'Скачивается… ' + Math.round(bg.progress * 100) + '% из ' + bgSizeText(variant)
+      : 'Скачивается один раз, ' + bgSizeText(variant) + '. Дальше работает без интернета.';
+    actions.replaceChildren(...[
+      !have && !busy ? btn('btn btn-primary btn-sm', 'download-simple', 'Скачать модель', start) : null,
+      busy ? btn('btn btn-ghost btn-sm', 'x', 'Отменить', () => bgCancel()) : null,
+      have && thenRemove ? btn('btn btn-primary btn-sm', 'magic-wand', 'Убрать фон', () => { closeSheet(); removeSlideBackground(); }) : null,
+      have ? btn('btn btn-ghost btn-sm', 'trash', 'Удалить модель', async () => { await bgDelete(); paint(); }) : null,
+      link].filter(Boolean));
+  };
+  const start = () => {
+    bgDownload(() => { if (body.isConnected) paint(); })
+      .then(() => { say('Модель скачана'); if (body.isConnected) paint(); })
+      .catch(e => { if (e && e.name === 'AbortError') say('Загрузка отменена'); else say((e && e.message) || 'Не получилось скачать модель', 5000); if (body.isConnected) paint(); });
+    setTimeout(paint, 50);
+  };
+  if (bg.download) bg.download.listeners.add(() => { if (body.isConnected) paint(); });
+  body.replaceChildren(
+    h('div', { class: 'bg-model' }, h('b', { text: BG_MODELS[variant].label }),
+      h('span', { class: 'field-hint', text: 'Вырезает человека или предмет, фон становится прозрачным. Фото не уходит в интернет.' })),
+    status, bar, actions);
+  paint();
+}
+
+/* ------------------------------------------------- главный экран (хаб) */
+/*
+ * Одна ссылка на все конструкторы. Пока работает только «Город 24»,
+ * остальные плитки — заглушки («Скоро»). Логотипы проектов берём из
+ * BUNDLED_PARTNERS (brand/partners/, белые версии). Вход в Город 24
+ * пишет #gorod24 в адрес: ссылку можно сохранить, «Назад» в браузере
+ * и на Android возвращает в хаб.
+ */
+const HUB_PROJECTS = [
+  { id: 'weproject', name: 'WeProject', desc: 'Анонсы статей для сторис', partner: 'weproject', ready: true },
+  { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
+  { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech', ready: true },
+  { id: 'edubridge', name: 'EduBridge', desc: 'edubridge.picta.cc', partner: 'edubridge', url: 'https://edubridge.picta.cc' },
+];
+// project — открывает экран проекта (PROJECTS), иначе заглушка
+const HUB_TELEGRAM = [
+  { name: 'WE Sport', desc: '@wesportmedia', project: 'wesport' },
+  { name: 'Вакансии ЦА', project: 'vacancy' },
+  { name: 'Кнопка 3' }, { name: 'Кнопка 4' },
+];
+const HUB_SITES = [
+  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta', url: 'https://picta.cc' },
+  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A', url: 'https://atlas.ehroz.pro' },
+  { id: 'photoroom', name: 'Photoroom', desc: 'Удалить фон онлайн', icon: 'image',
+    url: 'https://www.photoroom.com/ru/tools/background-remover' },
+  { id: 'branding', name: 'WE media group', desc: 'Брендбук', partner: 'wemedia',
+    url: 'https://wemedia-group-branding.picta.cc/' },
+];
+function projectByHash(hash) {
+  return Object.keys(PROJECTS).find(id => PROJECTS[id].hash === hash) || null;
+}
+
+function partnerSrc(id) {
+  const p = (typeof BUNDLED_PARTNERS !== 'undefined' ? BUNDLED_PARTNERS : []).find(x => x.id === id);
+  return p ? p.src : null;
+}
+
+function soon(name) { say(name + ' — раздел в разработке'); }
+
+function hubTile(item, onclick) {
+  const plate = h('span', { class: 'hub-plate', id: item.id === 'gorod24' ? 'hubLogoGorod24' : null, 'aria-hidden': 'true' });
+  const src = item.partner && partnerSrc(item.partner);
+  if (item.id === 'gorod24' && assets.logoWhite) plate.append(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
+  else if (src) plate.append(h('img', { src, alt: '', class: 'wide' }));
+  else if (item.icon) plate.append(iconSpan(item.icon));
+  else plate.append(h('span', { class: 'hub-mark', text: item.mark || item.name[0] }));
+  // сайты — обычные ссылки, открываются в новой вкладке
+  const tag = item.url ? 'a' : 'button';
+  const attrs = item.url ? { href: item.url, target: '_blank', rel: 'noopener' } : { type: 'button', onclick };
+  return h(tag, { ...attrs, class: 'hub-tile' + (item.ready || item.url ? ' ready' : '') },
+    plate,
+    h('span', { class: 'hub-tile-text' },
+      h('span', { class: 'hub-name', text: item.name }),
+      h('span', { class: 'hub-desc', text: item.desc })),
+    item.url ? iconSpan('arrow-up-right') : item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
+}
+
+function renderHub() {
+  const umbrella = partnerSrc('wemedia');
+  el.hubLogo.replaceChildren(...(umbrella ? [h('img', { src: umbrella, alt: '', class: 'wide' })] : []));
+  el.hubProjects.replaceChildren(...HUB_PROJECTS.map(p =>
+    hubTile(p, () => (p.ready ? openProjectHome(p.id) : soon(p.name)))));
+  el.hubTelegram.replaceChildren(...HUB_TELEGRAM.map(t =>
+    h('button', { type: 'button', class: 'hub-tg-btn' + (t.project ? ' ready' : ''),
+      onclick: () => (t.project ? openProjectHome(t.project) : soon('Телеграм')) },
+      iconSpan('telegram-logo'), h('span', { class: 'hub-tg-text' }, h('span', { text: t.name }),
+        t.desc ? h('small', { text: t.desc }) : null))));
+  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p)));
+}
+
+function setHash(hash, push) {
+  const url = location.pathname + location.search + hash;
+  if ((location.hash || '') === hash) return;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch { /* file:// и т.п. */ }
+}
+
+function showScreen(name) {
+  el.hub.hidden = name !== 'hub';
+  el.home.hidden = name !== 'home';
+  el.editor.hidden = name !== 'editor';
+}
+
+function showHub() {
+  if (state.screen === 'editor') showHome();
+  state.screen = 'hub';
+  showScreen('hub');
+  setHash('', false);
+  renderHub();
+  window.scrollTo(0, 0);
+}
+
+function openProjectHome(id) {
+  state.hubProject = PROJECTS[id] ? id : 'gorod24';
+  track('project_home', { project: state.hubProject });
+  setHash(PROJECTS[state.hubProject].hash, true);
+  showHome();
+}
+
+function openHubSettings() {
+  const row = (icon, title, sub, onclick, badge) =>
+    h('button', { type: 'button', class: 'hub-row', onclick },
+      h('span', { class: 'hub-row-ico' }, iconSpan(icon)),
+      h('span', { class: 'hub-tile-text' },
+        h('span', { class: 'hub-name', text: title }),
+        h('span', { class: 'hub-desc', text: sub })),
+      badge ? h('span', { class: 'hub-soon', text: badge }) : iconSpan('caret-right'));
+  const install = () => {
+    closeSheet();
+    if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
+    if (isStandaloneDisplay()) say('Конструктор уже установлен');
+    else showInstallBanner(isIosDevice() ? 'ios' : 'android');
+  };
+  const body = h('div', { class: 'hub-rows' },
+    row('magic-wand', 'Удаление фона', 'Скачать модель BiRefNet 1024 (работает без интернета)', () => openBgSheet()),
+    row('download-simple', 'Другие дополнения', 'Шрифты, шаблоны и наборы для проектов', () => soon('Дополнения'), 'Скоро'),
+    // аккаунт и список доступа — src/auth.js
+    auth.me && auth.me.admin ? row('users', 'Админка', 'Люди, заявки, статистика, ошибки, объявления', () => { closeSheet(); openAdmin(); }) : null,
+    row('info', 'Идея или проблема', 'Написать администратору — с журналом, если что-то сломалось', () => openFeedback('idea')),
+    row('sign-out', 'Выйти', auth.me && auth.me.email ? 'Вы вошли как ' + auth.me.email : 'Выйти из аккаунта', () => { closeSheet(); confirmSignOut(); }),
+    row('sliders-horizontal', 'Настройки', 'Общие для всех проектов конструктора', () => soon('Настройки'), 'Скоро'),
+    row('moon', 'Тема', 'Светлая или тёмная', () => { toggleTheme(); }),
+    row('upload-simple', 'Установить на телефон', 'Иконка на экране, работает без интернета', install));
+  openSheet('Дополнения и настройки', body);
+}
+
 /* ------------------------------------------------------------ стартовый */
 
 function renderHome() {
+  const proj = PROJECTS[state.hubProject] || PROJECTS.gorod24;
+  const mine = r => rubricProject(r) === state.hubProject;
+  el.homeName.textContent = proj.name;
+  el.homeSub.textContent = proj.sub;
+  el.magicSection.hidden = !proj.magic;
+  // у проектов без своего логотипа — буквы (WE, ЦА) вместо логотипа Города 24
+  const mark = state.hubProject === 'weproject' ? 'WE' : proj.mark;
+  el.brandLogo.classList.toggle('sport', Boolean(mark));
+  if (mark) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: mark }));
+  else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
   // шрифты
-  const missing = missingFonts();
+  const missing = state.hubProject === 'gorod24' ? missingFonts() : [];
   el.fontNoteHome.hidden = !missing.length;
   if (missing.length) {
     el.fontNoteHome.replaceChildren(
@@ -4597,7 +6511,7 @@ function renderHome() {
   }
 
   // черновики
-  const drafts = readDrafts();
+  const drafts = readDrafts().filter(d => mine(RUBRIC_BY_ID[d.data.rubric] || RUBRICS[0]));
   el.draftsSection.hidden = !drafts.length;
   el.draftsRow.replaceChildren(...drafts.map(d => {
     const slides = normalizeSlides(d.data.slides);
@@ -4613,7 +6527,7 @@ function renderHome() {
     if (first) {
       const L = layoutOf(first);
       canvas.style.aspectRatio = `${L.W} / ${L.H}`;
-      const paint = photo => {
+      const paint = (photo, cells) => {
         const width = 170;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = width * dpr;
@@ -4621,10 +6535,23 @@ function renderHome() {
         const ctx = canvas.getContext('2d');
         const k = canvas.width / L.W;
         ctx.setTransform(k, 0, 0, k, 0, 0);
-        renderSlide(ctx, first, { assets, photo, transform: first.photo || {}, ghost: true, k, cardNo: 1 });
+        renderSlide(ctx, first, { assets, photo, transform: first.photo || {}, ghost: true, k, cardNo: 1, cells });
       };
       paint(null);
-      if (first.photo) {
+      if (L.collage) {
+        // коллаж: все ячейки первого слайда
+        const list = cellList(first).slice(0, collageCells(first, L).length);
+        Promise.all(list.map(async p => {
+          if (!p) return { photo: null, transform: {} };
+          try {
+            const blob = await idbGet(d.id + '/' + p.id);
+            if (!(blob instanceof Blob) || /^video\//.test(blob.type)) return { photo: null, transform: p };
+            const img = await decodeBlob(blob); const small = downscale(img, 600); releaseImage(img);
+            const a = photoAdj(first, p);
+            return { photo: a ? adjustImage(small, a) : small, transform: p };
+          } catch { return { photo: null, transform: p }; }
+        })).then(cells => paint(null, cells));
+      } else if (first.photo) {
         idbGet(d.id + '/' + first.photo.id).then(async blob => {
           if (!(blob instanceof Blob)) return;
           try {
@@ -4647,11 +6574,17 @@ function renderHome() {
   }));
 
   // рубрики
-  const tiles = RUBRICS.map(r => {
+  el.rubricGrid.replaceChildren(...RUBRICS.filter(mine).map(r => {
     const art = h('div', { class: 'rubric-art' });
     const coverL = LAYOUTS[r.slides[0]];
     const back = r.slides[1] ? LAYOUTS[r.slides[1]] : null;
     const place = (c, L, dx, rot) => {
+      // широкие (16:9) — по ширине, иначе по высоте
+      if (L.W > L.H) {
+        c.style.width = '86%'; c.style.aspectRatio = `${L.W} / ${L.H}`;
+        c.style.left = '7%'; c.style.top = `calc(50% - ${43 * L.H / L.W}%)`;
+        return;
+      }
       const hPct = 80;
       c.style.height = hPct + '%';
       c.style.aspectRatio = `${L.W} / ${L.H}`;
@@ -4669,17 +6602,14 @@ function renderHome() {
     art.append(c1);
     return h('button', { type: 'button', class: 'rubric-tile', onclick: () => createProject(r.id) },
       art, h('span', { class: 'rubric-name', text: r.name }), h('span', { class: 'rubric-desc', text: r.desc }));
-  });
-  const tech = RUBRICS.findIndex(r => r.brand === 'tech');
-  tiles.splice(tech, 0, h('h2', { class: 'rubric-brand', text: 'The Tech' }));
-  el.rubricGrid.replaceChildren(...tiles);
+  }));
 }
 
 function showHome() {
   stopPlayback();
   if (state.project) {
     saveProject();
-    const keep = new Set(state.project.slides.flatMap(photoIds));
+    const keep = new Set(state.project.slides.flatMap(slidePhotoIds));
     deleteProjectMedia(state.project.id, keep);
   }
   closeSheet();
@@ -4688,8 +6618,8 @@ function showHome() {
   state.screen = 'home';
   state.project = null;
   freeMedia();
-  el.editor.hidden = true;
-  el.home.hidden = false;
+  showScreen('home');
+  setHash(PROJECTS[state.hubProject].hash, false);
   document.body.classList.remove('editing');
   renderHome();
   window.scrollTo(0, 0);
@@ -4698,12 +6628,11 @@ function showHome() {
 function showEditor() {
   state.screen = 'editor';
   hideInstallBanner();
-  el.home.hidden = true;
-  el.editor.hidden = false;
+  showScreen('editor');
   document.body.classList.add('editing');
   refreshEditor(true);
   // один раз: текст можно править нажатием прямо на превью
-  if (!isWide() && !readJson(STORE_HINT_TAP, false)) {
+  if (!isWide() && !readJson(STORE_HINT_TAP, false) && !(currentSlide() && layoutOf(currentSlide()).collage)) {
     writeJson(STORE_HINT_TAP, true);
     setTimeout(() => say('Нажмите на текст на превью — его можно править прямо там', 4800), 600);
   }
@@ -4770,6 +6699,15 @@ function wireEvents() {
   document.getElementById('btnImportProject').addEventListener('click', importProjectFile);
   document.getElementById('btnMagic').addEventListener('click', openMagicSheet);
   document.getElementById('btnHome').addEventListener('click', showHome);
+  document.getElementById('btnHub').addEventListener('click', showHub);
+  document.getElementById('btnHubSettings').addEventListener('click', openHubSettings);
+  document.getElementById('btnHubSettingsRow').addEventListener('click', openHubSettings);
+  // «Назад» браузера / Android: из Города 24 — в хаб, по ссылке с #gorod24 — обратно
+  window.addEventListener('popstate', () => {
+    const id = projectByHash(location.hash);
+    if (id) { if (state.screen === 'hub') { state.hubProject = id; showHome(); } }
+    else if (state.screen !== 'hub') showHub();
+  });
   document.getElementById('btnExport').addEventListener('click', openExportSheet);
   el.btnUndo.addEventListener('click', undo);
   el.btnRedo.addEventListener('click', redo);
@@ -4802,6 +6740,10 @@ function wireEvents() {
   ['gesturestart', 'gesturechange'].forEach(t => el.stage.addEventListener(t, e => e.preventDefault()));
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      if (!el.sheet.hidden) { trapTab(e, el.sheet.querySelector('.sheet-card')); return; }
+      if (!viewer.el.hidden) { trapTab(e, viewer.el); return; }
+    }
     if (e.key === 'Escape') {
       if (!el.sheet.hidden) { closeSheet(); e.preventDefault(); }
       else if (!viewer.el.hidden) { closeViewer(); e.preventDefault(); }
@@ -4867,11 +6809,9 @@ function wireEvents() {
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncViewport);
     window.visualViewport.addEventListener('scroll', syncViewport);
-    // панель «Ж · К» у выделения едет вместе с текстом и клавиатурой
-    window.visualViewport.addEventListener('resize', scheduleFmtPopup);
-    window.visualViewport.addEventListener('scroll', scheduleFmtPopup);
   }
-  el.panelBody.addEventListener('scroll', scheduleFmtPopup, { passive: true });
+  document.addEventListener('focusin', scheduleFmtDock);
+  document.addEventListener('focusout', () => setTimeout(scheduleFmtDock, 60));
   window.addEventListener('resize', () => { syncViewport(); scheduleRender(); });
   const wideQuery = window.matchMedia('(min-width: 900px)');
   const onWide = () => { if (state.screen === 'editor') refreshEditor(true); };
@@ -4899,11 +6839,13 @@ async function start() {
   wireInstallBanner();
   openDb();
   await Promise.all([loadFonts(), loadBrand()]);
-  renderHome();
+  const startProject = projectByHash(location.hash);
+  if (startProject) { state.hubProject = startProject; showHome(); }
+  else renderHub();
   reopenAfterUpdate();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('service-worker.js').catch(() => { /* офлайна не будет — не страшно */ });
   }
 }
 
-start();
+// старт — в конце src/auth.js, только после проверки доступа
