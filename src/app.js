@@ -79,6 +79,7 @@ const PROJECTS = {
   weproject: { name: 'WeProject', sub: 'анонсы статей и коллажи для сайта', hash: '#weproject', magic: false },
   wesport: { name: 'WE Sport', sub: 'посты для @wesportmedia', hash: '#wesport', magic: false, mark: 'WE' },
   vacancy: { name: 'Вакансии ЦА', sub: 'карточки вакансий для канала', hash: '#vacancy', magic: false, mark: 'ЦА' },
+  thetech: { name: 'TheTech', sub: 'посты и карусели', hash: '#thetech', magic: false },
 };
 function rubricProject(r) { return (r && r.project) || 'gorod24'; }
 function layoutProject(L) { return (L && L.project) || 'gorod24'; }
@@ -134,19 +135,22 @@ const FIELD_LABELS = {
 };
 
 const el = {};
-['homeName', 'homeSub', 'magicSection', 'hub', 'hubLogo', 'hubProjects', 'hubTelegram', 'hubSites', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'brandLogo',
- 'docName', 'docRubric', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
+['homeName', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'startSection', 'firstRun',
+ 'btnAllDrafts', 'btnMagic', 'btnMore', 'btnProfile', 'sideProjects', 'sideLinks', 'tabBar', 'backLabel',
+ 'docName', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
  'textMarks']
   .forEach(id => { el[id] = document.getElementById(id); });
 
 const state = {
-  screen: 'hub',
-  hubProject: 'gorod24',  // чей экран рубрик открыт (PROJECTS)         // hub (все проекты) → home (Город 24) → editor
+  screen: 'home',        // home («рабочий стол») | editor
+  hubProject: 'gorod24',  // чей экран открыт (PROJECTS)
+  dial: 'zoom',           // вкладка «Фото» на телефоне: какой параметр крутит ползунок
+  allSports: false,       // WE Sport: показаны все виды спорта, а не первые десять
   project: null,
   current: 0,
-  tab: 'slide',
+  tab: 'text',
   overflow: [],          // по индексу слайда — текст не помещается
   lastRender: null,      // результат отрисовки текущего слайда на превью
   quick: null,           // телефон: правим это поле с превью (быстрая правка), иначе null
@@ -463,16 +467,15 @@ function tint(src, color) {
   return c;
 }
 
+let logoMaskUrl = '';   // белый знак Города 24 — маска для меню проектов
 async function setLogoFrom(src) {
   const img = await loadImage(src);
   const trimmed = trimTransparent(img);
   assets.logoWhite = tint(trimmed, '#ffffff');
   assets.logoBlack = tint(trimmed, '#000000');
   assets.logoMass = inkMass(trimmed);
-  const img2 = h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' });
-  el.brandLogo.replaceChildren(img2);
-  const tileLogo = document.getElementById('hubLogoGorod24');
-  if (tileLogo) tileLogo.replaceChildren(h('img', { src: img2.src, alt: '' }));
+  logoMaskUrl = assets.logoWhite.toDataURL('image/png');
+  renderNav();
 }
 
 async function loadBrand() {
@@ -1696,7 +1699,7 @@ function openProject(p) {
   state.undo = [];
   state.redo = [];
   state.overflow = [];
-  state.tab = 'slide';
+  state.tab = isCollage(p.slides[0]) ? 'photo' : 'text';
   showEditor();
   const ids = p.slides.flatMap(slidePhotoIds);
   if (ids.length) ensureMedia(p.id, ids).then(() => { if (state.project === p) { invalidateThumbs(); refreshEditor(); } });
@@ -2372,9 +2375,7 @@ function renderStage() {
   if (!slide) return;
   const L = layoutOf(slide);
   const box = stageBox();
-  // на телефоне оставляем место под стрелки листания по бокам (пока печатают — их нет)
-  const sidePad = isWide() || el.editor.classList.contains('typing') || state.quick ? 0 : 36;
-  const cssW = Math.floor(Math.min(box.w - sidePad * 2, box.h * L.W / L.H));
+  const cssW = Math.floor(Math.min(box.w, box.h * L.W / L.H));
   const cssH = Math.round(cssW * L.H / L.W);
   el.stageCanvas.style.width = cssW + 'px';
   el.stageCanvas.style.height = cssH + 'px';
@@ -2390,7 +2391,7 @@ function renderStage() {
   renderWarnings();
   scheduleContrast();
   const n = state.project.slides.length;
-  el.slideCounter.textContent = `${state.current + 1} / ${n}`;
+  el.slideCounter.textContent = `${state.current + 1} из ${n}`;
   el.btnPrev.disabled = state.current === 0;
   el.btnNext.disabled = state.current >= n - 1;
   updateSlideDot(state.current);
@@ -2818,7 +2819,7 @@ function editableKeys(slide) {
 
 function editText(key) {
   if (isWide()) {
-    if (state.tab !== 'slide') setTab('slide');
+    if (state.tab !== 'text') setTab('text');
     focusField(key, true);
     return;
   }
@@ -3118,8 +3119,8 @@ function renderPanel() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === state.tab));
   const body = el.panelBody;
   const keepScroll = body.dataset.for === state.tab + ':' + (currentSlide() || {}).id ? body.scrollTop : 0;
-  body.replaceChildren(state.quick ? buildQuickForm() : state.tab === 'settings' ? buildSettingsForm()
-    : state.tab === 'photo' ? buildAdjustForm() : buildSlideForm());
+  body.replaceChildren(state.quick ? buildQuickForm() : state.tab === 'photo' ? buildPhotoForm()
+    : state.tab === 'look' ? buildLookForm() : state.tab === 'slide' ? buildSlideTab() : buildTextForm());
   body.dataset.for = state.tab + ':' + (currentSlide() || {}).id;
   body.scrollTop = keepScroll;
   body.querySelectorAll('textarea').forEach(autoGrow);
@@ -3720,10 +3721,20 @@ function pickColorInto(editor, range, hex) {
   editor.dispatchEvent(new Event('input'));
 }
 
+/* Залитая часть дорожки ползунка: от нуля (если он внутри диапазона), иначе слева. */
+function paintRange(input) {
+  const min = Number(input.min), max = Number(input.max);
+  const at = v => (max > min ? (v - min) / (max - min) * 100 : 0);
+  const v = at(Number(input.value)), zero = min < 0 && max > 0 ? at(0) : 0;
+  input.style.setProperty('--a', Math.min(v, zero) + '%');
+  input.style.setProperty('--b', Math.max(v, zero) + '%');
+}
+
 function rangeRow(label, { min, max, step = 1, value, unit = '', onInput, onChange, key }) {
   const out = h('output', { text: value + unit });
   const input = h('input', { type: 'range', min, max, step, value, 'data-key': key || null, 'aria-label': label });
-  input.addEventListener('input', () => { out.textContent = input.value + unit; onInput(Number(input.value)); });
+  paintRange(input);
+  input.addEventListener('input', () => { paintRange(input); out.textContent = input.value + unit; onInput(Number(input.value)); });
   if (onChange) input.addEventListener('change', () => onChange(Number(input.value)));
   return h('div', { class: 'range-row' }, h('label', { text: label }), input, out);
 }
@@ -3774,21 +3785,20 @@ function segControl(options, value, onPick, groupLabel) {
   return seg;
 }
 
-function buildSlideForm() {
-  const p = state.project;
+/* Строка «Макет» — открывает выбор макета. */
+function layoutRow(L) {
+  return h('div', { class: 'card' }, menuRow('layout', 'Макет', { note: L.name, onclick: () => openLayoutSheet('change') }));
+}
+
+/* Вкладка «Текст». */
+function buildTextForm() {
   const slide = currentSlide();
   const i = state.current;
   const L = layoutOf(slide);
   const root = h('div', { class: 'slide-form' });
 
-  root.append(h('div', { class: 'form-head' },
-    h('div', { class: 'grow' },
-      h('div', { class: 'form-kicker', text: `Слайд ${i + 1} из ${p.slides.length}` }),
-      h('div', { class: 'form-title', text: L.name })),
-    btn('btn btn-sm btn-outline', 'layout', 'Макет', () => openLayoutSheet('change'))));
-
   // тексты
-  const fields = h('div', { class: 'section' });
+  const fields = h('div', { class: L.id === 'weather' || L.sport ? 'section' : 'card fields' });
   if (L.sport) fields.append(buildSportPicker(slide));
   if (L.id === 'weather') fields.append(...buildWeatherFields(slide));
   else for (const key of L.fields) fields.append(key === 'company' && L.companyLogo ? buildCompanyField(slide, i) : buildField(slide, key, i));
@@ -3807,16 +3817,25 @@ function buildSlideForm() {
       fields.append(btn('btn btn-outline btn-sm add-section', 'plus', 'Ещё заголовок и текст', () => addSection()));
     }
   }
-  if (!L.collage) root.append(fields);
+  if (L.collage) root.append(h('p', { class: 'field-hint', text: 'В коллаже нет текста — фото добавляются во вкладке «Фото».' }));
+  else root.append(fields);
+  // на телефоне поля — сразу под превью, выбор макета — после них
+  if (isWide()) root.prepend(layoutRow(L));
+  else root.append(layoutRow(L));
+  return root;
+}
 
-  // коллаж: выбор ячейки
-  if (L.collage) root.append(buildCellSection(slide));
-  // фото
-  if (L.photo) root.append(buildPhotoSection(slide));
-  // место и размер рамки под фото (стопка, полароид)
-  if (L.frame) root.append(buildFrameSection(slide, L));
+/* Вкладка «Вид»: выравнивание, логотип, цвет, затемнение, размер текста. */
+function buildLookForm() {
+  const slide = currentSlide();
+  const i = state.current;
+  const L = layoutOf(slide);
+  const root = h('div', { class: 'slide-form' });
+  if (L.collage) {
+    root.append(h('p', { class: 'field-hint', text: 'У коллажа нет настроек вида — только фото.' }));
+    return root;
+  }
 
-  if (!L.collage) {
   // оформление
   const look = [];
   // выравнивание и расположение текста (по умолчанию — как в макете)
@@ -3825,7 +3844,7 @@ function buildSlideForm() {
     segControl([['left', 'По левому краю', 'text-align-left'], ['center', 'По центру', 'text-align-center'],
       ['right', 'По правому краю', 'text-align-right'], ['justify', 'По ширине', 'text-align-justify']],
     align, v => setTextLayout('align', v), 'Выравнивание текста')));
-  look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Расположение' }),
+  look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Место' }),
     segControl([['top', 'Сверху'], ['middle', 'Центр'], ['bottom', 'Снизу']],
       valign, v => setTextLayout('valign', v), 'Расположение текста')));
   // «на всех» — только если на этом слайде меняли вручную (у разных макетов свои умолчания)
@@ -3852,7 +3871,7 @@ function buildSlideForm() {
       p && p.asset ? partnerChip(p) : iconSpan('plus'), p && p.asset ? p.name : 'Добавить партнёра');
     pick.addEventListener('click', () => openCollabSheet());
     look.push(h('div', { class: 'look-row' },
-      h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Коллаборация' }),
+      h('span', { class: 'lbl-col' }, h('span', { class: 'lbl', text: 'Логотип партнёра' }),
         id && !(p && p.asset) ? h('span', { class: 'field-hint', text: 'Логотипа партнёра нет на этом устройстве' }) : null),
       pick));
   }
@@ -3887,7 +3906,7 @@ function buildSlideForm() {
       onInput: x => setOpt('shade', x / 100, 'shade:' + slide.id) }));
   }
   if (L.sport) root.append(buildSportLook(slide));
-  else if (look.length && !L.noLook) root.append(section('Оформление', null, ...look));
+  else if (look.length && !L.noLook) root.append(h('div', { class: 'card look' }, look));
 
   // кегль и межстрочный — в пунктах (единицах макета)
   const sizeRows = buildSizeRows(slide, i);
@@ -3896,24 +3915,27 @@ function buildSlideForm() {
   });
   root.append(section('Размер текста', resetSize, ...sizeRows,
     btn('btn btn-outline btn-sm', 'magic-wand', 'Уместить, если не влезает', () => autoFit())));
-  }
+  return root;
+}
 
-  // слайд
+/* Вкладка «Слайд»: макет, порядок, удаление и настройки проекта. */
+function buildSlideTab() {
+  const i = state.current;
+  const L = layoutOf(currentSlide());
+  const n = state.project.slides.length;
   const wide = isWide();
-  // на телефоне — строкой иконок (то же есть в меню по нажатию на миниатюру)
-  // на телефоне подпись короткая (под иконкой), полное название — в aria-label и title
-  const act = (cls, icon, label, fn, short) => {
-    const b = btn(cls, icon, wide ? label : (short || label), fn, label);
-    b.setAttribute('aria-label', label);
-    return b;
-  };
-  root.append(section('Слайд', null, h('div', { class: 'actions-grid slide-actions' },
-    act('btn btn-outline', 'plus', 'Новый слайд', () => openLayoutSheet('add'), 'Новый'),
-    act('btn btn-outline', 'copy', 'Дублировать', () => duplicateSlide(), 'Копия'),
-    act('btn btn-outline', wide ? 'arrow-up' : 'arrow-left', wide ? 'Выше' : 'Левее', () => moveSlide(i, i - 1)),
-    act('btn btn-outline', wide ? 'arrow-down' : 'arrow-right', wide ? 'Ниже' : 'Правее', () => moveSlide(i, i + 1)),
-    act('btn btn-danger', 'trash', 'Удалить слайд', () => deleteSlide(), 'Удалить'))));
-
+  const root = h('div', { class: 'slide-form' });
+  root.append(h('p', { class: 'form-kicker', text: `Слайд ${i + 1} из ${n}` }), layoutRow(L));
+  root.append(h('div', { class: 'card' },
+    menuRow('plus', 'Новый слайд', { onclick: () => openLayoutSheet('add') }),
+    menuRow('copy', 'Дублировать', { onclick: () => duplicateSlide() }),
+    menuRow(wide ? 'arrow-up' : 'arrow-left', wide ? 'Передвинуть выше' : 'Передвинуть левее', { onclick: () => moveSlide(i, i - 1) }),
+    menuRow(wide ? 'arrow-down' : 'arrow-right', wide ? 'Передвинуть ниже' : 'Передвинуть правее', { onclick: () => moveSlide(i, i + 1) }),
+    state.project.slides.some(x => MIX_LAYOUTS.includes(x.layout))
+      ? menuRow('shuffle', 'Перемешать макеты карточек', { onclick: () => mixLayouts() }) : null));
+  const del = menuRow('trash', 'Удалить слайд', { onclick: () => deleteSlide() });
+  del.classList.add('danger');
+  root.append(h('div', { class: 'card' }, del), buildSettingsForm());
   return root;
 }
 
@@ -4509,6 +4531,7 @@ function buildSizeRows(slide, index) {
       input.min = Math.round(g.lead * sc() * LEAD_MIN);
       input.max = Math.round(g.lead * sc() * LEAD_MAX);
       input.value = Math.round(leadPt());
+      paintRange(input);
       leadRow.querySelector('output').textContent = input.value + ' пт';
     };
     const sizeRow = rangeRow('Кегль', { min: Math.round(g.size * 0.5), max: Math.round(g.size * 1.4),
@@ -4552,37 +4575,6 @@ function setCellCount(slide, n) {
   slide.photo = (slide.cells || [])[slide.cell] || null;
   commit({ panel: true });
   invalidateThumbs();
-}
-
-function buildPhotoSection(slide) {
-  const m = slideMedia(slide);
-  const video = isVideoMedia(m);
-  const thumb = h('span', { class: 'photo-thumb' });
-  if (m) {
-    try {
-      const c = downscale(m.prev, 160);
-      c.style.width = '100%'; c.style.height = '100%'; c.style.objectFit = 'cover'; c.style.display = 'block';
-      thumb.append(c);
-    } catch { /* кадр ещё не готов */ }
-  }
-  const actions = h('div', { class: 'photo-actions' },
-    btn('btn btn-primary btn-sm', 'image', m ? 'Заменить' : 'Выбрать фото или видео', () => pickPhotos()),
-    m ? btn('btn btn-ghost btn-sm', 'x', 'Убрать', () => removePhoto()) : null,
-    m && !video ? btn('btn btn-outline btn-sm', 'magic-wand', 'Убрать фон', () => removeSlideBackground()) : null);
-  const rows = [h('div', { class: 'photo-row' }, thumb, actions)];
-  if (video) rows.push(...buildTrimRows(slide, m));
-  if (m) {
-    rows.push(h('div', { style: 'height:12px' }));
-    rows.push(rangeRow('Масштаб', { min: 100, max: ZOOM_MAX * 100, value: Math.round((slide.photo.zoom || 1) * 100), unit: '%', key: 'zoom',
-      onInput: x => { pushUndo('frame'); slide.photo.zoom = x / 100; scheduleRender(); },
-      onChange: () => settleFrame() }));
-    rows.push(h('p', { class: 'field-hint photo-hint', text: isTouch()
-      ? 'Кадр двигается пальцем прямо на превью, щипок двумя пальцами — масштаб.'
-      : 'Кадр двигается мышью прямо на превью, колесо — масштаб. Фото можно вставить через ⌘V или перетащить.' }));
-  } else {
-    rows.push(h('p', { class: 'field-hint photo-hint', style: 'margin-top:10px', text: 'Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.' }));
-  }
-  return section(video ? 'Видео' : 'Фото или видео', m ? btn('btn btn-ghost btn-sm', null, 'Сбросить кадр', () => resetFrame()) : null, ...rows);
 }
 
 /* Где стоит рамка под фото (стопка, полароид) и какого она размера:
@@ -4649,6 +4641,8 @@ function buildTrimRows(slide, m) {
       scheduleSave();
     });
     input.addEventListener('change', () => { showClipStart(slide); renderPanel(); });
+    paintRange(input);
+    input.addEventListener('input', () => paintRange(input));
     return h('div', { class: 'range-row' }, h('label', { text: label }), input, out);
   };
   syncNote();
@@ -4667,8 +4661,11 @@ function syncFrameInputs() {
   const zoom = el.panelBody.querySelector('input[data-key="zoom"]');
   if (zoom && slide && slide.photo) {
     zoom.value = Math.round((slide.photo.zoom || 1) * 100);
+    paintRange(zoom);
     const out = zoom.parentElement.querySelector('output');
     if (out) out.textContent = zoom.value + '%';
+    const dial = el.panelBody.querySelector('.dial[data-dial="zoom"] .dial-val');
+    if (dial) dial.textContent = zoom.value + '%';
   }
 }
 
@@ -4720,84 +4717,123 @@ function normalizeTurn(ph) {
 function turnSign(ph) { return (ph.flipH ? -1 : 1) * (ph.flipV ? -1 : 1); }
 function hasTurn(ph) { return Boolean(ph && (ph.rot || ph.tilt || ph.flipH || ph.flipV)); }
 
-function buildTurnSection(slide) {
+/* Поворот, наклон, отражение — сразу на слайд. */
+function applyTurn(slide, fn, key) {
   const ph = slide.photo;
-  const act = (icon, label, fn) => btn('btn btn-outline btn-sm', icon, label, fn, label);
-  const apply = (fn, key) => {
-    pushUndo(key || null);
-    fn(ph);
-    const turn = normalizeTurn(ph);
-    for (const k of ['rot', 'tilt', 'flipH', 'flipV']) delete ph[k];
-    Object.assign(ph, turn);
-    scheduleRender();
-    scheduleSave();
-  };
-  const buttons = h('div', { class: 'turn-btns' },
-    act('arrow-counter-clockwise', '90° влево', () => { apply(p => { p.rot = (p.rot || 0) - 90 * turnSign(p); p.x = 0; p.y = 0; }); renderPanel(); }),
-    act('arrow-clockwise', '90° вправо', () => { apply(p => { p.rot = (p.rot || 0) + 90 * turnSign(p); p.x = 0; p.y = 0; }); renderPanel(); }),
-    act('swap', 'Зеркально', () => { apply(p => { p.flipH = !p.flipH; p.x = -(p.x || 0); }); renderPanel(); }),
-    act('arrow-down', 'Вверх ногами', () => { apply(p => { p.flipV = !p.flipV; p.y = -(p.y || 0); }); renderPanel(); }));
-  // наклон — как видно на экране (при отражении знак хранимого угла обратный)
-  const tilt = rangeRow('Наклон', { min: -TILT_MAX, max: TILT_MAX, step: 0.5, value: (ph.tilt || 0) * turnSign(ph), unit: '°', key: 'tilt',
-    onInput: v => apply(p => { p.tilt = v * turnSign(p); }, 'tilt:' + slide.id),
-    onChange: () => { settleFrame(); renderPanel(); } });
-  const reset = hasTurn(ph) ? btn('btn btn-ghost btn-sm', null, 'Сбросить', () => {
-    apply(p => { p.rot = 0; p.tilt = 0; p.flipH = false; p.flipV = false; });
-    renderPanel();
-  }) : null;
-  return section('Поворот и отражение', reset, buttons, h('div', { style: 'height:10px' }), tilt,
-    h('p', { class: 'field-hint', text: 'Наклон выравнивает завалившийся горизонт: фото чуть увеличится, чтобы не было пустых углов.' }));
+  pushUndo(key || null);
+  fn(ph);
+  const turn = normalizeTurn(ph);
+  for (const k of ['rot', 'tilt', 'flipH', 'flipV']) delete ph[k];
+  Object.assign(ph, turn);
+  scheduleRender();
+  scheduleSave();
 }
 
-function buildAdjustForm() {
+/* Крутилки «Фото»: масштаб, наклон, яркость… (у видео — только первые две). */
+function photoParams(slide, video) {
+  const ph = slide.photo;
+  const list = [{ key: 'zoom', label: 'Масштаб', min: 100, max: ZOOM_MAX * 100, value: Math.round((ph.zoom || 1) * 100), unit: '%',
+    onInput: x => { pushUndo('frame'); ph.zoom = x / 100; scheduleRender(); },
+    onChange: () => settleFrame() },
+  // наклон — как видно на экране (при отражении знак хранимого угла обратный)
+  { key: 'tilt', label: 'Наклон', min: -TILT_MAX, max: TILT_MAX, step: 0.5, value: (ph.tilt || 0) * turnSign(ph), unit: '°',
+    onInput: v => applyTurn(slide, p => { p.tilt = v * turnSign(p); }, 'tilt:' + slide.id),
+    onChange: () => settleFrame() }];
+  if (video) return list;
+  const a = ph.adj || {};
+  for (const [key, label] of ADJ_ROWS) {
+    list.push({ key: 'adj-' + key, label: key === 'sat' ? 'Цвет' : label, min: -100, max: 100, value: a[key] || 0, unit: '',
+      onInput: x => { state.adjDrag = true; setAdj(slide, Object.assign({}, slide.photo.adj, { [key]: x }), 'adj:' + slide.id + ':' + key); },
+      onChange: () => { state.adjDrag = false; scheduleRender(); renderPanel(); } });
+  }
+  return list;
+}
+
+/* Телефон: круги с значениями и один ползунок; компьютер: ползунки списком. */
+function buildDials(params) {
+  if (isWide()) return h('div', { class: 'card ranges' }, params.map(p => rangeRow(p.label, p)));
+  const cur = params.find(p => p.key === state.dial) || params[0];
+  const text = p => (p.min < 0 && p.value > 0 ? '+' : '') + p.value + p.unit;
+  const dials = h('div', { class: 'dials', role: 'radiogroup', 'aria-label': 'Что крутить' }, params.map(p =>
+    h('button', { type: 'button', role: 'radio', 'aria-checked': String(p === cur), 'data-dial': p.key,
+      class: 'dial' + (p === cur ? ' on' : ''), onclick: () => { state.dial = p.key; renderPanel(); } },
+      h('span', { class: 'dial-val', text: text(p) }), h('span', { class: 'dial-name', text: p.label }))));
+  const slider = rangeRow(cur.label, Object.assign({}, cur, {
+    onInput: x => {
+      const val = dials.querySelector('.dial.on .dial-val');
+      if (val) val.textContent = text(Object.assign({}, cur, { value: x }));
+      cur.onInput(x);
+    } }));
+  slider.classList.add('dial-slider');
+  // выбранный круг — на виду, даже если он за краем
+  requestAnimationFrame(() => { const on = dials.querySelector('.on'); if (on && dials.isConnected) dials.scrollLeft = Math.max(0, on.offsetLeft - dials.clientWidth + on.offsetWidth + 8); });
+  return h('div', {}, dials, slider);
+}
+
+/* Вкладка «Фото». */
+function buildPhotoForm() {
   const slide = currentSlide();
   const L = layoutOf(slide);
-  const m = slideMedia(slide);
   const root = h('div', { class: 'adjust-form' });
   const note = text => h('p', { class: 'field-hint', text });
-  if (!L.photo || !m) {
-    root.append(section('Фото', null,
-      note(!L.photo ? 'На этом макете нет фото — выберите слайд с фото.'
-        : 'Сначала добавьте фото — потом здесь можно повернуть его и поправить яркость, контраст и цвет.'),
-      L.photo ? btn('btn btn-primary btn-sm adj-pick', 'image', 'Выбрать фото', () => pickPhotos()) : null));
+  if (!L.photo) {
+    root.append(note('На этом макете нет фото — выберите слайд с фото.'));
     return root;
   }
-  root.append(buildTurnSection(slide));
-  if (isVideoMedia(m)) {
-    root.append(section('Коррекция фото', null, note('Яркость и цвет правятся только у фото: видео экспортируется как есть.')));
+  if (L.collage) root.append(buildCellSection(slide));
+  const m = slideMedia(slide);
+  if (!m) {
+    root.append(btn('btn btn-primary btn-lg btn-block', 'image', 'Добавить фото или видео', () => pickPhotos()),
+      note('Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.'));
+    if (L.frame) root.append(buildFrameSection(slide, L));
     return root;
   }
-  const a = slide.photo.adj || {};
-  const sig = adjSig(a);
-  const chips = h('div', { class: 'chips adj-presets' }, ...ADJ_PRESETS.map(([name, p]) => {
-    const on = adjSig(p) === sig;
-    return h('button', { type: 'button', class: 'chip-btn' + (on ? ' on' : ''), text: name, 'aria-pressed': String(on),
-      onclick: () => { setAdj(slide, on ? null : p); renderPanel(); } });
-  }));
-  const rows = ADJ_ROWS.map(([key, label]) => rangeRow(label, { min: -100, max: 100, value: a[key] || 0, key: 'adj-' + key,
-    onInput: x => { state.adjDrag = true; setAdj(slide, Object.assign({}, slide.photo.adj, { [key]: x }), 'adj:' + slide.id + ':' + key); },
-    onChange: () => { state.adjDrag = false; scheduleRender(); renderPanel(); } }));
-  // удерживаешь — на превью оригинал
-  const cmp = btn('btn btn-outline btn-sm adj-compare', 'eye', 'Удерживайте — оригинал');
-  cmp.disabled = !photoAdj(slide);
-  const hold = on => { if (state.adjOff === on) return; state.adjOff = on; cmp.classList.toggle('on', on); scheduleRender(); };
-  cmp.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cmp.addEventListener(t, () => hold(false));
-  cmp.addEventListener('contextmenu', e => e.preventDefault());
-  cmp.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
-  cmp.addEventListener('keyup', () => hold(false));
-  const reset = photoAdj(slide) ? btn('btn btn-ghost btn-sm', null, 'Сбросить', () => { setAdj(slide, null); renderPanel(); }) : null;
-  root.append(section('Коррекция фото', reset,
-    chips,
-    h('div', { style: 'height:10px' }),
-    ...rows,
-    note('Насыщенность до упора влево — чёрно-белое. Тепло: влево — холоднее, вправо — теплее.'),
-    h('div', { class: 'adj-foot' }, cmp)));
-  // те же настройки на остальные фото проекта
-  const others = state.project.slides.filter(x => x !== slide && isPhotoSlide(x) && adjSig(x.photo.adj || {}) !== sig);
-  if (others.length) {
-    root.append(section(null, null, btn('btn btn-outline btn-sm', null,
-      photoAdj(slide) ? 'Так же на всех фото' : 'Убрать коррекцию со всех фото', () => {
+  const video = isVideoMedia(m);
+  const act = (icon, label, fn, title) => {
+    const b = btn('btn photo-act', icon, label, fn, title || label);
+    b.setAttribute('aria-label', title || label);
+    return b;
+  };
+  const turn = (fn) => { applyTurn(slide, fn); renderPanel(); };
+  root.append(h('div', { class: 'photo-acts' },
+    act('image', 'Заменить', () => pickPhotos()),
+    video ? null : act('magic-wand', 'Без фона', () => removeSlideBackground(), 'Убрать фон'),
+    act('arrow-clockwise', 'Повернуть', () => turn(p => { p.rot = (p.rot || 0) + 90 * turnSign(p); p.x = 0; p.y = 0; }), 'Повернуть на 90° вправо'),
+    act('swap', 'Отразить', () => turn(p => { p.flipH = !p.flipH; p.x = -(p.x || 0); }), 'Отразить зеркально'),
+    act('trash', 'Убрать', () => removePhoto(), 'Убрать фото')));
+  if (video) root.append(h('div', { class: 'trim' }, buildTrimRows(slide, m)));
+  const sig = adjSig(slide.photo.adj || {});
+  if (!video) {
+    root.append(h('div', { class: 'chips adj-presets' }, [['Оригинал', {}], ...ADJ_PRESETS].map(([name, p]) => {
+      const on = adjSig(p) === sig;
+      return h('button', { type: 'button', class: 'chip-btn' + (on ? ' on' : ''), text: name, 'aria-pressed': String(on),
+        onclick: () => { setAdj(slide, Object.keys(p).length ? p : null); renderPanel(); } });
+    })));
+  }
+  root.append(buildDials(photoParams(slide, video)));
+
+  // реже нужное
+  const more = h('div', { class: 'card' },
+    menuRow('arrow-counter-clockwise', 'Повернуть влево', { onclick: () => turn(p => { p.rot = (p.rot || 0) - 90 * turnSign(p); p.x = 0; p.y = 0; }) }),
+    menuRow('arrow-down', 'Вверх ногами', { onclick: () => turn(p => { p.flipV = !p.flipV; p.y = -(p.y || 0); }) }),
+    menuRow('x', 'Сбросить кадр', { onclick: () => resetFrame() }),
+    hasTurn(slide.photo) ? menuRow('x', 'Сбросить поворот', { onclick: () => turn(p => { p.rot = 0; p.tilt = 0; p.flipH = false; p.flipV = false; }) }) : null);
+  if (!video) {
+    // удерживаешь — на превью оригинал
+    const cmp = menuRow('eye', 'Удерживайте — оригинал');
+    cmp.classList.add('adj-compare');
+    cmp.disabled = !photoAdj(slide);
+    const hold = on => { if (state.adjOff === on) return; state.adjOff = on; cmp.classList.toggle('on', on); scheduleRender(); };
+    cmp.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cmp.addEventListener(t, () => hold(false));
+    cmp.addEventListener('contextmenu', e => e.preventDefault());
+    cmp.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
+    cmp.addEventListener('keyup', () => hold(false));
+    more.append(cmp);
+    // те же настройки на остальные фото проекта
+    const others = state.project.slides.filter(x => x !== slide && isPhotoSlide(x) && adjSig(x.photo.adj || {}) !== sig);
+    if (others.length) {
+      more.append(menuRow('copy', photoAdj(slide) ? 'Так же на всех фото' : 'Убрать коррекцию со всех фото', { onclick: () => {
         pushUndo();
         for (const x of others) {
           if (photoAdj(slide)) x.photo.adj = Object.assign({}, slide.photo.adj);
@@ -4805,20 +4841,19 @@ function buildAdjustForm() {
         }
         commit({ panel: true });
         say(`Готово: ещё ${others.length} фото`);
-      })));
+      } }));
+    }
   }
+  if (L.frame) root.append(buildFrameSection(slide, L));
+  root.append(more);
+  root.append(note(video ? 'Яркость и цвет правятся только у фото: видео экспортируется как есть.'
+    : isTouch() ? 'Кадр двигается пальцем прямо на превью, щипок двумя пальцами — масштаб.'
+      : 'Кадр двигается мышью прямо на превью, колесо — масштаб. Фото можно вставить через ⌘V или перетащить.'));
   return root;
 }
 
 function buildSettingsForm() {
   const root = h('div', { class: 'settings-form' });
-
-  root.append(section('Экспорт', null,
-    h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Формат файла' }),
-      segControl([['png', 'PNG'], ['jpeg', 'JPG']], state.exportFormat, v => { state.exportFormat = v; savePrefs(); })),
-    h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Размер поста 4:5' }),
-      segControl([[1440, '1440×1800 · как в макете'], [1080, '1080×1350']], state.exportWidth, v => { state.exportWidth = v; savePrefs(); scheduleRender(); })),
-    h('p', { class: 'field-hint', text: 'Рилс всегда 1080×1920.' })));
 
   const fontLine = (kind, name) => {
     const bundled = BUNDLED_FONTS[kind];
@@ -4864,13 +4899,12 @@ function buildSettingsForm() {
     h('p', { class: 'field-hint', style: 'margin-top:10px', text: 'Файл проекта — тексты и настройки без фото, чтобы продолжить на другом устройстве.' })));
 
   root.append(section('О приложении', null,
-    btn('btn btn-ghost btn-sm', 'question', 'Как пользоваться', openHelp),
-    btn('btn btn-ghost btn-sm theme-btn-text', isDarkActive() ? 'sun' : 'moon', isDarkActive() ? 'Светлая тема' : 'Тёмная тема', () => { toggleTheme(); renderPanel(); })));
+    btn('btn btn-ghost btn-sm', 'question', 'Как пользоваться', openHelp)));
   return root;
 }
 
 function savePrefs() {
-  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity, wxSource: state.wxSource });
+  writeJson(STORE_PREFS, { exportFormat: state.exportFormat, exportWidth: state.exportWidth, wxCity: state.wxCity, wxSource: state.wxSource, project: state.hubProject });
 }
 function loadPrefs() {
   const p = readJson(STORE_PREFS, {});
@@ -4878,6 +4912,7 @@ function loadPrefs() {
   if (p.exportWidth === 1440 || p.exportWidth === 1080) state.exportWidth = p.exportWidth;
   if (WX_CITIES.some(c => c.id === p.wxCity)) state.wxCity = p.wxCity;
   if (WX_SOURCES.some(o => o[0] === p.wxSource)) state.wxSource = p.wxSource;
+  if (PROJECTS[p.project]) state.hubProject = p.project;
 }
 
 /* ------------------------------------------------------------ шторка */
@@ -5503,6 +5538,7 @@ function openExportSheet() {
     })));
   }
 
+  if (!canShareFiles()) list.firstElementChild.classList.add('btn-primary', 'btn-lg');
   const L = layoutOf(currentSlide());
   const videoNote = !videos ? null : h('p', { class: 'sheet-note video-note' },
     canRecordVideo()
@@ -5585,14 +5621,14 @@ function openHelp() {
   body.innerHTML = `
     <h4>Как собрать пост</h4>
     <ul>
-      <li>На стартовом экране выберите рубрику — откроется обложка и пара карточек по макету.</li>
+      <li>Выберите проект (на телефоне — внизу, на компьютере — слева) и рубрику — откроется обложка и пара карточек по макету.</li>
       <li>Или «Собрать карусель из текста»: вставьте готовый текст, выберите рубрику — обложка и карточки заполнятся сами (заголовки пунктов, адреса, даты, цены).</li>
-      <li>Пишите текст в полях под превью: слайд обновляется сразу. Бледный текст на слайде — подсказка, в готовую картинку он не попадёт.</li>
+      <li>Пишите текст во вкладке «Текст»: слайд обновляется сразу. Бледный текст на слайде — подсказка, в готовую картинку он не попадёт.</li>
       <li>Или нажмите на текст прямо на превью: на телефоне под слайдом останется только это поле, превью станет крупнее. ‹ › — соседний текст (и соседний слайд), «Готово» или нажатие мимо текста — обратно.</li>
-      <li>«Фото или видео» на превью или в блоке «Фото». Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.</li>
+      <li>«Добавить фото» на превью или во вкладке «Фото». Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.</li>
       <li>Кадр двигается пальцем (или мышью) прямо на превью, щипок или колесо — масштаб.</li>
       <li>Видео ставится в то же место, что и фото. Ползунки «Начало» и «Конец» задают фрагмент (в карусели Instagram — до 60 с), «▶» на превью проигрывает его прямо в макете.</li>
-      <li>Кнопка со стрелками в ленте рядом с «+» перемешивает макеты карточек — карусель становится разнообразнее; ещё раз — другой вариант, ⌘Z — вернуть.</li>
+      <li>«Слайд → Перемешать макеты карточек» перемешивает макеты карточек — карусель становится разнообразнее; ещё раз — другой вариант, ⌘Z — вернуть.</li>
       <li>«+» в ленте — новый слайд любого макета, в том числе из другой рубрики. Нажмите на текущий слайд в ленте ещё раз — меню: дублировать, переставить, удалить.</li>
     </ul>
     <h4>Жирный, курсив, цвет, выравнивание</h4>
@@ -5600,22 +5636,22 @@ function openHelp() {
       <li>В полях «Текст» и «Подзаголовок» выделите слова и нажмите «Ж» (жирный) или «К» (курсив), повторное нажатие снимает. На компьютере — <kbd>⌘B</kbd> / <kbd>⌘I</kbd>.</li>
       <li>Там же (и в заголовках) — красный и кремовый цвет слов и маркер «А»: кремовая плашка под словами. Повторное нажатие снимает.</li>
       <li>Текст, скопированный из Заметок, Google Docs, Word или с сайта, вставляется с жирным и курсивом, остальное оформление отбрасывается.</li>
-      <li>«Оформление → Выравнивание»: по левому краю, по центру, по правому, по ширине. «Расположение»: сверху, по центру, снизу. Изначально — как в макете; «Так же на всех слайдах» применит выбор ко всей карусели.</li>
+      <li>«Вид → Выравнивание»: по левому краю, по центру, по правому, по ширине. «Место»: сверху, по центру, снизу. Изначально — как в макете; «Так же на всех слайдах» применит выбор ко всей карусели.</li>
       <li>«Стопка фото» / «Полароид» (карточки «Любимых мест» и «Мероприятий»): ползунки двигают рамку под фото вбок и вверх-вниз и меняют её размер; текст под рамкой едет за ней. «Как в макете» — вернуть на место.</li>
-      <li>«Оформление → Логотип»: нажмите одну из 8 точек на схеме — углы или середины сторон. Текст сам отодвигается, чтобы не наезжать на логотип.</li>
+      <li>«Вид → Логотип»: нажмите одну из 8 точек на схеме — углы или середины сторон. Текст сам отодвигается, чтобы не наезжать на логотип.</li>
       <li>На телефоне при выделении текста под ним всплывает панель «Ж · К», цвета и маркер.</li>
     </ul>
     <h4>Если текст не помещается или плохо виден</h4>
-    <p>Под превью появится «Текст не помещается» и жёлтая точка на миниатюре. «Уместить» уменьшит кегль, пока текст не влезет, или подвиньте ползунки «Размер текста».</p>
+    <p>Под превью появится «Текст не помещается» и жёлтая точка на миниатюре. «Уместить» уменьшит кегль, пока текст не влезет, или подвиньте ползунки «Вид → Размер текста».</p>
     <p>«Текст плохо читается на фото» — под текстом слишком светлое фото. «Затемнить» усилит затемнение, а если мало — сделает темнее само фото. «Нет букв: …» — таких букв нет в шрифте макета, на слайде они будут другим шрифтом.</p>
     <h4>Фото: поворот, яркость и цвет</h4>
-    <p>Вкладка «Фото»: поворот на 90°, «Зеркально», «Вверх ногами» и наклон ±45° (выровнять горизонт; работает и для видео), а также яркость, контраст, насыщенность (влево до упора — ч/б), тепло и быстрые варианты. Держите «оригинал», чтобы сравнить. Оригинал фото не меняется.</p>
+    <p>Вкладка «Фото»: «Повернуть», «Отразить», «Вверх ногами» и наклон ±45° (выровнять горизонт; работает и для видео), а также яркость, контраст, цвет (влево до упора — ч/б), тепло и быстрые варианты. Держите «оригинал», чтобы сравнить. Оригинал фото не меняется.</p>
     <h4>Сохранить</h4>
-    <p>Кнопка «Сохранить» вверху. На телефоне — «Сохранить в Фото / отправить»: в системном окне выберите «Сохранить» или сразу Instagram/Telegram. На компьютере — ZIP или по одному файлу, PNG или JPG, 1440×1800 (как в макете) или 1080×1350.</p>
+    <p>Значок скачивания вверху. На телефоне — «Сохранить в Фото / отправить»: в системном окне выберите «Сохранить» или сразу Instagram/Telegram. На компьютере — ZIP или по одному файлу, PNG или JPG, 1440×1800 (как в макете) или 1080×1350.</p>
     <p>«Сторис 9:16» вверху окна — посты сохранятся кадром 1080×1920 на размытом фоне. Если вышла новая версия конструктора, там же будет «Обновить».</p>
     <p>Слайды с видео сохраняются роликом MP4 1080 px со звуком (в Firefox — WEBM). Ролик записывается в реальном времени, поэтому 15-секундный фрагмент пишется 15 секунд — не сворачивайте вкладку.</p>
     <h4>Черновики</h4>
-    <p>Всё сохраняется само — и тексты, и фото — в этом браузере. Черновики видны на стартовом экране. «Настройки → Сохранить файл» — чтобы продолжить на другом устройстве (без фото).</p>
+    <p>Всё сохраняется само — и тексты, и фото — в этом браузере. Черновики видны на главном экране проекта, «Все» — полный список с удалением. «Слайд → Сохранить файл» — чтобы продолжить на другом устройстве (без фото).</p>
     <h4>Горячие клавиши</h4>
     <p><kbd>⌘Z</kbd> отменить, <kbd>⌘⇧Z</kbd> повторить, <kbd>⌘S</kbd> сохранить, <kbd>⌘V</kbd> вставить фото, <kbd>⌘B</kbd> / <kbd>⌘I</kbd> жирный / курсив в поле, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> соседний слайд. На Windows вместо ⌘ — Ctrl.</p>
     <h4>На телефон</h4>
@@ -6223,26 +6259,15 @@ async function openBgSheet(thenRemove = false) {
  * пишет #gorod24 в адрес: ссылку можно сохранить, «Назад» в браузере
  * и на Android возвращает в хаб.
  */
-const HUB_PROJECTS = [
-  { id: 'weproject', name: 'WeProject', desc: 'Анонсы статей для сторис', partner: 'weproject', ready: true },
-  { id: 'gorod24', name: 'Город 24', desc: 'Обложки и карусели по макетам', ready: true },
-  { id: 'thetech', name: 'TheTech', desc: 'Посты и карусели', partner: 'thetech' },
-  { id: 'edubridge', name: 'EduBridge', desc: 'edubridge.picta.cc', partner: 'edubridge', url: 'https://edubridge.picta.cc' },
+const NAV_PROJECTS = ['gorod24', 'weproject', 'wesport', 'vacancy', 'thetech'];
+const SITE_LINKS = [
+  { name: 'Picta.cc', desc: 'Фотосток', url: 'https://picta.cc' },
+  { name: 'Atlas', desc: 'Сборник креатора', url: 'https://atlas.ehroz.pro' },
+  { name: 'Photoroom', desc: 'Удалить фон', url: 'https://www.photoroom.com/ru/tools/background-remover' },
+  { name: 'Брендбук', desc: 'WE media group', url: 'https://wemedia-group-branding.picta.cc/' },
 ];
-// project — открывает экран проекта (PROJECTS), иначе заглушка
-const HUB_TELEGRAM = [
-  { name: 'WE Sport', desc: '@wesportmedia', project: 'wesport' },
-  { name: 'Вакансии ЦА', project: 'vacancy' },
-  { name: 'Кнопка 3' }, { name: 'Кнопка 4' },
-];
-const HUB_SITES = [
-  { id: 'picta', name: 'Picta.cc', desc: 'Фотосток', icon: 'picta', url: 'https://picta.cc' },
-  { id: 'atlas', name: 'Atlas.ehroz.pro', desc: 'Сборник креатора', mark: 'A', url: 'https://atlas.ehroz.pro' },
-  { id: 'photoroom', name: 'Photoroom', desc: 'Удалить фон онлайн', icon: 'image',
-    url: 'https://www.photoroom.com/ru/tools/background-remover' },
-  { id: 'branding', name: 'WE media group', desc: 'Брендбук', partner: 'wemedia',
-    url: 'https://wemedia-group-branding.picta.cc/' },
-];
+/* EduBridge — тоже конструктор, но на своём домене. */
+const EDUBRIDGE_URL = 'https://edubridge.picta.cc';
 function projectByHash(hash) {
   return Object.keys(PROJECTS).find(id => PROJECTS[id].hash === hash) || null;
 }
@@ -6252,37 +6277,32 @@ function partnerSrc(id) {
   return p ? p.src : null;
 }
 
-function soon(name) { say(name + ' — раздел в разработке'); }
-
-function hubTile(item, onclick) {
-  const plate = h('span', { class: 'hub-plate', id: item.id === 'gorod24' ? 'hubLogoGorod24' : null, 'aria-hidden': 'true' });
-  const src = item.partner && partnerSrc(item.partner);
-  if (item.id === 'gorod24' && assets.logoWhite) plate.append(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
-  else if (src) plate.append(h('img', { src, alt: '', class: 'wide' }));
-  else if (item.icon) plate.append(iconSpan(item.icon));
-  else plate.append(h('span', { class: 'hub-mark', text: item.mark || item.name[0] }));
-  // сайты — обычные ссылки, открываются в новой вкладке
-  const tag = item.url ? 'a' : 'button';
-  const attrs = item.url ? { href: item.url, target: '_blank', rel: 'noopener' } : { type: 'button', onclick };
-  return h(tag, { ...attrs, class: 'hub-tile' + (item.ready || item.url ? ' ready' : '') },
-    plate,
-    h('span', { class: 'hub-tile-text' },
-      h('span', { class: 'hub-name', text: item.name }),
-      h('span', { class: 'hub-desc', text: item.desc })),
-    item.url ? iconSpan('arrow-up-right') : item.ready ? iconSpan('caret-right') : h('span', { class: 'hub-soon', text: 'Скоро' }));
+/* Картинка-маска: белый логотип красится цветом текста (тема, выбранный пункт). */
+function maskLogo(src, cls) {
+  const n = h('span', { class: 'nav-logo ' + cls, 'aria-hidden': 'true' });
+  n.style.setProperty('--logo', `url("${src}")`);
+  return n;
 }
 
-function renderHub() {
-  const umbrella = partnerSrc('wemedia');
-  el.hubLogo.replaceChildren(...(umbrella ? [h('img', { src: umbrella, alt: '', class: 'wide' })] : []));
-  el.hubProjects.replaceChildren(...HUB_PROJECTS.map(p =>
-    hubTile(p, () => (p.ready ? openProjectHome(p.id) : soon(p.name)))));
-  el.hubTelegram.replaceChildren(...HUB_TELEGRAM.map(t =>
-    h('button', { type: 'button', class: 'hub-tg-btn' + (t.project ? ' ready' : ''),
-      onclick: () => (t.project ? openProjectHome(t.project) : soon('Телеграм')) },
-      iconSpan('telegram-logo'), h('span', { class: 'hub-tg-text' }, h('span', { text: t.name }),
-        t.desc ? h('small', { text: t.desc }) : null))));
-  el.hubSites.replaceChildren(...HUB_SITES.map(p => hubTile(p)));
+function navMark(id, wide) {
+  if (id === 'gorod24') return logoMaskUrl ? maskLogo(logoMaskUrl, 'gorod') : h('span', { class: 'nav-word', text: '24' });
+  if (id === 'weproject') { const src = partnerSrc('weproject-media'); if (src) return maskLogo(src, 'we'); }
+  if (id === 'thetech') { const src = partnerSrc('thetech-stacked'); if (src) return maskLogo(src, 'tech'); }
+  return h('span', { class: 'nav-word', text: id === 'wesport' ? 'WE SPORT' : id === 'vacancy' ? (wide ? 'ВАКАНСИИ ЦА' : 'ВАКАНСИИ') : PROJECTS[id].name });
+}
+
+function renderNav() {
+  if (!el.tabBar) return;
+  const item = (id, wide) => h('button', { type: 'button', class: 'nav-item' + (id === state.hubProject ? ' on' : ''),
+    'aria-label': PROJECTS[id].name, title: PROJECTS[id].name, 'aria-current': id === state.hubProject ? 'page' : null,
+    onclick: () => openProjectHome(id) }, navMark(id, wide));
+  el.tabBar.replaceChildren(...NAV_PROJECTS.map(id => item(id, false)));
+  const edu = partnerSrc('edubridge');
+  el.sideProjects.replaceChildren(...NAV_PROJECTS.map(id => item(id, true)),
+    h('a', { class: 'nav-item', href: EDUBRIDGE_URL, target: '_blank', rel: 'noopener', 'aria-label': 'EduBridge' },
+      edu ? maskLogo(edu, 'edu') : h('span', { class: 'nav-word', text: 'EduBridge' }), iconSpan('arrow-up-right')));
+  el.sideLinks.replaceChildren(...SITE_LINKS.map(l =>
+    h('a', { href: l.url, target: '_blank', rel: 'noopener', title: l.desc }, h('span', { text: l.name }), iconSpan('arrow-up-right'))));
 }
 
 function setHash(hash, push) {
@@ -6292,100 +6312,118 @@ function setHash(hash, push) {
 }
 
 function showScreen(name) {
-  el.hub.hidden = name !== 'hub';
   el.home.hidden = name !== 'home';
   el.editor.hidden = name !== 'editor';
 }
 
-function showHub() {
-  if (state.screen === 'editor') showHome();
-  state.screen = 'hub';
-  showScreen('hub');
-  setHash('', false);
-  renderHub();
-  window.scrollTo(0, 0);
-}
-
 function openProjectHome(id) {
   state.hubProject = PROJECTS[id] ? id : 'gorod24';
+  state.allSports = false;
+  savePrefs();
   track('project_home', { project: state.hubProject });
   setHash(PROJECTS[state.hubProject].hash, true);
   showHome();
 }
 
-function openHubSettings() {
-  const row = (icon, title, sub, onclick, badge) =>
-    h('button', { type: 'button', class: 'hub-row', onclick },
-      h('span', { class: 'hub-row-ico' }, iconSpan(icon)),
-      h('span', { class: 'hub-tile-text' },
-        h('span', { class: 'hub-name', text: title }),
-        h('span', { class: 'hub-desc', text: sub })),
-      badge ? h('span', { class: 'hub-soon', text: badge }) : iconSpan('caret-right'));
+/* ------------------------------------------- меню «Ещё», профиль, настройки */
+
+/* Строка списка в шторке и в меню профиля: кнопка или ссылка наружу. */
+function menuRow(icon, label, { onclick, url, note, badge } = {}) {
+  const row = url ? h('a', { class: 'menu-row', href: url, target: '_blank', rel: 'noopener' })
+    : h('button', { type: 'button', class: 'menu-row', onclick });
+  row.append(...[icon ? iconSpan(icon) : null, h('span', { class: 'grow', text: label }),
+    note ? h('span', { class: 'menu-note', text: note }) : null,
+    badge ? h('span', { class: 'adm-badge', text: String(badge) }) : null,
+    url ? iconSpan('arrow-up-right') : null].filter(Boolean));
+  return row;
+}
+
+function accountRows(after = () => {}) {
+  const admin = auth.me && auth.me.admin;
+  const b = auth.badge || {};
+  const n = (b.requests || 0) + (b.errors || 0) + (b.feedback || 0);
+  const dark = isDarkActive();
+  return [
+    admin ? menuRow('users', 'Админка', { badge: n, onclick: () => { after(); closeSheet(); openAdmin(); } }) : null,
+    menuRow(dark ? 'sun' : 'moon', dark ? 'Светлая тема' : 'Тёмная тема', { onclick: () => { toggleTheme(); after(true); } }),
+    menuRow('magic-wand', 'Удаление фона', { onclick: () => { after(); openBgSheet(); } }),
+    menuRow('gear-six', 'Настройки и аккаунт', { onclick: () => { after(); openSettings(); } }),
+  ];
+}
+
+function openMoreSheet() {
+  openSheet('Ещё', h('div', { class: 'menu' },
+    h('div', { class: 'menu-group' }, menuRow(null, 'EduBridge', { url: EDUBRIDGE_URL })),
+    h('div', { class: 'menu-group' }, accountRows(again => { if (again) openMoreSheet(); })),
+    h('div', { class: 'menu-group' }, SITE_LINKS.map(l => menuRow(null, l.name, { url: l.url, note: l.desc })))));
+}
+
+function closeProfileMenu() {
+  const m = document.getElementById('profileMenu');
+  if (m) m.remove();
+  el.btnProfile.classList.remove('on');
+  el.btnProfile.setAttribute('aria-expanded', 'false');
+}
+
+function toggleProfileMenu() {
+  if (document.getElementById('profileMenu')) { closeProfileMenu(); return; }
+  const menu = h('div', { class: 'profile-menu', id: 'profileMenu' }, accountRows(closeProfileMenu).filter(Boolean));
+  el.btnProfile.before(menu);
+  el.btnProfile.classList.add('on');
+  el.btnProfile.setAttribute('aria-expanded', 'true');
+}
+
+function openSettings() {
   const install = () => {
     closeSheet();
     if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
     if (isStandaloneDisplay()) say('Конструктор уже установлен');
     else showInstallBanner(isIosDevice() ? 'ios' : 'android');
   };
-  const body = h('div', { class: 'hub-rows' },
-    row('magic-wand', 'Удаление фона', 'Скачать модель BiRefNet 1024 (работает без интернета)', () => openBgSheet()),
-    row('download-simple', 'Другие дополнения', 'Шрифты, шаблоны и наборы для проектов', () => soon('Дополнения'), 'Скоро'),
-    // аккаунт и список доступа — src/auth.js
-    auth.me && auth.me.admin ? row('users', 'Админка', 'Люди, заявки, статистика, ошибки, объявления', () => { closeSheet(); openAdmin(); }) : null,
-    row('info', 'Идея или проблема', 'Написать администратору — с журналом, если что-то сломалось', () => openFeedback('idea')),
-    row('sign-out', 'Выйти', auth.me && auth.me.email ? 'Вы вошли как ' + auth.me.email : 'Выйти из аккаунта', () => { closeSheet(); confirmSignOut(); }),
-    row('sliders-horizontal', 'Настройки', 'Общие для всех проектов конструктора', () => soon('Настройки'), 'Скоро'),
-    row('moon', 'Тема', 'Светлая или тёмная', () => { toggleTheme(); }),
-    row('upload-simple', 'Установить на телефон', 'Иконка на экране, работает без интернета', install));
-  openSheet('Дополнения и настройки', body);
+  openSheet('Настройки и аккаунт', h('div', { class: 'menu' },
+    h('div', { class: 'menu-group' },
+      menuRow('file-arrow-up', 'Открыть проект из файла', { onclick: () => { closeSheet(); importProjectFile(); } }),
+      menuRow('upload-simple', 'Установить на телефон', { onclick: install }),
+      menuRow('question', 'Как пользоваться', { onclick: openHelp })),
+    h('div', { class: 'menu-group' },
+      // аккаунт и список доступа — src/auth.js
+      menuRow('info', 'Идея или проблема', { onclick: () => openFeedback('idea') }),
+      menuRow('sign-out', 'Выйти', { onclick: () => { closeSheet(); confirmSignOut(); } })),
+    auth.me && auth.me.email ? h('p', { class: 'sheet-note', text: 'Вы вошли как ' + auth.me.email }) : null));
 }
 
 /* ------------------------------------------------------------ стартовый */
 
-function renderHome() {
-  const proj = PROJECTS[state.hubProject] || PROJECTS.gorod24;
-  const mine = r => rubricProject(r) === state.hubProject;
-  el.homeName.textContent = proj.name;
-  el.homeSub.textContent = proj.sub;
-  el.magicSection.hidden = !proj.magic;
-  // у проектов без своего логотипа — буквы (WE, ЦА) вместо логотипа Города 24
-  const mark = state.hubProject === 'weproject' ? 'WE' : proj.mark;
-  el.brandLogo.classList.toggle('sport', Boolean(mark));
-  if (mark) el.brandLogo.replaceChildren(h('span', { class: 'hub-mark small', text: mark }));
-  else if (assets.logoWhite && !el.brandLogo.querySelector('img')) el.brandLogo.replaceChildren(h('img', { src: assets.logoWhite.toDataURL('image/png'), alt: '' }));
-  // шрифты
-  const missing = state.hubProject === 'gorod24' ? missingFonts() : [];
-  el.fontNoteHome.hidden = !missing.length;
-  if (missing.length) {
-    el.fontNoteHome.replaceChildren(
-      iconSpan('info'),
-      h('div', {},
-        h('div', {}, h('b', { text: 'Нет шрифтов макета: ' + missing.join(', ') + '. ' }),
-          'Пока слайды рисуются похожими запасными шрифтами. Загрузите файлы шрифтов — они сохранятся в этом браузере.'),
-        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-          missing.includes('Bravo Pro') ? btn('btn btn-sm btn-outline', 'upload-simple', 'Bravo Pro', () => pickBrandFile('title')) : null,
-          missing.includes('Nauryz Red Keds') ? btn('btn btn-sm btn-outline', 'upload-simple', 'Nauryz Red Keds', () => pickBrandFile('display')) : null)));
-  }
+function projectDrafts() {
+  return readDrafts().filter(d => rubricProject(RUBRIC_BY_ID[d.data.rubric] || RUBRICS[0]) === state.hubProject);
+}
 
-  // черновики
-  const drafts = readDrafts().filter(d => mine(RUBRIC_BY_ID[d.data.rubric] || RUBRICS[0]));
-  el.draftsSection.hidden = !drafts.length;
-  el.draftsRow.replaceChildren(...drafts.map(d => {
-    const slides = normalizeSlides(d.data.slides);
-    const first = slides[0];
-    const canvas = h('canvas');
-    const card = h('div', { class: 'draft-card', role: 'button', tabindex: '0', onclick: () => openDraft(d.id),
-      onkeydown: e => { if (e.key === 'Enter') openDraft(d.id); } },
-      h('span', { class: 'draft-thumb' }, canvas),
-      h('div', { class: 'draft-name', text: d.name || 'Без названия' }),
-      h('div', { class: 'draft-meta', text: (RUBRIC_BY_ID[d.data.rubric] || {}).name + ' · ' + formatAgo(d.updatedAt || Date.now()) }),
-      h('button', { type: 'button', class: 'draft-del', title: 'Удалить черновик', 'aria-label': 'Удалить черновик', icon: 'x',
-        onclick: e => { e.stopPropagation(); deleteDraft(d.id); } }));
+/* «4 слайда, 14:20» / «Сторис, вчера» / «18 декабря» */
+function draftMeta(d) {
+  const n = (d.data.slides || []).length;
+  const date = new Date(d.updatedAt || Date.now());
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ago = Math.round((day(new Date()) - day(date)) / 86400000);
+  const when = ago === 0 ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    : ago === 1 ? 'вчера' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const what = n > 1 ? `${n} ${pluralRu(n, 'слайд', 'слайда', 'слайдов')}` : (RUBRIC_BY_ID[d.data.rubric] || {}).name;
+  return (what ? what + ', ' : '') + when;
+}
+
+function draftCard(d) {
+  const canvas = h('canvas');
+  const card = h('div', { class: 'draft-card', role: 'button', tabindex: '0', onclick: () => { closeSheet(); openDraft(d.id); },
+    onkeydown: e => { if (e.key === 'Enter') { closeSheet(); openDraft(d.id); } } },
+    h('span', { class: 'draft-thumb' }, canvas),
+    h('div', { class: 'draft-name', text: d.name || 'Без названия' }),
+    h('div', { class: 'draft-meta', text: draftMeta(d) }));
+    const first = normalizeSlides(d.data.slides)[0];
     if (first) {
       const L = layoutOf(first);
+      if (L.W / L.H > 1.3) card.classList.add('wide');
       canvas.style.aspectRatio = `${L.W} / ${L.H}`;
       const paint = (photo, cells) => {
-        const width = 170;
+        const width = 200;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = width * dpr;
         canvas.height = Math.round(width * dpr * L.H / L.W);
@@ -6427,39 +6465,92 @@ function renderHome() {
         });
       }
     }
-    return card;
-  }));
+  return card;
+}
 
-  // рубрики
-  el.rubricGrid.replaceChildren(...RUBRICS.filter(mine).map(r => {
-    const art = h('div', { class: 'rubric-art' });
-    const coverL = LAYOUTS[r.slides[0]];
-    const back = r.slides[1] ? LAYOUTS[r.slides[1]] : null;
-    const place = (c, L, dx, rot) => {
-      // широкие (16:9) — по ширине, иначе по высоте
-      if (L.W > L.H) {
-        c.style.width = '86%'; c.style.aspectRatio = `${L.W} / ${L.H}`;
-        c.style.left = '7%'; c.style.top = `calc(50% - ${43 * L.H / L.W}%)`;
-        return;
-      }
-      const hPct = 80;
-      c.style.height = hPct + '%';
-      c.style.aspectRatio = `${L.W} / ${L.H}`;
-      c.style.top = '10%';
-      c.style.left = `calc(50% - ${hPct / 2 * L.W / L.H}% + ${dx}%)`;
-      if (rot) c.style.transform = `rotate(${rot}deg)`;
-    };
-    if (back) {
-      const c2 = layoutPreview(back.id, 220);
-      place(c2, back, 16, 7);
-      art.append(c2);
-    }
-    const c1 = layoutPreview(coverL.id, 220);
-    place(c1, coverL, back ? -8 : 0, 0);
-    art.append(c1);
-    return h('button', { type: 'button', class: 'rubric-tile', onclick: () => createProject(r.id) },
-      art, h('span', { class: 'rubric-name', text: r.name }), h('span', { class: 'rubric-desc', text: r.desc }));
-  }));
+/* «Все N»: все черновики проекта списком, здесь же удаление. */
+function openDraftsSheet() {
+  const drafts = projectDrafts();
+  if (!drafts.length) { closeSheet(); return; }
+  openSheet('Черновики', h('div', {},
+    h('div', { class: 'drafts-grid' }, drafts.map(d => {
+      const card = draftCard(d);
+      card.append(h('button', { type: 'button', class: 'draft-del', title: 'Удалить черновик', 'aria-label': 'Удалить черновик', icon: 'trash',
+        onclick: e => { e.stopPropagation(); deleteDraft(d.id); openDraftsSheet(); } }));
+      return card;
+    })),
+    h('p', { class: 'sheet-note', text: 'Черновики и фото хранятся в этом браузере.' })));
+}
+
+/* Миниатюра рубрики: первый слайд, залитый в квадрат плитки. */
+function rubricArt(r, cls) {
+  const L = LAYOUTS[r.slides[0]];
+  const c = layoutPreview(L.id, 150);
+  c.style.aspectRatio = `${L.W} / ${L.H}`;
+  c.className = L.W / L.H > 0.8 ? 'fill-h' : 'fill-w';
+  return h('span', { class: cls }, c);
+}
+
+/* WE Sport: сразу проект с выбранным видом спорта. */
+function createSport(id) {
+  createProject('wesport');
+  setSport(id);
+  state.undo = [];
+  syncUndoButtons();
+}
+
+function renderStart() {
+  const id = state.hubProject;
+  const rubrics = RUBRICS.filter(r => rubricProject(r) === id);
+  el.startSection.hidden = !rubrics.length;
+  el.btnMagic.hidden = !(PROJECTS[id] || {}).magic;
+  const sport = id === 'wesport';
+  const big = !sport && rubrics.length > 0 && rubrics.length <= 2;
+  el.rubricGrid.className = 'rubric-grid' + (sport ? ' sports' : big ? ' big' : '');
+  if (sport) {
+    const list = state.allSports ? SPORT_PRESETS : SPORT_PRESETS.slice(0, 10);
+    el.rubricGrid.replaceChildren(...list.map(p => h('button', { type: 'button', class: 'sport-tile', onclick: () => createSport(p.id) },
+      h('span', { class: 'sport-dot', style: `background:${p.color}` }), h('span', { text: p.label.replace('\n', ' ') }))),
+      h('button', { type: 'button', class: 'link-btn sports-all', text: state.allSports ? 'Свернуть' : `Все ${SPORT_PRESETS.length} вида спорта`,
+        onclick: () => { state.allSports = !state.allSports; renderStart(); } }));
+    return;
+  }
+  el.rubricGrid.replaceChildren(...rubrics.map(r => h('button', { type: 'button', class: 'rubric-tile', onclick: () => createProject(r.id) },
+    rubricArt(r, 'rubric-art'),
+    h('span', { class: 'rubric-text' }, h('span', { class: 'rubric-name', text: r.name }),
+      big ? h('span', { class: 'rubric-desc', text: r.desc }) : null))));
+}
+
+function renderHome() {
+  const proj = PROJECTS[state.hubProject] || PROJECTS.gorod24;
+  closeProfileMenu();
+  el.homeName.textContent = proj.name;
+  renderNav();
+  // шрифты
+  const missing = state.hubProject === 'gorod24' ? missingFonts() : [];
+  el.fontNoteHome.hidden = !missing.length;
+  if (missing.length) {
+    el.fontNoteHome.replaceChildren(
+      iconSpan('info'),
+      h('div', {},
+        h('div', {}, h('b', { text: 'Нет шрифтов макета: ' + missing.join(', ') + '. ' }),
+          'Пока слайды рисуются похожими запасными шрифтами. Загрузите файлы шрифтов — они сохранятся в этом браузере.'),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+          missing.includes('Bravo Pro') ? btn('btn btn-sm btn-outline', 'upload-simple', 'Bravo Pro', () => pickBrandFile('title')) : null,
+          missing.includes('Nauryz Red Keds') ? btn('btn btn-sm btn-outline', 'upload-simple', 'Nauryz Red Keds', () => pickBrandFile('display')) : null)));
+  }
+
+  const drafts = projectDrafts();
+  el.draftsSection.hidden = !drafts.length;
+  el.btnAllDrafts.replaceChildren(document.createTextNode(`Все ${drafts.length}`), iconSpan('caret-right'));
+  el.draftsRow.replaceChildren(...drafts.slice(0, 8).map(draftCard));
+
+  const hasRubrics = RUBRICS.some(r => rubricProject(r) === state.hubProject);
+  el.firstRun.hidden = Boolean(drafts.length);
+  el.firstRun.replaceChildren(h('b', { text: hasRubrics ? 'Здесь появятся ваши посты' : 'Макетов пока нет' }),
+    h('span', { text: hasRubrics ? 'Выберите рубрику ниже. Черновик сохраняется сам — тексты и фото остаются в этом браузере.'
+      : `Когда они появятся, здесь можно будет собрать пост для ${proj.name}.` }));
+  renderStart();
 }
 
 function showHome() {
@@ -6498,7 +6589,7 @@ function showEditor() {
 function refreshEditor(structure = true) {
   if (!state.project) return;
   el.docName.value = state.project.name;
-  el.docRubric.textContent = rubricOf().name;
+  el.backLabel.textContent = (PROJECTS[state.hubProject] || PROJECTS.gorod24).name;
   if (structure) renderSlidesList();
   else syncSlideSelection(false);
   renderPanel();
@@ -6549,21 +6640,20 @@ function wireTyping() {
 
 function wireEvents() {
   paintIcons();
-  syncThemeButton();
-  document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', toggleTheme));
-  document.getElementById('btnHelpHome').addEventListener('click', openHelp);
-  document.getElementById('btnHelp').addEventListener('click', openHelp);
-  document.getElementById('btnImportProject').addEventListener('click', importProjectFile);
-  document.getElementById('btnMagic').addEventListener('click', openMagicSheet);
+  el.btnMagic.addEventListener('click', openMagicSheet);
+  el.btnMore.addEventListener('click', openMoreSheet);
+  el.btnProfile.addEventListener('click', toggleProfileMenu);
+  el.btnAllDrafts.addEventListener('click', openDraftsSheet);
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest && !e.target.closest('#profileMenu, #btnProfile')) closeProfileMenu();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProfileMenu(); });
   document.getElementById('btnHome').addEventListener('click', showHome);
-  document.getElementById('btnHub').addEventListener('click', showHub);
-  document.getElementById('btnHubSettings').addEventListener('click', openHubSettings);
-  document.getElementById('btnHubSettingsRow').addEventListener('click', openHubSettings);
-  // «Назад» браузера / Android: из Города 24 — в хаб, по ссылке с #gorod24 — обратно
+  // «Назад» браузера / Android и ссылки вида #weproject
   window.addEventListener('popstate', () => {
-    const id = projectByHash(location.hash);
-    if (id) { if (state.screen === 'hub') { state.hubProject = id; showHome(); } }
-    else if (state.screen !== 'hub') showHub();
+    const id = projectByHash(location.hash) || 'gorod24';
+    if (state.screen === 'home') { state.hubProject = id; renderHome(); }
+    else if (id !== state.hubProject) { state.hubProject = id; showHome(); }
   });
   document.getElementById('btnExport').addEventListener('click', openExportSheet);
   el.btnUndo.addEventListener('click', undo);
@@ -6696,9 +6786,9 @@ async function start() {
   wireInstallBanner();
   openDb();
   await Promise.all([loadFonts(), loadBrand()]);
-  const startProject = projectByHash(location.hash);
-  if (startProject) { state.hubProject = startProject; showHome(); }
-  else renderHub();
+  // по ссылке — нужный проект, иначе тот, что был открыт в прошлый раз
+  state.hubProject = projectByHash(location.hash) || state.hubProject;
+  showHome();
   reopenAfterUpdate();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('service-worker.js').catch(() => { /* офлайна не будет — не страшно */ });

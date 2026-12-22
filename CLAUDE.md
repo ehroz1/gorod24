@@ -79,9 +79,10 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   re-runs `runGate(true)` every `REQUEST_POLL_MS`, so approval in the admin
   panel opens the app without a re-login. Gate modes: checking, signin,
   request, expired, rejected (denied request), offline, error.
-- UI: hub header `#btnAdmin` (admins only, `.adm-dot` badge = pending
-  requests + new errors + new feedback) and rows «Админка» / «Идея или
-  проблема» / «Выйти» in «Дополнения и настройки» (`openHubSettings`).
+- UI: `.adm-badge` on «⋯» (`#btnMore`) and «Профиль» (`#btnProfile`) =
+  pending requests + new errors + new feedback (admins only); rows «Админка»
+  in that menu, «Идея или проблема» / «Выйти» in «Настройки и аккаунт»
+  (`openSettings`).
   Playwright: mock `https://uqfsxipvbccporjtsfoi.supabase.co/**` with
   `ctx.route` and put a fake session into `g24.auth.v1`.
 
@@ -193,7 +194,7 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   (`slide.opts.wx = {key, vals}`), «Обновить» forces. The service worker
   skips cross-origin requests.
 - **WE project — анонс статьи** (`we-article`, 1080×1920, rubric `we`, project `weproject` —
-  its own screen from the hub tile «WeProject»):
+  its own project on the main screen):
   not in Figma — measured from the owner's example stories. Raleway
   (`brand/fonts/accent.ttf` Medium 500, `accent-bold.ttf` Bold 700 →
   family `G24Accent`, font key `accent`; `st.weight` picks 500/700, bold
@@ -567,18 +568,26 @@ against the Figma screenshots and matches (line breaks differ only where
   draft in `sessionStorage` (`reopenAfterUpdate` on start), refetch the page
   with `cache: 'reload'`, `location.reload()`.
 
-- **Hub (main screen)**: the app opens on `#hub` («Конструктор», all the
-  owner's projects by one link): tiles `HUB_PROJECTS` (WeProject, Город 24,
-  TheTech, EduBridge — logos from `BUNDLED_PARTNERS`; EduBridge is a link to edubridge.picta.cc), `HUB_TELEGRAM`
-  (WE Sport, Вакансии ЦА + 2 stub buttons), `HUB_SITES` (Picta.cc — фотосток, Atlas.ehroz.pro —
-  сборник креатора, Photoroom, WE media group — брендбук wemedia-group-branding.picta.cc; plain links `url`, new tab) and «Дополнения, вход и настройки» (`openHubSettings`,
-  mostly stubs; theme and install work). Only Город 24 is live; stubs call
-  `soon()`. Screens: `state.screen` hub → home (Город 24) → editor,
-  `showScreen()`; entering Город 24 pushes `#gorod24` (deep link, browser
-  back returns to the hub via `popstate`); `btnHub` on the Город 24 home.
-
+- **Main screen («рабочий стол», `#home`)**: one screen for every project
+  (`PROJECTS`: gorod24, weproject, wesport, vacancy, thetech — the last has
+  no rubrics yet). Projects are switched by `#tabBar` (phone, bottom) or
+  `#side` (≥900px), both built by `renderNav()` from `NAV_PROJECTS`; logos
+  are CSS masks (`maskLogo`), WE SPORT / ВАКАНСИИ are Bebas Neue text.
+  `renderHome()`: draft cards («Все N» → `openDraftsSheet`, the only place
+  to delete a draft), `renderStart()` (magic button for Город 24, rubric
+  tiles, big cards for ≤2 rubrics, sport tiles for WE Sport). «⋯»
+  (`openMoreSheet`) on phones and «Профиль» (`toggleProfileMenu`) on desktop
+  hold Админка (badge), theme, background removal and `openSettings()`;
+  EduBridge is an external link there. `state.screen` is home | editor,
+  the project is kept in the hash and in prefs.
+- **Editor UI**: four tabs `text | photo | look | slide`
+  (`buildTextForm`, `buildPhotoForm`, `buildLookForm`, `buildSlideTab`; the
+  project settings are the bottom of «Слайд»). Phone: icon-only tab bar at
+  the bottom, fixed-height panel, «Фото» uses dials + one slider
+  (`buildDials`, `state.dial`); desktop: tabs on top of the inspector and a
+  list of sliders. Range fill is drawn from `--a/--b` set by `paintRange`.
 - **WE Sport** (`ws-post`, 1280×720, rubric `wesport`, `project: 'wesport'`;
-  hub → Телеграм → «WE Sport @wesportmedia», `#wesport`): posts for the
+  project «WE Sport», `#wesport`): posts for the
   Telegram channel, measured from the owner's SVG of 22 cards (not Figma).
   `renderSport`: bg colour, huge word (Bebas Neue Cyrillic
   `brand/fonts/sport-title.ttf` → `G24Sport`, 787 = cap 551, top 41) at
@@ -593,11 +602,11 @@ against the Figma screenshots and matches (line breaks differ only where
   ink by luminance), `wordX`. Form: `buildSportPicker` (native `<select>` + colour dot) / `setSport`
   (replaces word/tag only if empty or another preset's value),
   `buildSportLook`; `L.sport` skips the generic «Оформление» and the
-  contrast check. Projects in the hub: `PROJECTS` (name, hash, magic),
+  contrast check. Projects: `PROJECTS` (name, hash, magic),
   `rubricProject()` / `layoutProject()` filter rubrics, drafts and the
   layout sheet; `state.hubProject`.
 - **Вакансии ЦА** (`job-post`, 1080×1080, rubric `vacancy`, `project:
-  'vacancy'`; hub → Телеграм → «Вакансии ЦА», `#vacancy`): job posts for
+  'vacancy'`; project «Вакансии ЦА», `#vacancy`): job posts for
   the Telegram channel, measured from the owner's SVG «Frame 2136140013»
   (text as curves → cap heights / line widths at Inter). `renderJob`:
   gradient #3C5BFF → #182ABD, white pill with `company` (Inter 700 39,
@@ -621,7 +630,7 @@ against the Figma screenshots and matches (line breaks differ only where
   `renderJob` fits it in the pill (h 34, 42 if aspect < 2, max w 470,
   pad 30); no logo → ghost «Логотип» pill on screen, nothing in export.
 - **Background removal** (`removeSlideBackground`, button «Убрать фон» in
-  the photo section; hub settings → «Удаление фона» → `openBgSheet`):
+  the photo section; menu «Удаление фона» → `openBgSheet`):
   BiRefNet 1024 (`onnx-community/BiRefNet-ONNX`, pinned revision) on
   onnxruntime-web 1.22.0 (JSEP; 1.31's C++ WebGPU EP needs 10 storage buffers per shader, Safari/Mac allow 9) from jsDelivr, own GPUDevice with the adapter's max limits, **WebGPU only** — on WASM the
   model hits the 4 GB heap (`std::bad_alloc`, verified). fp16 (490 MB) if

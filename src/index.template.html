@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Город 24 — конструктор постов</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="__FAVICON__">
 <link rel="apple-touch-icon" href="__APPLE_TOUCH_ICON__">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,119 +44,61 @@ __CSS__
   <button type="button" class="icon-btn" id="installBannerClose" aria-label="Скрыть" data-icon="x"></button>
 </div>
 
-<!-- ============================================ главный экран (хаб) -->
-<main class="screen hub" id="hub" aria-label="Все проекты">
-  <header class="home-head">
-    <div class="brand">
-      <span class="brand-logo" id="hubLogo" aria-hidden="true"></span>
-      <span class="brand-text">
-        <span class="brand-name">Конструктор</span>
-        <span class="brand-sub">все проекты по одной ссылке</span>
-      </span>
-    </div>
-    <div class="head-actions">
-      <button type="button" class="icon-btn" id="btnAdmin" title="Доступ коллег" aria-label="Доступ коллег" data-icon="users" hidden></button>
-      <button type="button" class="icon-btn theme-btn" id="btnThemeHub" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
-      <button type="button" class="icon-btn" id="btnHubSettings" title="Дополнения и настройки" aria-label="Дополнения и настройки" data-icon="gear-six"></button>
-    </div>
-  </header>
-
-  <section class="hub-section">
-    <div class="section-head"><h2>Проекты</h2></div>
-    <div class="hub-grid" id="hubProjects"></div>
-  </section>
-
-  <section class="hub-section">
-    <div class="section-head">
-      <h2>Телеграм</h2>
-      <span class="muted small">Шаблоны для каналов</span>
-    </div>
-    <div class="hub-tg" id="hubTelegram"></div>
-  </section>
-
-  <section class="hub-section">
-    <div class="section-head"><h2>Сайты</h2></div>
-    <div class="hub-grid hub-sites" id="hubSites"></div>
-  </section>
-
-  <section class="hub-section">
-    <button type="button" class="hub-settings" id="btnHubSettingsRow">
-      <span class="hub-settings-ico" data-icon="gear-six"></span>
-      <span class="magic-text">
-        <b>Дополнения, аккаунт и настройки</b>
-        <span>Скачать дополнения, выйти из аккаунта, настроить конструктор</span>
-      </span>
-      <span class="magic-arrow" data-icon="caret-right"></span>
+<!-- ============================================ главный экран («рабочий стол») -->
+<main class="screen home" id="home" hidden aria-label="Конструктор">
+  <nav class="side" id="sideNav" aria-label="Проекты">
+    <div class="side-title">Конструктор</div>
+    <div class="side-projects" id="sideProjects"></div>
+    <div class="side-links" id="sideLinks"></div>
+    <button type="button" class="side-profile" id="btnProfile" aria-haspopup="true">
+      <span data-icon="users"></span><span class="grow">Профиль</span><span class="adm-badge" hidden></span>
     </button>
-  </section>
-</main>
+  </nav>
 
-<!-- ================================================== стартовый экран -->
-<main class="screen home" id="home" hidden aria-label="Город 24">
-  <header class="home-head">
-    <div class="brand">
-      <button type="button" class="icon-btn" id="btnHub" title="Все проекты" aria-label="Все проекты" data-icon="arrow-left"></button>
-      <span class="brand-logo" id="brandLogo" aria-hidden="true"></span>
-      <span class="brand-text">
-        <span class="brand-name" id="homeName">Город 24</span>
-        <span class="brand-sub" id="homeSub">обложки и карусели</span>
-      </span>
-    </div>
-    <div class="head-actions">
-      <button type="button" class="icon-btn" id="btnHelpHome" title="Как пользоваться" aria-label="Как пользоваться" data-icon="question"></button>
-      <button type="button" class="icon-btn theme-btn" id="btnThemeHome" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
-    </div>
-  </header>
+  <div class="desk">
+    <header class="desk-head">
+      <h1 id="homeName">Город 24</h1>
+      <button type="button" class="desk-more" id="btnMore" title="Ещё" aria-label="Ещё" aria-haspopup="true">
+        <span data-icon="dots-three"></span><span class="adm-badge" hidden></span>
+      </button>
+    </header>
 
-  <div class="font-note" id="fontNoteHome" hidden></div>
+    <div class="font-note" id="fontNoteHome" hidden></div>
 
-  <section class="drafts" id="draftsSection" hidden>
-    <div class="section-head">
-      <h2>Продолжить</h2>
-      <span class="muted small">Черновики и фото хранятся в этом браузере</span>
-    </div>
-    <div class="drafts-row" id="draftsRow"></div>
-  </section>
+    <section class="drafts" id="draftsSection" hidden>
+      <div class="desk-row">
+        <h2>Продолжить</h2>
+        <button type="button" class="link-btn" id="btnAllDrafts"></button>
+      </div>
+      <div class="drafts-row" id="draftsRow"></div>
+    </section>
 
-  <section class="magic" id="magicSection">
-    <button type="button" class="magic-btn" id="btnMagic">
-      <span class="magic-ico" data-icon="magic-wand"></span>
-      <span class="magic-text">
-        <b>Собрать карусель из текста</b>
-        <span>Вставьте текст — обложка и карточки заполнятся сами</span>
-      </span>
-      <span class="magic-arrow" data-icon="caret-right"></span>
-    </button>
-  </section>
+    <div class="empty-card" id="firstRun" hidden></div>
 
-  <section class="rubrics">
-    <div class="section-head">
-      <h2>Новый пост</h2>
-      <span class="muted small">Выберите рубрику — шрифты, отступы и логотип уже на месте</span>
-    </div>
-    <div class="rubric-grid" id="rubricGrid"></div>
-  </section>
+    <section class="start" id="startSection">
+      <div class="desk-row start-head">
+        <h2>Начать новый</h2>
+      </div>
+      <button type="button" class="magic-btn" id="btnMagic"><span data-icon="magic-wand"></span><b>Собрать карусель из текста</b></button>
+      <div class="rubric-grid" id="rubricGrid"></div>
+    </section>
+  </div>
 
-  <section class="home-extra">
-    <button type="button" class="btn btn-ghost" id="btnImportProject"><span data-icon="file-arrow-up"></span>Открыть проект из файла</button>
-  </section>
+  <nav class="tabbar" id="tabBar" aria-label="Проекты"></nav>
 </main>
 
 <!-- ========================================================= редактор -->
 <main class="screen editor" id="editor" hidden aria-label="Редактор">
   <header class="topbar">
-    <button type="button" class="icon-btn" id="btnHome" title="Все проекты" aria-label="Все проекты" data-icon="arrow-left"></button>
+    <button type="button" class="back-btn" id="btnHome" title="Назад" aria-label="Назад"><span data-icon="caret-left"></span><span class="back-label" id="backLabel"></span></button>
     <div class="doc-title">
       <input type="text" id="docName" aria-label="Название проекта" spellcheck="false" autocomplete="off" enterkeyhint="done">
-      <span class="chip hide-sm" id="docRubric"></span>
     </div>
     <div class="top-actions">
       <button type="button" class="icon-btn" id="btnUndo" title="Отменить (⌘Z)" aria-label="Отменить" data-icon="arrow-counter-clockwise" disabled></button>
       <button type="button" class="icon-btn" id="btnRedo" title="Повторить (⌘⇧Z)" aria-label="Повторить" data-icon="arrow-clockwise" disabled></button>
       <button type="button" class="icon-btn" id="btnView" title="Просмотр карусели" aria-label="Просмотр карусели" data-icon="eye"></button>
-      <button type="button" class="icon-btn hide-sm" id="btnHelp" title="Как пользоваться" aria-label="Как пользоваться" data-icon="question"></button>
-      <button type="button" class="icon-btn theme-btn hide-sm" id="btnTheme" title="Тёмная тема" aria-label="Тема" data-icon="moon"></button>
-      <button type="button" class="btn btn-primary btn-export" id="btnExport" title="Экспорт (⌘S)"><span data-icon="export"></span><span class="export-label">Сохранить</span></button>
+      <button type="button" class="icon-btn btn-export" id="btnExport" title="Сохранить (⌘S)" aria-label="Сохранить" data-icon="download-simple"></button>
     </div>
   </header>
 
@@ -172,20 +114,23 @@ __CSS__
           <div class="text-marks" id="textMarks" aria-hidden="true"></div>
           <div class="stage-overlay" id="stageOverlay"></div>
         </div>
-        <button type="button" class="stage-nav prev" id="btnPrev" aria-label="Предыдущий слайд" data-icon="caret-left"></button>
-        <button type="button" class="stage-nav next" id="btnNext" aria-label="Следующий слайд" data-icon="caret-right"></button>
       </div>
       <div class="stage-foot">
         <div class="warnings" id="warnings"></div>
-        <span class="counter" id="slideCounter"></span>
+        <div class="pager">
+          <button type="button" class="stage-nav prev" id="btnPrev" aria-label="Предыдущий слайд" data-icon="caret-left"></button>
+          <span class="counter" id="slideCounter"></span>
+          <button type="button" class="stage-nav next" id="btnNext" aria-label="Следующий слайд" data-icon="caret-right"></button>
+        </div>
       </div>
     </section>
 
     <aside class="panel" id="panel" aria-label="Настройки слайда">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab" data-tab="slide" role="tab">Слайд</button>
-        <button type="button" class="tab" data-tab="photo" role="tab">Фото</button>
-        <button type="button" class="tab" data-tab="settings" role="tab">Настройки</button>
+      <div class="tabs" role="tablist" aria-label="Что настраивать">
+        <button type="button" class="tab" data-tab="text" role="tab" aria-label="Текст" title="Текст"><span class="tab-ico tab-aa" aria-hidden="true">Аа</span><span class="tab-name">Текст</span></button>
+        <button type="button" class="tab" data-tab="photo" role="tab" aria-label="Фото" title="Фото"><span class="tab-ico" data-icon="image"></span><span class="tab-name">Фото</span></button>
+        <button type="button" class="tab" data-tab="look" role="tab" aria-label="Вид" title="Вид"><span class="tab-ico" data-icon="sliders-horizontal"></span><span class="tab-name">Вид</span></button>
+        <button type="button" class="tab" data-tab="slide" role="tab" aria-label="Слайд" title="Слайд"><span class="tab-ico" data-icon="cards"></span><span class="tab-name">Слайд</span></button>
       </div>
       <div class="panel-body" id="panelBody"></div>
     </aside>
@@ -199,7 +144,7 @@ __CSS__
     <div class="sheet-grab" aria-hidden="true"></div>
     <div class="sheet-head">
       <h3 id="sheetTitle"></h3>
-      <button type="button" class="icon-btn" id="sheetClose" aria-label="Закрыть" data-icon="x"></button>
+      <button type="button" class="link-btn" id="sheetClose">Готово</button>
     </div>
     <div class="sheet-body" id="sheetBody"></div>
   </div>

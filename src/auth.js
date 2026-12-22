@@ -284,17 +284,18 @@ function hideGate() {
   syncAccountButtons();
 }
 
+/* счётчик для админа — на «⋯» (телефон) и на «Профиль» (компьютер) */
 function syncAccountButtons() {
-  const admin = document.getElementById('btnAdmin');
-  if (!admin) return;
-  admin.hidden = !(auth.me && auth.me.admin);
   const b = auth.badge || {};
-  const n = (b.requests || 0) + (b.errors || 0) + (b.feedback || 0);
-  let dot = admin.querySelector('.adm-dot');
-  if (!dot) { dot = document.createElement('span'); dot.className = 'adm-dot'; admin.append(dot); }
-  dot.textContent = n > 99 ? '99+' : String(n);
-  dot.hidden = !n;
-  admin.title = n ? `Админка: заявок ${b.requests || 0}, ошибок ${b.errors || 0}, отзывов ${b.feedback || 0}` : 'Админка';
+  const admin = Boolean(auth.me && auth.me.admin);
+  const n = admin ? (b.requests || 0) + (b.errors || 0) + (b.feedback || 0) : 0;
+  for (const id of ['btnMore', 'btnProfile']) {
+    const node = document.getElementById(id);
+    const dot = node && node.querySelector('.adm-badge');
+    if (!dot) continue;
+    dot.textContent = n > 99 ? '99+' : String(n);
+    dot.hidden = !n;
+  }
 }
 
 let gateStart = null;
@@ -345,8 +346,6 @@ async function recheck() {
 }
 
 function wireAccount() {
-  const admin = document.getElementById('btnAdmin');
-  if (admin) admin.addEventListener('click', () => openAdmin());
   syncAccountButtons();
   setInterval(recheck, RECHECK_MS);
   document.addEventListener('visibilitychange', recheck);
