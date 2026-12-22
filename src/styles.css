@@ -408,7 +408,7 @@ span[data-icon] svg { width: 100%; height: 100%; }
 .wx-cur { text-align: center; }
 .size-sub { font-size: 13px; font-weight: 700; color: var(--muted); margin: 6px 0 2px; }
 .size-sub:first-child { margin-top: 0; }
-.magic-input { min-height: 150px; max-height: 42vh; overflow-y: auto; }
+.textarea.magic-input { min-height: 150px; max-height: 42vh; overflow-y: auto; }
 .magic-input.is-empty::before { white-space: pre-wrap; }
 .magic-summary { font-size: 14px; }
 .magic-total { font-weight: 800; margin-bottom: 6px; }
@@ -754,7 +754,7 @@ span[data-icon] svg { width: 100%; height: 100%; }
 .logo-pick button:hover { background: var(--hover); }
 .logo-pick button.on span { background: var(--text); border-color: var(--text); transform: scale(1.35); }
 .logo-pick button:focus-visible { outline: none; box-shadow: var(--focus); }
-.logo-pick.tall { width: 96px; height: 170px; }
+.logo-pick.tall { width: 120px; height: 170px; }
 
 .collab-pick { max-width: 60%; gap: 8px; }
 .collab-pick .partner-chip { width: 52px; height: 26px; padding: 4px 6px; border-radius: 7px; }
@@ -797,7 +797,7 @@ span[data-icon] svg { width: 100%; height: 100%; }
 .range-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(48px, auto); align-items: center; gap: 10px; margin-bottom: 10px; }
 .range-row label { font-size: 14px; color: var(--muted); font-weight: 600; }
 .range-row output { text-align: right; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
-input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
+input[type=range] { width: 100%; accent-color: var(--blue); height: 34px; }
 
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .switch-row .lbl { font-weight: 600; font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; }
@@ -915,8 +915,12 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
   position: fixed; left: 50%; top: calc(var(--app-top) + 64px + var(--safe-t)); z-index: 60;
   transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
   max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px;
-  background: var(--cell); color: var(--text); font-weight: 600; font-size: 13.5px;
+  background: var(--text); color: var(--bg); font-weight: 600; font-size: 13.5px;
   box-shadow: var(--shadow-pop); transition: opacity .2s, transform .2s; text-align: center;
+}
+/* на телефоне — внизу, над вкладками: сверху плашка закрывала слайд */
+@media (max-width: 899px) {
+  .status { top: calc(var(--app-top) + var(--app-h) - 112px - var(--safe-b)); width: max-content; border-radius: 14px; }
 }
 .status.show { opacity: 1; transform: translate(-50%, 0); }
 @media (min-width: 900px) {
@@ -1043,8 +1047,8 @@ input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
   .seg button { height: var(--h-sm); font-size: 13.5px; }
   .look-all { margin: 0 0 6px; }
   .logo-row { padding: 2px 0 4px; }
-  .logo-pick { width: 88px; height: 110px; }
-  .logo-pick.tall { width: 76px; height: 132px; }
+  .logo-pick { width: 120px; height: 132px; }
+  .logo-pick.tall { width: 120px; height: 168px; }
   .logo-pick button { min-height: 0; }
 }
 @media (max-width: 420px) {
@@ -1257,6 +1261,16 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .slot-rows { margin-bottom: 10px; }
 .card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 12px; }
 .card-row + .card-row { border-top: 1px solid var(--border); }
+
+/* названия рубрик на узком экране переносим, а не обрезаем */
+.rubric-name { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.actions-grid .btn { min-width: 0; }
+@media (max-width: 360px) {
+  .rubric-art { width: 36px; }
+  .rubric-tile { gap: 8px; padding-right: 6px; }
+  .rubric-name { font-size: 13.5px; }
+  .actions-grid .btn { font-size: 13px; padding: 0 6px; gap: 5px; }
+}
 
 /* самые узкие телефоны */
 @media (max-width: 360px) {
@@ -1595,3 +1609,22 @@ html.adm-open body { overflow: hidden; }
 .adm-crumb-k { font-weight: 700; color: var(--muted); }
 .adm-crumbs .k-error { color: var(--red-text); }
 .adm-crumbs .k-event { color: var(--blue-text); }
+
+/* ------------------------------------------------ телефон боком */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
+  .editor .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .editor .stage-pane { grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; }
+  .editor .stage, .editor.typing .stage, .editor.quick .stage, .editor.quick.typing .stage { flex: 1 1 auto; height: auto; min-height: 0; padding: 6px; }
+  .editor .slides-pane { grid-column: 1; grid-row: 2; min-width: 0; }
+  .editor .panel, .editor.typing .panel, .editor.quick .panel {
+    grid-column: 2; grid-row: 1 / 3; height: auto; max-height: none; min-height: 0; box-shadow: none;
+    border-left: 1px solid var(--line);
+  }
+}
+
+/* длинное слово в названии черновика — переносим */
+.draft-name { overflow-wrap: anywhere; }
+/* пока висит «поставьте на телефон», рубрики под ним можно долистать */
+@media (max-width: 899px) {
+  body:has(#installBanner:not([hidden])) .desk { padding-bottom: 180px; }
+}

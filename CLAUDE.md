@@ -670,6 +670,10 @@ against the Figma screenshots and matches (line breaks differ only where
   screen. Order: topbar → stage → slide strip → panel (internal scroll).
   Warnings float over the bottom of the stage. While a field is focused,
   `.editor.typing` shrinks the stage and hides the strip.
+- Phone landscape (`<900px`, height ≤500): preview + strip on the left, the
+  panel on the right (last block of `styles.css`).
+- Rubric tiles and the layout sheet draw a placeholder picture in photo slots
+  (`previewPhoto`), otherwise the covers are indistinguishable black boxes.
 - Inputs use 16px font (iOS won't zoom), `touch-action: manipulation`
   globally, `gesturestart` is prevented on the stage.
 - Tapping the current thumbnail opens the slide menu sheet; the eye button

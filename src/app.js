@@ -2304,7 +2304,8 @@ async function addPhotos(files, startIndex = state.current, startSlot = 0) {
     commit({ structure: true });
   }
   if (longVideo) say(`Видео длиннее ${longVideo} с — взял первые ${longVideo} с, фрагмент поправьте в блоке «Видео»`, 6000);
-  else if (done) say(done > 1 ? `Добавлено: ${done}` : 'Готово');
+  else if (done > 1) say(`Добавлено: ${done}`);
+  else if (done) el.status.classList.remove('show'); // фото и так видно на превью
   else if (!failed) say('Нет слайдов с местом под фото');
   showClipStart(currentSlide());
 }
@@ -2515,7 +2516,8 @@ function renderOverlay() {
     return;
   }
   if (!hasPhoto) {
-    const tiny = L.collage && area.w * r.scale < 220;
+    // узкое превью (коллаж, высокий кадр на телефоне боком) — кнопка значком
+    const tiny = (L.collage && area.w * r.scale < 220) || el.stageOverlay.clientWidth < 170;
     const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
@@ -5094,6 +5096,7 @@ function trapTab(e, root) {
 }
 
 function openSheet(title, content, onClose = null) {
+  el.status.classList.remove('show'); // подсказка не должна лежать поверх шторки
   const wasOpen = !el.sheet.hidden;
   el.sheetTitle.textContent = title;
   el.sheetBody.replaceChildren(content);
@@ -5112,12 +5115,42 @@ function closeSheet() {
   if (cb) cb();
 }
 
+/* Заглушка вместо фото в превью макетов: без неё все обложки — чёрные
+   прямоугольники и их не отличить друг от друга. */
+let previewPhotoCanvas = null;
+function previewPhoto() {
+  if (previewPhotoCanvas) return previewPhotoCanvas;
+  const c = h('canvas');
+  c.width = 480; c.height = 600;
+  const x = c.getContext('2d');
+  const sky = x.createLinearGradient(0, 0, 0, 600);
+  sky.addColorStop(0, '#b9c3d0');
+  sky.addColorStop(1, '#7d8797');
+  x.fillStyle = sky;
+  x.fillRect(0, 0, 480, 600);
+  x.fillStyle = '#e8ecf2';
+  x.beginPath(); x.arc(330, 190, 46, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#646e80';
+  x.beginPath(); x.moveTo(0, 600); x.lineTo(0, 430); x.lineTo(150, 290); x.lineTo(300, 440);
+  x.lineTo(380, 370); x.lineTo(480, 460); x.lineTo(480, 600); x.fill();
+  previewPhotoCanvas = c;
+  return c;
+}
+
 function layoutPreview(layoutId, width = 150) {
   const slide = newSlide(layoutId);
   const c = h('canvas');
   const L = LAYOUTS[layoutId];
   c.style.aspectRatio = `${L.W} / ${L.H}`;
-  requestAnimationFrame(() => paintSlide(c, slide, -1, width, { ghostAlpha: 1, cardNo: 1 }));
+  requestAnimationFrame(() => {
+    const extra = { ghostAlpha: 1, cardNo: 1 };
+    // коллаж оставляем с номерами ячеек
+    if (L.photo && !L.collage) {
+      extra.photo = previewPhoto();
+      if (photoSlots(L) > 1) extra.more = Array.from({ length: photoSlots(L) - 1 }, () => ({ photo: previewPhoto(), transform: {} }));
+    }
+    paintSlide(c, slide, -1, width, extra);
+  });
   return c;
 }
 
