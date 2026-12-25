@@ -74,6 +74,11 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   sign-out) goes to Google as `login_hint` instead of the account chooser; `supa()` turns 408/429/5xx into `NetError`. `redirect_to` must be in the project's Auth
   «Redirect URLs» (`https://gorod24.picta.cc/**`, `http://localhost:8000/**`)
   or GoTrue sends the user to atlas's site URL.
+- **Known device opens at once**: `knownAccess()` (access confirmed within
+  `OFFLINE_DAYS`, not expired, session present) → `openKnown()` starts the
+  app without waiting and runs `recheck()` in the background; a refusal
+  shows the gate. An inline script in `<head>` adds `html.known`, which hides
+  the gate card until then (`showGate` removes it).
 - Offline: no network + same account confirmed within `OFFLINE_DAYS` →
   the app opens. Re-checked every `RECHECK_MS` and on `visibilitychange`;
   a removed user gets the gate (project saved first).

@@ -1362,6 +1362,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
   background: var(--bg);
 }
 .gate[hidden] { display: none; }
+html.known .gate-card { visibility: hidden; }
 html.gated body { overflow: hidden; }
 .gate-card {
   width: 100%; max-width: 400px; text-align: center;

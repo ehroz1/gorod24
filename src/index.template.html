@@ -20,6 +20,10 @@ try {
   var t = localStorage.getItem('g24.theme.v1');
   if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
 } catch (e) { /* приватный режим — тема по системной настройке */ }
+// доступ здесь уже подтверждали — не показываем карточку входа, пока грузимся (src/auth.js)
+try {
+  if (localStorage.getItem('g24.access.v1') && localStorage.getItem('g24.auth.v1')) document.documentElement.classList.add('known');
+} catch (e) { /* нет доступа к хранилищу — обычный вход */ }
 </script>
 <style>
 __FONT_FACES__

@@ -15,8 +15,9 @@
  *
  * Офлайн: если сети нет, а этот же адрес подтверждён не раньше
  * OFFLINE_DAYS назад, приложение открывается (оно и так работает без
- * сети). При каждом запуске с сетью и раз в RECHECK_MS доступ
- * проверяется заново — удалённого из списка выкинет на экран входа.
+ * сети). С сетью такой человек тоже не ждёт: конструктор открывается
+ * сразу, а доступ проверяется в фоне (при запуске и раз в RECHECK_MS) —
+ * удалённого из списка выкинет на экран входа.
  */
 
 const SUPA_URL = 'https://uqfsxipvbccporjtsfoi.supabase.co';
@@ -203,6 +204,16 @@ function confirmSignOut() {
 
 /* ---------------------------------------------------------- проверка доступа */
 
+/* Доступ, подтверждённый на этом устройстве недавно (и срок не вышел), или null. */
+function knownAccess() {
+  const me = lsGet(ACCESS_KEY);
+  const s = lsGet(AUTH_KEY);
+  if (!me || !me.email || !s || !s.refresh_token) return null;
+  if (!(Date.now() - me.checked < OFFLINE_DAYS * 864e5)) return null;
+  if (me.expires && Date.parse(me.expires) <= Date.now()) return null;
+  return me;
+}
+
 /* 'ok' | 'request' | 'expired' | 'rejected' | 'signin' | 'offline' */
 async function checkAccess() {
   let me;
@@ -210,9 +221,8 @@ async function checkAccess() {
     me = await rpc('g24_me', { p_device: deviceInfo() });
   } catch (e) {
     if (e instanceof NetError) {
-      const cached = lsGet(ACCESS_KEY);
-      const fresh = cached && Date.now() - cached.checked < OFFLINE_DAYS * 864e5;
-      if (fresh && (auth.session || lsGet(AUTH_KEY))) { auth.me = cached; return 'ok'; }
+      const known = knownAccess();
+      if (known) { auth.me = known; return 'ok'; }
       return 'offline';
     }
     if (e.status === 401 || e.status === 403) { dropSession(); return 'signin'; }
@@ -263,6 +273,7 @@ function gateButton(cls, icon, label, onclick) {
 let gatePoll = null;
 function showGate(mode, detail = '') {
   const g = gateEls();
+  document.documentElement.classList.remove('known');
   g.gate.hidden = false;
   document.documentElement.classList.add('gated');
   if (auth.started && typeof closeSheet === 'function') closeSheet();
@@ -388,8 +399,20 @@ function wireAccount() {
 
 /* ---------------------------------------------------------- запуск */
 
+/* Знакомое устройство: открываемся сразу, сервер спрашиваем в фоне. */
+async function openKnown(me) {
+  auth.me = me;
+  auth.started = true;
+  wireAccount();
+  try { await gateStart(); } finally { hideGate(); }
+  await recheck();
+  telemetryStart();
+}
+
 function authGate(start) {
   gateStart = start;
+  const known = /[?&#](code|error|error_description)=/.test(location.search + location.hash) ? null : knownAccess();
+  if (known) { openKnown(known); return; }
   // логотип WE media group (как на главном экране), если он вшит в сборку
   const we = typeof partnerSrc === 'function' && partnerSrc('wemedia');
   const logo = document.getElementById('gateLogo');
