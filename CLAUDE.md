@@ -70,7 +70,8 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   access in `g24.access.v1`. Refresh tokens rotate, so `accessToken()` takes
   the newer of the in-memory and stored session and refreshes under one
   promise + Web Lock (two tabs must not reuse a token). Only 400/401/403
-  drop the session; `supa()` turns 408/429/5xx into `NetError`. `redirect_to` must be in the project's Auth
+  drop the session; `g24.email.v1` (last account, cleared only by an explicit
+  sign-out) goes to Google as `login_hint` instead of the account chooser; `supa()` turns 408/429/5xx into `NetError`. `redirect_to` must be in the project's Auth
   «Redirect URLs» (`https://gorod24.picta.cc/**`, `http://localhost:8000/**`)
   or GoTrue sends the user to atlas's site URL.
 - Offline: no network + same account confirmed within `OFFLINE_DAYS` →
@@ -589,9 +590,17 @@ against the Figma screenshots and matches (line breaks differ only where
   (placeholder replaced after the build) and writes `version.json
   {"build"}`. The export sheet fetches it (`latestBuild`, `cache:
   'no-store'`, no query string — the SW would cache every unique URL) and
-  shows «Доступна новая версия» → `updateApp()`: save, remember the open
-  draft in `sessionStorage` (`reopenAfterUpdate` on start), refetch the page
-  with `cache: 'reload'`, `location.reload()`.
+  shows «Доступна новая версия» → `updateApp()`: save, `rememberOpen()`,
+  refetch the page with `cache: 'reload'`, `location.reload()`.
+- **Resume where you left off**: phones evict background tabs, so
+  `rememberOpen()` (on hidden/pagehide) stores `{id, slide, tab}` of the open
+  draft under `STORE_REOPEN` and `reopenLast()` in `start()` opens it again;
+  on the home screen the record is removed. `reopenStore()`: `sessionStorage`
+  in a browser tab (two tabs never pick the same draft), `localStorage` in
+  the installed app (its sessionStorage dies with the app). The record is
+  deleted before opening, so a draft that crashes the browser doesn't loop.
+  `keepStorage()` asks for `navigator.storage.persist()` (not in Firefox —
+  it would prompt).
 
 - **Main screen («рабочий стол», `#home`)**: one screen for every project
   (`PROJECTS`: gorod24, weproject, wesport, vacancy, thetech). Projects are switched by `#tabBar` (phone, bottom) or

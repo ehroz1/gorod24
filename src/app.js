@@ -5388,20 +5388,51 @@ async function latestBuild() {
 }
 
 async function updateApp() {
-  if (state.project) {
-    saveProject();
-    try { sessionStorage.setItem(STORE_REOPEN, state.project.id); } catch { /* откроют сами */ }
-  }
+  if (state.project) saveProject();
+  rememberOpen();
   // свежая страница в HTTP-кеш и в кеш сервис-воркера, потом перезагрузка
   try { await fetch(location.pathname, { cache: 'reload' }); } catch { /* офлайн — перезагрузится как есть */ }
   location.reload();
 }
 
-/* После «Обновить» возвращаемся в тот же черновик. */
-function reopenAfterUpdate() {
-  let id = null;
-  try { id = sessionStorage.getItem(STORE_REOPEN); sessionStorage.removeItem(STORE_REOPEN); } catch { /* нет */ }
-  if (id && readDrafts().some(d => d.id === id)) openDraft(id);
+/*
+ * Где остановились: телефон выгружает вкладку из памяти, и при возвращении
+ * страница стартует заново — открываем тот же пост на том же слайде. Обычная
+ * вкладка помнит своё (sessionStorage: две вкладки не откроют один черновик),
+ * приложение с экрана «Домой» окно одно, но sessionStorage теряет — там
+ * localStorage. Пишем только при уходе со страницы: если пост уронил
+ * браузер, следующий запуск попадёт на главный экран, а не упадёт по кругу.
+ */
+function reopenStore() {
+  return isStandaloneDisplay() ? localStorage : sessionStorage;
+}
+function rememberOpen() {
+  try {
+    if (state.project) {
+      reopenStore().setItem(STORE_REOPEN, JSON.stringify({ id: state.project.id, slide: state.current, tab: state.tab }));
+    } else reopenStore().removeItem(STORE_REOPEN);
+  } catch { /* откроют сами */ }
+}
+function reopenLast() {
+  let last = null;
+  try {
+    const raw = reopenStore().getItem(STORE_REOPEN);
+    reopenStore().removeItem(STORE_REOPEN);
+    last = JSON.parse(raw);
+  } catch { /* нет или старый формат */ }
+  if (!last || !readDrafts().some(d => d.id === last.id)) return;
+  openDraft(last.id);
+  if (last.slide > 0) selectSlide(clamp(last.slide, 0, state.project.slides.length - 1));
+  if (last.tab && last.tab !== state.tab) setTab(last.tab);
+}
+
+/*
+ * Просим браузер не стирать вход, черновики и фото, когда ему не хватает
+ * места. Chrome и Safari решают молча, Firefox показал бы вопрос — его не трогаем.
+ */
+function keepStorage() {
+  if (/Firefox/.test(navigator.userAgent) || !navigator.storage || !navigator.storage.persist) return;
+  navigator.storage.persist().catch(() => { /* не критично */ });
 }
 
 /*
@@ -6954,9 +6985,10 @@ function wireEvents() {
     if (document.visibilityState === 'hidden') {
       stopPlayback();
       if (state.project) saveProject();
+      rememberOpen();
     }
   });
-  window.addEventListener('pagehide', () => { if (state.project) saveProject(); });
+  window.addEventListener('pagehide', () => { if (state.project) saveProject(); rememberOpen(); });
   window.addEventListener('beforeunload', e => {
     if (state.project) saveProject();
     // фото без IndexedDB после перезагрузки пропадут — переспросим
@@ -6974,7 +7006,8 @@ async function start() {
   // по ссылке — нужный проект, иначе тот, что был открыт в прошлый раз
   state.hubProject = projectByHash(location.hash) || state.hubProject;
   showHome();
-  reopenAfterUpdate();
+  reopenLast();
+  keepStorage();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('service-worker.js').catch(() => { /* офлайна не будет — не страшно */ });
   }

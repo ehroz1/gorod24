@@ -23,6 +23,7 @@ const SUPA_URL = 'https://uqfsxipvbccporjtsfoi.supabase.co';
 const SUPA_KEY = 'sb_publishable_RWIWeSUBKWz4dGs35_b96w_pAT-HjV9';
 const AUTH_KEY = 'g24.auth.v1';        // {access_token, refresh_token, expires_at}
 const ACCESS_KEY = 'g24.access.v1';    // {email, name, admin, checked}
+const LAST_EMAIL_KEY = 'g24.email.v1';  // последний вошедший адрес — Google не переспрашивает аккаунт
 const VERIFIER_KEY = 'g24.pkce.v1';
 const OFFLINE_DAYS = 14;
 const RECHECK_MS = 10 * 60 * 1000;
@@ -150,7 +151,9 @@ async function rpc(name, args = {}) {
 
 /* ---------------------------------------------------------- вход / выход */
 
-async function signInWithGoogle() {
+/* pick — показать выбор аккаунта; иначе Google сразу берёт прошлый адрес */
+async function signInWithGoogle(pick = false) {
+  const last = pick ? null : lsGet(LAST_EMAIL_KEY);
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   lsSet(VERIFIER_KEY, verifier);
@@ -160,7 +163,7 @@ async function signInWithGoogle() {
     redirect_to: back,
     code_challenge: b64url(digest),
     code_challenge_method: 's256',
-    prompt: 'select_account',
+    ...(last ? { login_hint: last } : { prompt: 'select_account' }),
   });
   location.assign(SUPA_URL + '/auth/v1/authorize?' + q);
 }
@@ -189,6 +192,7 @@ async function signOut() {
   const token = auth.session && auth.session.access_token;
   if (typeof state !== 'undefined' && state.project && typeof saveProject === 'function') saveProject();
   dropSession();
+  lsSet(LAST_EMAIL_KEY, null);
   if (token) supa('/auth/v1/logout', { token }).catch(() => {});
   showGate('signin');
 }
@@ -226,6 +230,7 @@ async function checkAccess() {
   auth.me = { email: me.email, name: me.name, admin: !!me.admin, expires: me.expires_at, checked: Date.now() };
   auth.badge = me.badge || null;
   lsSet(ACCESS_KEY, auth.me);
+  lsSet(LAST_EMAIL_KEY, me.email);
   return 'ok';
 }
 
@@ -269,7 +274,7 @@ function showGate(mode, detail = '') {
   });
   const other = gateButton('btn-outline btn-lg btn-block', 'sign-out', 'Войти другим аккаунтом', () => {
     dropSession();
-    signInWithGoogle();
+    signInWithGoogle(true).catch(err => showGate('signin', 'Не получилось: ' + err.message));
   });
   const retry = gateButton('btn-outline btn-lg btn-block', 'arrow-clockwise', 'Проверить ещё раз', () => runGate());
   const who = email ? ` (${email})` : '';
@@ -291,7 +296,7 @@ function showGate(mode, detail = '') {
   }
   const acts = {
     checking: [],
-    signin: [signIn],
+    signin: lsGet(LAST_EMAIL_KEY) ? [signIn, other] : [signIn],
     request: [retry, other],
     expired: [retry, other],
     rejected: [other],
