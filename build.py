@@ -276,6 +276,8 @@ def main() -> int:
     html = html.replace("__BUNDLED__", bundled_js)
     html = html.replace("__FAVICON__", favicon_url)
     html = html.replace("__APPLE_TOUCH_ICON__", apple_icon_url)
+    gate = BRAND / "gate.jpg"  # картинка экрана входа
+    html = html.replace("__GATE_IMG__", data_url(gate) if gate.exists() else "")
     html = html.replace("__RENDER_JS__", (SRC / "render.js").read_text(encoding="utf-8")
                         + (SRC / "tech.js").read_text(encoding="utf-8"))
     html = html.replace("__APP_JS__", (SRC / "app.js").read_text(encoding="utf-8"))

@@ -259,7 +259,7 @@ function openFeedback(kind = 'idea', error = null) {
     h('div', { class: 'sheet-group' }, seg),
     error ? h('div', { class: 'sheet-group fb-error' }, h('b', { text: 'Ошибка: ' }), error.message) : null,
     h('div', { class: 'sheet-group' }, area, logsRow),
-    h('div', { class: 'sheet-group' }, send, msg)));
+    h('div', { class: 'sheet-group' }, send, msg)), null, { x: true });
   setTimeout(() => area.focus(), 60);
 }
 
@@ -281,14 +281,18 @@ async function showNews() {
       return;
     }
     const allUpdates = fresh.every(n => n.kind === 'update');
-    openSheet(allUpdates ? 'Что нового' : 'Объявление', h('div', { class: 'news' },
-      ...fresh.map(n => h('article', { class: 'news-item ' + n.kind },
-        h('div', { class: 'news-meta' },
-          h('span', { class: 'news-kind', text: n.kind === 'update' ? 'Что нового' : 'Объявление' }),
-          h('span', { class: 'muted', text: new Date(n.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) })),
-        n.title ? h('h4', { text: n.title }) : null,
-        h('p', { text: n.body }))),
-      h('button', { type: 'button', class: 'btn btn-primary btn-lg btn-block', onclick: closeSheet }, 'Понятно')), markSeen);
+    openSheet(allUpdates ? 'Что нового' : 'Объявление', h('div', {},
+      h('div', { class: 'news-hero' },
+        h('span', { class: 'news-icon' }, iconSpan(allUpdates ? 'sparkle' : 'megaphone')),
+        iconBtn('x', 'Закрыть', closeSheet)),
+      h('div', { class: 'news' },
+        ...fresh.map(n => h('article', { class: 'news-item ' + n.kind },
+          h('div', { class: 'news-meta' },
+            h('span', { class: 'news-chip', text: (n.kind === 'update' ? 'Что нового' : 'Объявление') + ' · ' +
+              new Date(n.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) })),
+          n.title ? h('h4', { text: n.title }) : null,
+          h('p', { text: n.body }))),
+        h('button', { type: 'button', class: 'btn btn-lg btn-block', onclick: closeSheet }, 'Понятно'))), markSeen, { cls: 'news-card' });
   };
   setTimeout(show, 1200);
 }

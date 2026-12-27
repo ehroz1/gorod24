@@ -199,7 +199,7 @@ async function signOut() {
 }
 
 function confirmSignOut() {
-  if (confirm('Выйти из аккаунта? Черновики останутся в этом браузере.')) signOut();
+  askConfirm('Выйти из аккаунта?', 'Черновики останутся в этом браузере.', 'Выйти').then(ok => { if (ok) signOut(); });
 }
 
 /* ---------------------------------------------------------- проверка доступа */
@@ -298,6 +298,7 @@ function showGate(mode, detail = '') {
     offline: 'Нет связи с сервером. Чтобы проверить доступ, нужно подключение — потом можно работать и офлайн.',
     error: 'Не удалось проверить доступ.',
   };
+  g.gate.dataset.mode = mode;
   g.text.textContent = texts[mode] || '';
   if (detail) {
     const p = document.createElement('span');
@@ -307,7 +308,7 @@ function showGate(mode, detail = '') {
   }
   const acts = {
     checking: [],
-    signin: lsGet(LAST_EMAIL_KEY) ? [signIn, other] : [signIn],
+    signin: [signIn],
     request: [retry, other],
     expired: [retry, other],
     rejected: [other],
@@ -413,10 +414,6 @@ function authGate(start) {
   gateStart = start;
   const known = /[?&#](code|error|error_description)=/.test(location.search + location.hash) ? null : knownAccess();
   if (known) { openKnown(known); return; }
-  // логотип WE media group (как на главном экране), если он вшит в сборку
-  const we = typeof partnerSrc === 'function' && partnerSrc('wemedia');
-  const logo = document.getElementById('gateLogo');
-  if (we && logo) { logo.classList.add('we'); logo.querySelector('img').src = we; }
   runGate();
 }
 

@@ -618,8 +618,8 @@ against the Figma screenshots and matches (line breaks differ only where
   hold Админка (badge), theme, background removal and `openSettings()`;
   EduBridge is an external link there. `state.screen` is home | editor,
   the project is kept in the hash and in prefs.
-- **Editor UI**: four tabs `text | photo | look | slide`
-  (`buildTextForm`, `buildPhotoForm`, `buildLookForm`, `buildSlideTab`; the
+- **Editor UI**: three tabs `text | photo | slide`
+  (`buildTextForm` + `appendLook`, `buildPhotoForm`, `buildSlideTab`; the
   project settings are the bottom of «Слайд»). Phone: icon-only tab bar at
   the bottom, fixed-height panel, «Фото» uses dials + one slider
   (`buildDials`, `state.dial`); desktop: tabs on top of the inspector and a
@@ -697,6 +697,27 @@ against the Figma screenshots and matches (line breaks differ only where
   opens a full-screen scroll-snap carousel viewer.
 - `≥900px`: three columns (slides with hover tools + drag reorder, stage,
   panel); sheets become centered dialogs.
+
+### Material Design 3 (app chrome)
+
+The UI follows M3 (tokens `--blue`, `--pc`/`--on-pc`, `--sc`, `--bg`,
+`--surface`, `--cell`, `--bar` in `styles.css`; Roboto/Inter from the device,
+no extra fonts; no yellow). Source design: the owner's «Material» artifact.
+- Editor tabs are `text | photo | slide` — the former «Вид» controls are at
+  the bottom of «Текст» (`appendLook`); slide colour = swatches
+  (`buildColorRow`: white = tone off, else `tone` + `toneColor`).
+- Phone stage shows neighbour slides at the sides and a dashed «+» after the
+  last one (`renderSides`); desktop horizontal chip rows get ‹ › buttons
+  (`wrapScrollers`).
+- `askConfirm(title, text, ok)` replaces `confirm()` everywhere (z above the
+  sheet and admin). `openSheet(title, content, onClose, {x, cls})`: `x` —
+  cross instead of «Готово» in forms.
+- Viewer (`openViewer`): Instagram / Telegram post mock per project
+  (`VIEW_ACCOUNTS`; WE Sport and Вакансии — Telegram only); only the
+  project's own name, caption and slides — no invented people or counters.
+- Export sheet lists overflow / low-resolution slides (`buildExportWarns`).
+- Sign-in screen picture: `brand/gate.jpg`, inlined by build.py
+  (`__GATE_IMG__`); no «другой аккаунт» before the first sign-in.
 
 ### Theme
 

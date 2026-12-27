@@ -386,7 +386,7 @@ async function renderPerson(email) {
     } catch (e) { /* сказали */ }
   });
   const remove = p.is_admin ? null : btn('btn btn-danger btn-sm', 'trash', 'Закрыть доступ', async () => {
-    if (!confirm(`Закрыть доступ для ${p.email}? Все его сессии в конструкторе сразу закончатся.`)) return;
+    if (!await askConfirm('Закрыть доступ?', `${p.name || p.email} больше не сможет открыть конструктор. Вернуть доступ можно в разделе «Люди».`, 'Закрыть доступ')) return;
     try {
       await admCall('g24_remove', { p_email: p.email }, `${p.email} больше не может входить`);
       adm.person = null;
@@ -407,7 +407,7 @@ async function renderPerson(email) {
       h('span', { class: 'muted', text: `последний раз ${fmtAgo(dv.last_seen)} · впервые ${fmtWhen(dv.first_seen)}` }),
       h('span', { class: 'muted small', text: 'версия ' + (dv.build || '?') + (dv.build && dv.build !== BUILD_ID ? ' (не последняя)' : '') })),
     dv.live ? btn('btn btn-outline btn-sm', 'sign-out', 'Выйти на устройстве', async () => {
-      if (!confirm('Закрыть сессию на этом устройстве? Человеку придётся войти заново.')) return;
+      if (!await askConfirm('Выйти на устройстве?', 'Сессия закроется, человеку придётся войти заново.', 'Выйти')) return;
       try { await admCall('g24_admin_revoke_device', { p_email: p.email, p_device: dv.id }, 'Сессия закрыта'); showAdminTab('people', true); } catch (e) { /* сказали */ }
     }) : tag(dv.revoked_at ? 'сессия закрыта' : 'не в сети', ''))))
     : admEmpty('Ещё не входил(а) ни с одного устройства.');
@@ -464,7 +464,7 @@ async function renderRequests() {
       } catch (e) { /* сказали */ }
     });
     const reject = r.status === 'pending' ? btn('btn btn-outline btn-sm', 'x', 'Отклонить', async () => {
-      if (!confirm(`Отклонить запрос ${r.email}?`)) return;
+      if (!await askConfirm('Отклонить запрос?', `${r.name || r.email} не получит доступ.`, 'Отклонить')) return;
       try { await admCall('g24_admin_decide', { p_email: r.email, p_approve: false }, 'Отклонено'); refreshBadges(); showAdminTab('requests', true); } catch (e) { /* сказали */ }
     }) : btn('btn btn-ghost btn-sm', 'trash', 'Убрать из списка', async () => {
       try { await admCall('g24_admin_request_delete', { p_email: r.email }); showAdminTab('requests', true); } catch (e) { /* сказали */ }
@@ -547,7 +547,7 @@ async function renderFeedback() {
     h('div', { class: 'adm-toolbar' }, seg),
     rows.length ? h('div', { class: 'adm-items' }, ...rows.map(feedbackItem))
       : admEmpty(fbFilter === 'new' ? 'Новых отзывов нет.' : 'Отзывов пока не было.'),
-    h('p', { class: 'adm-note', text: 'Люди пишут через «Дополнения и настройки» → «Идея или проблема» или кнопку «Отправить отчёт» после ошибки.' }));
+    h('p', { class: 'adm-note', text: 'Люди пишут через «Настройки и аккаунт» → «Идея или проблема» или кнопку «Отправить отчёт» после ошибки.' }));
 }
 
 /* ---------------------------------------------------------- Объявления */
@@ -575,7 +575,7 @@ async function renderNews() {
         try { await admCall('g24_admin_news_save', { p_id: n.id, p_kind: n.kind, p_title: n.title, p_body: n.body, p_active: !n.active }); showAdminTab('news', true); } catch (e) { /* сказали */ }
       }),
       btn('btn btn-ghost btn-sm', 'trash', 'Удалить', async () => {
-        if (!confirm('Удалить объявление?')) return;
+        if (!await askConfirm('Удалить объявление?', `${n.title ? '«' + n.title + '»' : 'Объявление'} пропадёт у всей команды. Вернуть будет нельзя.`, 'Удалить')) return;
         try { await admCall('g24_admin_news_delete', { p_id: n.id }); showAdminTab('news', true); } catch (e) { /* сказали */ }
       }))));
   return h('div', { class: 'adm-view' },

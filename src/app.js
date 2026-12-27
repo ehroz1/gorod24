@@ -174,7 +174,7 @@ const el = {};
  'docName', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
- 'textMarks']
+ 'textMarks', 'toolsGrid']
   .forEach(id => { el[id] = document.getElementById(id); });
 
 const state = {
@@ -1760,18 +1760,48 @@ function openProject(p) {
   state.redo = [];
   state.overflow = [];
   state.tab = isCollage(p.slides[0]) ? 'photo' : 'text';
+  sideSig = '';
   showEditor();
   const ids = p.slides.flatMap(slidePhotoIds);
   if (ids.length) ensureMedia(p.id, ids).then(() => { if (state.project === p) { invalidateThumbs(); refreshEditor(); } });
 }
 
-function deleteDraft(id) {
+async function deleteDraft(id) {
   const d = readDrafts().find(x => x.id === id);
-  if (!d) return;
-  if (!confirm(`Удалить черновик «${d.name || 'без названия'}»? Фото этого проекта тоже удалятся.`)) return;
+  if (!d) return false;
+  if (!await askConfirm('Удалить черновик?', `«${d.name || 'Без названия'}» и фото из него удалятся из этого браузера. Вернуть будет нельзя.`, 'Удалить')) return false;
   writeDrafts(readDrafts().filter(x => x.id !== id));
   deleteProjectMedia(id);
   renderHome();
+  return true;
+}
+
+/*
+ * Подтверждение удаления: своё окно поверх всего (и шторки, и админки)
+ * вместо confirm(). Escape, «Отмена» и фон — отказ; фокус на «Отмене».
+ */
+function askConfirm(title, text, okLabel) {
+  return new Promise(resolve => {
+    const before = document.activeElement;
+    const done = ok => {
+      box.remove();
+      document.removeEventListener('keydown', onKey, true);
+      if (before && before.isConnected && before.focus) before.focus({ preventScroll: true });
+      resolve(ok);
+    };
+    const no = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Отмена', onclick: () => done(false) });
+    const yes = h('button', { type: 'button', class: 'btn btn-danger', text: okLabel, onclick: () => done(true) });
+    const box = h('div', { class: 'dlg', onclick: e => { if (e.target === box) done(false); } },
+      h('div', { class: 'dlg-card', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h3', { text: title }), h('p', { text }), h('div', { class: 'dlg-actions' }, no, yes)));
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === 'Tab') { e.stopPropagation(); trapTab(e, box); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(box);
+    no.focus({ preventScroll: true });
+  });
 }
 
 function exportProjectFile() {
@@ -2450,7 +2480,9 @@ function renderStage() {
   if (!slide) return;
   const L = layoutOf(slide);
   const box = stageBox();
-  const cssW = Math.floor(Math.min(box.w, box.h * L.W / L.H));
+  // телефон: по краям выглядывают соседние слайды — оставляем им место
+  const peek = !isWide() && !state.quick ? 40 : 0;
+  const cssW = Math.floor(Math.min(box.w - peek * 2, box.h * L.W / L.H));
   const cssH = Math.round(cssW * L.H / L.W);
   el.stageCanvas.style.width = cssW + 'px';
   el.stageCanvas.style.height = cssH + 'px';
@@ -2470,6 +2502,47 @@ function renderStage() {
   el.btnPrev.disabled = state.current === 0;
   el.btnNext.disabled = state.current >= n - 1;
   updateSlideDot(state.current);
+  scheduleSides();
+}
+
+/* Соседние слайды по краям превью (телефон): приглушённые, нажатие — переход.
+   У последнего слайда справа — пустая карточка «добавить». */
+let sideSig = '';
+let sideTimer = 0;
+function scheduleSides() {
+  clearTimeout(sideTimer);
+  sideTimer = setTimeout(renderSides, 80);
+}
+function renderSides() {
+  if (state.screen !== 'editor' || !state.project || !state.lastRender) return;
+  const slides = state.project.slides;
+  const { cssW, cssH } = state.lastRender;
+  const wide = isWide() || Boolean(state.quick);
+  const sig = wide ? 'wide' : JSON.stringify([cssW, cssH, el.stage.clientWidth, state.current, slides.length,
+    [state.current - 1, state.current + 1].map(i => slides[i] ? slideSig(slides[i], i) : '')]);
+  if (sig === sideSig) return;
+  sideSig = sig;
+  el.stage.querySelectorAll('.stage-side').forEach(n => n.remove());
+  if (wide) return;
+  for (const [i, dir] of [[state.current - 1, -1], [state.current + 1, 1]]) {
+    const slide = slides[i];
+    if (!slide && !(dir > 0)) continue;
+    const L = slide ? layoutOf(slide) : layoutOf(currentSlide());
+    let h2 = Math.round(cssH * .92), w = Math.round(h2 * L.W / L.H);
+    if (w > cssW) { w = Math.round(cssW * .92); h2 = Math.round(w * L.H / L.W); }
+    const side = h('button', { type: 'button', class: 'stage-side' + (slide ? '' : ' add'),
+      'aria-label': slide ? `Слайд ${i + 1}` : 'Добавить слайд',
+      onclick: () => (slide ? selectSlide(i) : openLayoutSheet('add')) });
+    side.style.width = w + 'px';
+    side.style.height = h2 + 'px';
+    side.style.left = dir < 0 ? `calc(50% - ${cssW / 2 + 10 + w}px)` : `calc(50% + ${cssW / 2 + 10}px)`;
+    if (slide) {
+      const canvas = h('canvas');
+      side.append(canvas);
+      paintSlide(canvas, slide, i, w);
+    } else side.append(iconSpan('plus'));
+    el.stage.append(side);
+  }
 }
 
 const PAN_HINT_MS = 3400;
@@ -2488,6 +2561,8 @@ function renderOverlay() {
     cy = (area.cy !== undefined ? area.cy : area.y + area.h / 2) * r.scale;
     // на обложке фото на весь слайд — кнопку ставим повыше, чтобы не спорить с текстом
     if (area.w >= L.W - 1 && area.h >= L.H - 1) cy = r.cssH * 0.4;
+    // погода на телефоне: кнопки внизу, чтобы не закрывать дату и цифры
+    if (L.id === 'weather' && !isWide()) cy = r.cssH * 0.86;
   }
   // Перерисовка идёт до 30 раз в секунду (видео играет) — пересоздавать кнопки
   // каждый кадр нельзя: по ним не попасть. Меняем DOM, только если что-то изменилось.
@@ -2517,7 +2592,7 @@ function renderOverlay() {
   }
   if (!hasPhoto) {
     // узкое превью (коллаж, высокий кадр на телефоне боком) — кнопка значком
-    const tiny = (L.collage && area.w * r.scale < 220) || el.stageOverlay.clientWidth < 170;
+    const tiny = (L.collage && area.w * r.scale < 220) || el.stageOverlay.clientWidth < 150 || (L.id === 'weather' && !isWide());
     const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
@@ -2526,7 +2601,7 @@ function renderOverlay() {
     // рядом — ссылка на Picta.cc (там можно подобрать или сделать фото)
     const picta = h('a', { class: 'photo-pill picta-pill', href: PICTA_URL, target: '_blank', rel: 'noopener',
       onclick: e => e.stopPropagation() }, iconSpan('picta'), document.createTextNode('Picta.cc'));
-    const pills = h('div', { class: 'photo-pills' }, pill, L.collage ? null : picta);
+    const pills = h('div', { class: 'photo-pills' + (L.id === 'weather' && !isWide() ? ' row' : '') }, pill, L.collage ? null : picta);
     pills.style.left = cx + 'px';
     pills.style.top = cy + 'px';
     el.stageOverlay.append(pills);
@@ -3238,10 +3313,34 @@ function renderPanel() {
   const body = el.panelBody;
   const keepScroll = body.dataset.for === state.tab + ':' + (currentSlide() || {}).id ? body.scrollTop : 0;
   body.replaceChildren(state.quick ? buildQuickForm() : state.tab === 'photo' ? buildPhotoForm()
-    : state.tab === 'look' ? buildLookForm() : state.tab === 'slide' ? buildSlideTab() : buildTextForm());
+    : state.tab === 'slide' ? buildSlideTab() : buildTextForm());
   body.dataset.for = state.tab + ':' + (currentSlide() || {}).id;
   body.scrollTop = keepScroll;
   body.querySelectorAll('textarea').forEach(autoGrow);
+  wrapScrollers(body);
+}
+
+/* Компьютер: у рядов, что прокручиваются вбок, — стрелки ‹ › (мышью без колеса не пролистать). */
+const SCROLLERS = '.adj-presets, .wx-cities, .wx-emojis, .sport-chips';
+function wrapScrollers(root) {
+  if (!isWide()) return;
+  root.querySelectorAll(SCROLLERS).forEach(row => {
+    const arrow = (dir, icon, label) => h('button', { type: 'button', class: 'hs-btn', icon, 'aria-label': label,
+      onclick: () => { row.scrollLeft += dir * Math.max(80, row.clientWidth * .7); } });
+    const prev = arrow(-1, 'caret-left', 'Прокрутить назад');
+    const next = arrow(1, 'caret-right', 'Прокрутить дальше');
+    const box = h('div', { class: 'hs' });
+    row.before(box);
+    box.append(prev, row, next);
+    const sync = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      box.classList.toggle('over', max > 1);
+      prev.disabled = row.scrollLeft <= 1;
+      next.disabled = row.scrollLeft >= max - 1;
+    };
+    row.addEventListener('scroll', sync, { passive: true });
+    requestAnimationFrame(() => { sync(); requestAnimationFrame(sync); });
+  });
 }
 
 function setTab(tab) {
@@ -3715,7 +3814,7 @@ function syncFmtStates(ed) {
  * клавиатура остаются. «Цвет» раскрывает второй ряд: готовые цвета,
  * «убрать цвет» и системная палитра (любой цвет).
  */
-const DOCK_COLORS = ['#FFFFFF', '#000000', '#FF3B30', '#FF8A00', '#FFD60A', '#4CD964', '#00B2FF', '#AF52DE', '#FF2D92'];
+const DOCK_COLORS = ['#FFFFFF', '#000000', '#FF3B30', '#FF8A00', '#7D5260', '#4CD964', '#00B2FF', '#AF52DE', '#FF2D92'];
 let fmtDock = null;
 let fmtDockEditor = null;   // поле, к которому относится панель (и пока открыта системная палитра)
 let fmtDockPicking = false;
@@ -3938,22 +4037,37 @@ function buildTextForm() {
   }
   if (L.collage) root.append(h('p', { class: 'field-hint', text: 'В коллаже нет текста — фото добавляются во вкладке «Фото».' }));
   else root.append(fields);
-  // на телефоне поля — сразу под превью, выбор макета — после них
-  if (isWide()) root.prepend(layoutRow(L));
-  else root.append(layoutRow(L));
+  root.prepend(layoutRow(L));
+  appendLook(root, slide);
   return root;
 }
 
-/* Вкладка «Вид»: выравнивание, логотип, цвет, затемнение, размер текста. */
-function buildLookForm() {
-  const slide = currentSlide();
+/*
+ * Цвет текста и плашек (у карточек — фона): обычный выбор цвета. «Белый» —
+ * как в макете; остальные включают тон (opts.tone = 'brand' + toneColor).
+ */
+const TONE_SWATCHES = [['#FFFFFF', 'Белый, как в макете'], ['#1A1C20', 'Чёрный'], ['#D6E3FF', 'Голубой'],
+  ['#700004', 'Бордовый'], ['#1F5FA8', 'Синий'], ['#2E7D32', 'Зелёный']];
+
+function buildColorRow(slide) {
+  const current = brandTone(slide) ? brandColor(slide).toUpperCase() : '#FFFFFF';
+  const known = TONE_SWATCHES.some(([hex]) => hex === current);
+  const row = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Цвет' }, TONE_SWATCHES.map(([hex, name]) =>
+    h('button', { type: 'button', class: 'swatch-btn' + (hex === current ? ' on' : ''), style: `--sw:${hex}`, title: name,
+      'aria-label': name, 'aria-pressed': String(hex === current),
+      onclick: () => { if (hex === '#FFFFFF') setTone(false); else { setToneColor(hex); commit({ panel: true }); } } })));
+  const picker = h('input', { type: 'color', value: current.toLowerCase(), 'aria-label': 'Любой цвет' });
+  picker.addEventListener('input', () => setToneColor(picker.value));
+  picker.addEventListener('change', () => commit({ panel: true }));
+  row.append(h('label', { class: 'swatch-btn any' + (known ? '' : ' on'), title: 'Любой цвет' }, picker));
+  return h('div', { class: 'look-row colors-row' }, h('span', { class: 'lbl', text: 'Цвет' }), row);
+}
+
+/* Нижняя часть вкладки «Текст»: выравнивание, логотип, цвет, затемнение, размер текста. */
+function appendLook(root, slide) {
   const i = state.current;
   const L = layoutOf(slide);
-  const root = h('div', { class: 'slide-form' });
-  if (L.collage) {
-    root.append(h('p', { class: 'field-hint', text: 'У коллажа нет настроек вида — только фото.' }));
-    return root;
-  }
+  if (L.collage) return;
 
   // оформление
   const look = [];
@@ -3995,28 +4109,11 @@ function buildLookForm() {
           id && !(p && p.asset) ? h('span', { class: 'field-hint', text: 'Логотипа партнёра нет на этом устройстве' }) : null),
         pick));
     }
-    const tone = switchRow('Фирменный цвет', brandTone(slide), v => setTone(v));
-    const toneHex = brandColor(slide);
-    tone.querySelector('.lbl').prepend(h('span', { class: 'swatch', style: `background:${toneHex}`, 'aria-hidden': 'true' }));
-    look.push(tone, h('p', { class: 'field-hint tone-hint', text: L.photo && L.shade
-      ? 'Текст и плашки — фирменным цветом, логотип остаётся белым.'
-      : 'Фон карточки — фирменным цветом, текст остаётся тёмным.' }));
-    // свой цвет: палитра + возврат к кремовому
-    const picker = h('input', { type: 'color', value: toneHex.toLowerCase(), class: 'sport-color', 'aria-label': 'Фирменный цвет' });
-    picker.addEventListener('input', () => {
-      setToneColor(picker.value);
-      const sw = tone.querySelector('.swatch');
-      if (sw) sw.style.background = picker.value;
-      const sz = tone.querySelector('input[type=checkbox]');
-      if (sz) sz.checked = true;
-    });
-    picker.addEventListener('change', () => commit({ panel: true }));
-    const creamBtn = slide.opts.toneColor ? btn('btn btn-ghost btn-sm', null, 'Кремовый', () => { setToneColor(null); commit({ panel: true }); }) : null;
-    look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Цвет' }), h('span', { class: 'sport-color-row' }, creamBtn, picker)));
+    look.push(buildColorRow(slide));
     // предлагаем распространить выбор, только если другие слайды отличаются
     const on = brandTone(slide);
-    if (state.project.slides.some(x => brandTone(x) !== on || (on && brandColor(x) !== toneHex))) {
-      look.push(btn('btn btn-ghost btn-sm', null, on ? 'Сделать так на всех слайдах' : 'Убрать со всех слайдов', () => setToneAll(on)));
+    if (state.project.slides.some(x => brandTone(x) !== on || (on && brandColor(x) !== brandColor(slide)))) {
+      look.push(btn('btn btn-ghost btn-sm look-all', null, on ? 'Этот цвет на всех слайдах' : 'Белый на всех слайдах', () => setToneAll(on)));
     }
   }
   if (L.ny) look.push(switchRow('Новогоднее оформление', nyTheme(slide), v => setNewYear(v)));
@@ -4036,7 +4133,6 @@ function buildLookForm() {
   });
   root.append(section('Размер текста', resetSize, ...sizeRows,
     btn('btn btn-outline btn-sm', 'magic-wand', 'Уместить, если не влезает', () => autoFit())));
-  return root;
 }
 
 /* Вкладка «Слайд»: макет, порядок, удаление и настройки проекта. */
@@ -4067,13 +4163,15 @@ function buildSlideTab() {
  */
 function buildSportPicker(slide) {
   const st = sportStyle(slide);
-  // выпадающий список (системный — на телефоне открывается колесом/листом);
-  // кружок цвета рядом, в самих пунктах цвет показать нельзя
-  const select = h('select', { class: 'input sport-select', 'aria-label': 'Вид спорта' },
-    SPORT_PRESETS.map(p => h('option', { value: p.id, selected: p.id === st.preset.id, text: p.label.replace('\n', ' ') })));
-  select.addEventListener('change', () => setSport(select.value));
-  return h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }),
-    h('span', { class: 'sport-pick' }, h('span', { class: 'sport-dot', style: `background:${st.preset.color}` }), select));
+  // чипы в один ряд с прокруткой вбок: видно цвет и название
+  const row = h('div', { class: 'sport-chips', role: 'group', 'aria-label': 'Вид спорта' }, SPORT_PRESETS.map(p => {
+    const on = p.id === st.preset.id;
+    return h('button', { type: 'button', class: 'sport-chip' + (on ? ' on' : ''), 'aria-pressed': String(on),
+      onclick: () => setSport(p.id) },
+      h('span', { class: 'sport-dot', style: `background:${p.color}` }), p.label.replace('\n', ' '));
+  }));
+  requestAnimationFrame(() => { const on = row.querySelector('.on'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 8); });
+  return h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Вид спорта' }), row);
 }
 
 function setSport(id) {
@@ -4165,9 +4263,7 @@ function buildWeatherFields(slide) {
       h('span', { class: 'field-label' }, h('span', { text: 'Источник погоды' }),
         h('span', { class: 'muted small', text: 'Gismeteo — до 10 дней вперёд' })),
       segControl(WX_SOURCES, state.wxSource, v => { state.wxSource = v; savePrefs(); autoWeather(slide); }, 'Источник погоды'),
-      h('div', { class: 'wx-beta' },
-        'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Gismeteo / Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
-        h('a', { href: 'https://t.me/hhrrzz1', target: '_blank', rel: 'noopener', text: '@hhrrzz1' }), '.')),
+      wxBetaNote()),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, h('span', { text: 'Погода' }),
         h('span', { class: 'muted small', text: FIELD_INFO.tMorn.hint })),
@@ -4503,6 +4599,17 @@ function curCode(sym) {
 const wxStatus = new Map();   // slide.id → { busy, text, error }
 const wxToken = new Map();    // slide.id → последний запрос (старые ответы отбрасываем)
 
+/* Предупреждение о бете — закрывается крестиком и больше не показывается. */
+const STORE_WX_BETA = 'g24.wxBetaClosed.v1';
+function wxBetaNote() {
+  if (readJson(STORE_WX_BETA, false)) return null;
+  const note = h('div', { class: 'wx-beta' },
+    'Нарооод! За автоматические данные не ручаюсь — всё на этапе бета-тестирования. Данные с сайтов Gismeteo / Open-Meteo и нацбанков. Проект держится на одном человеке и может перестать обновляться. С ошибками пишите ',
+    h('a', { href: 'https://t.me/hhrrzz1', target: '_blank', rel: 'noopener', text: '@hhrrzz1' }), '.',
+    iconBtn('x', 'Закрыть предупреждение', () => { writeJson(STORE_WX_BETA, true); note.remove(); }, 'sm'));
+  return note;
+}
+
 function buildWxStatus(slide) {
   const box = h('div', { class: 'wx-status' });
   box.dataset.slide = slide.id;
@@ -4511,11 +4618,18 @@ function buildWxStatus(slide) {
 }
 function fillWxStatus(box, slide) {
   const st = wxStatus.get(slide.id) || {};
-  box.replaceChildren(
-    h('span', { class: 'wx-status-text muted small' + (st.error ? ' warn' : ''),
-      text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || 'Погода и курсы подтянутся по дате и городу' }),
+  // статус одной строкой; не влез — при наведении (касании) бежит
+  const text = h('span', { class: 'wx-status-text muted small' + (st.error ? ' warn' : ''),
+    text: st.busy ? `Загружаю погоду и курсы · ${wxCity().name}…` : st.text || 'Погода и курсы подтянутся по дате и городу' });
+  const line = h('span', { class: 'wx-marquee', title: text.textContent }, text);
+  box.replaceChildren(line,
     btn('btn btn-ghost btn-sm', 'arrow-clockwise', 'Обновить', () => autoWeather(slide, { force: true })));
   box.classList.toggle('busy', Boolean(st.busy));
+  requestAnimationFrame(() => {
+    const over = text.offsetWidth - line.clientWidth;
+    line.classList.toggle('long', over > 0);
+    line.style.setProperty('--mq', `-${Math.max(0, over)}px`);
+  });
 }
 function setWxStatus(slide, st) {
   wxStatus.set(slide.id, st);
@@ -4668,23 +4782,23 @@ function buildCellSection(slide) {
   const L = layoutOf(slide);
   const list = cellList(slide);
   const act = cellIndex(slide);
-  const row = h('div', { class: 'cell-chips' }, collageCells(slide, L).map((_, i) => {
-    const b = h('button', { type: 'button', class: 'cell-chip' + (i === act ? ' active' : '') + (list[i] ? ' filled' : ''),
-      'aria-label': `Фото ${i + 1}${list[i] ? '' : ' (пусто)'}`, 'aria-pressed': String(i === act), text: String(i + 1) });
+  const total = collageCells(slide, L).length;
+  // какую ячейку меняем — крупные плитки с подписью, чтобы не путать с числом фото
+  const row = h('div', { class: 'cell-tiles' }, collageCells(slide, L).map((_, i) => {
+    const b = h('button', { type: 'button', class: 'cell-tile' + (i === act ? ' active' : '') + (list[i] ? ' filled' : ''),
+      'aria-label': `Ячейка ${i + 1}${list[i] ? '' : ' (пусто)'}`, 'aria-pressed': String(i === act) },
+      iconSpan(list[i] ? 'image' : 'plus'), h('span', { text: `Ячейка ${i + 1}` }));
     b.addEventListener('click', () => { selectCell(slide, i); commit({ panel: true }); });
     return b;
   }));
-  const total = collageCells(slide, L).length;
+  const step = (d, label) => h('button', { type: 'button', text: d < 0 ? '−' : '+', 'aria-label': label,
+    disabled: total + d < 1 || total + d > COLLAGE_MAX, onclick: () => setCellCount(slide, total + d) });
   const countRow = h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Фото в кадре' }),
-    h('div', { class: 'cell-chips' }, Array.from({ length: COLLAGE_MAX }, (_, k) => {
-      const b = h('button', { type: 'button', class: 'cell-chip' + (k + 1 === total ? ' active' : ''), text: String(k + 1),
-        'aria-label': `${k + 1} фото в кадре`, 'aria-pressed': String(k + 1 === total) });
-      b.addEventListener('click', () => setCellCount(slide, k + 1));
-      return b;
-    })));
+    h('div', { class: 'stepper' }, step(-1, 'Меньше фото'), h('output', { text: String(total) }), step(1, 'Больше фото')));
   const filled = list.slice(0, total).filter(Boolean).length;
-  return section(`Ячейки · ${filled} из ${total}`, null, countRow, row,
-    h('p', { class: 'field-hint', text: 'Нажмите на ячейку на превью или здесь. Несколько фото сразу — кнопкой «Выбрать фото»: они займут пустые ячейки. Размер кадра: ' + L.W + '×' + L.H + ' px.' }));
+  return section(`Коллаж · заполнена ${filled} ${pluralRu(filled, 'ячейка', 'ячейки', 'ячеек')} из ${total}`, null, countRow,
+    h('div', { class: 'cell-title', text: 'Какую ячейку меняем' }), row,
+    h('p', { class: 'field-hint', text: 'Нажмите на ячейку на превью или здесь. Несколько фото сразу — кнопкой «Загрузить медиа»: они займут пустые ячейки. Размер кадра: ' + L.W + '×' + L.H + ' px.' }));
 }
 
 /* Число ячеек 1…10: фото остаются в своих номерах (лишние прячутся, но не теряются). */
@@ -4918,7 +5032,7 @@ function buildPhotoForm() {
   if (L.collage) root.append(buildCellSection(slide));
   const m = slideMedia(slide);
   if (!m) {
-    root.append(btn('btn btn-primary btn-lg btn-block', 'image', 'Добавить фото или видео', () => pickPhotos()),
+    root.append(btn('btn btn-primary btn-lg btn-block', 'image', 'Загрузить медиа', () => pickPhotos()),
       note('Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.'));
     const empty = buildSlotRows(slide, L);
     if (empty) root.append(empty);
@@ -5095,10 +5209,16 @@ function trapTab(e, root) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-function openSheet(title, content, onClose = null) {
+/* opts.x — крестик вместо «Готово» (формы: «Готово» читается как «отправить»);
+   opts.cls — свой вид окна (объявление). */
+function openSheet(title, content, onClose = null, opts = {}) {
   el.status.classList.remove('show'); // подсказка не должна лежать поверх шторки
   const wasOpen = !el.sheet.hidden;
   el.sheetTitle.textContent = title;
+  const close = document.getElementById('sheetClose');
+  close.replaceChildren(opts.x ? iconSpan('x') : document.createTextNode('Готово'));
+  if (opts.x) close.setAttribute('aria-label', 'Закрыть'); else close.removeAttribute('aria-label');
+  el.sheet.querySelector('.sheet-card').className = 'sheet-card' + (opts.cls ? ' ' + opts.cls : '');
   el.sheetBody.replaceChildren(content);
   el.sheet.hidden = false;
   sheetOnClose = onClose;
@@ -5645,6 +5765,7 @@ function openExportSheet() {
   const list = h('div', { class: 'sheet-list' });
   const note = h('p', { class: 'sheet-note' });
   state.exportStory = false;
+  const warns = buildExportWarns(slides);
 
   // вышла новая сборка — предложить обновиться (проверка в фоне)
   const update = h('div', { class: 'update-note', hidden: true },
@@ -5762,6 +5883,7 @@ function openExportSheet() {
   const sizeRow = h('div', { class: 'size-row' }, h('div', { style: 'height:10px' }),
     segControl([[1440, '1440×1800'], [1080, '1080×1350']], state.exportWidth, v => { state.exportWidth = v; savePrefs(); scheduleRender(); }));
   const body = h('div', {},
+    warns,
     update,
     modeGroup,
     h('div', { class: 'sheet-group' }, list, progress, note, videoNote),
@@ -5776,102 +5898,218 @@ function openExportSheet() {
 }
 
 
+/* Что стоит поправить до сохранения: текст не помещается или фото мелкое —
+   по каждому слайду с содержимым, с кнопкой к исправлению. */
+function slideIssues(slide, i) {
+  const canvas = h('canvas');
+  const res = paintSlide(canvas, slide, i, 360, { ghost: false });
+  const m = slide.photo && media.get(slide.photo.id);
+  let up = 0;
+  if (m && res.photo && res.photo.applied) {
+    const L = layoutOf(slide);
+    up = res.photo.applied.scale * mediaSize(m.prev)[0] / m.w * (isVideoMedia(m) ? VIDEO_EXPORT_WIDTH / L.W : exportScale(L));
+  }
+  return { overflow: Boolean(res.overflow), small: up > UPSCALE_WARN };
+}
+
+function buildExportWarns(slides) {
+  const rows = [];
+  const row = (text, action, fn) => rows.push(h('div', { class: 'export-warn' }, iconSpan('warning'),
+    h('span', { class: 'grow', text }), btn('btn btn-sm', null, action, fn)));
+  slides.forEach((slide, i) => {
+    if (!slideHasContent(slide)) return;
+    const issues = slideIssues(slide, i);
+    if (issues.overflow) row(`Слайд ${i + 1}: текст не помещается`, 'Исправить', () => { closeSheet(); selectSlide(i); autoFit(); });
+    // выбор файла на iOS открывается только прямо из нажатия — без пауз
+    if (issues.small) row(`Слайд ${i + 1}: фото в низком разрешении`, 'Заменить', () => { closeSheet(); selectSlide(i); pickPhotos(i); });
+  });
+  return rows.length ? h('div', { class: 'export-warns', role: 'status' }, rows) : null;
+}
+
 /* --------------------------------------------------- просмотр карусели */
 /*
- * Полноэкранный просмотр, как лента в Instagram: слайды листаются
- * свайпом (scroll-snap). Закрытие возвращает в редактор на тот слайд,
- * который смотрели.
+ * Как пост увидят: макет Instagram (карусель листается свайпом) или
+ * Telegram-канала (альбом и подпись) на экране телефона. Показываем только
+ * то, что знаем из проекта, — без выдуманных лайков и чужих имён.
+ * Закрытие возвращает в редактор на тот слайд, который смотрели.
  */
-const viewer = { el: null, track: null, count: null };
+const viewer = { el: null, track: null, stage: null, tabs: null, count: null, mode: 'instagram' };
+const VIEW_ACCOUNTS = {
+  gorod24: { handle: 'gorod24', title: 'Город 24', modes: ['instagram', 'telegram'] },
+  weproject: { handle: 'we_project', title: 'WeProject', modes: ['instagram', 'telegram'], verified: true },
+  thetech: { handle: 'thetech', title: 'TheTech', modes: ['instagram', 'telegram'] },
+  wesport: { handle: 'wesportmedia', title: 'WE Sport', modes: ['telegram'] },
+  vacancy: { handle: 'Вакансии ЦА', title: 'Вакансии ЦА', modes: ['telegram'] },
+};
 
 function wireViewer() {
   viewer.el = document.getElementById('viewer');
-  viewer.track = document.getElementById('viewerTrack');
+  viewer.stage = document.getElementById('viewerStage');
+  viewer.tabs = document.getElementById('viewerTabs');
   viewer.count = document.getElementById('viewerCount');
   document.getElementById('btnView').addEventListener('click', openViewer);
   document.getElementById('viewerClose').addEventListener('click', closeViewer);
-  viewer.track.addEventListener('scroll', () => {
-    const i = viewerIndex();
-    viewer.count.textContent = `${i + 1} / ${viewer.track.children.length}`;
-  }, { passive: true });
 }
 
 function viewerIndex() {
+  if (!viewer.track) return state.current;
   const w = viewer.track.clientWidth || 1;
   return clamp(Math.round(viewer.track.scrollLeft / w), 0, viewer.track.children.length - 1);
+}
+
+function viewerAccount() {
+  return VIEW_ACCOUNTS[rubricProject(rubricOf())] || VIEW_ACCOUNTS.gorod24;
+}
+
+function viewerAvatar() {
+  const id = rubricProject(rubricOf());
+  return h('span', { class: 'vm-avatar' + (id === 'wesport' || id === 'vacancy' ? ' text' : '') },
+    id === 'wesport' ? 'WE' : id === 'vacancy' ? 'ЦА' : navMark(id, false));
+}
+
+/* Подпись к посту из самого проекта: название и подзаголовок обложки. */
+function viewerCaption() {
+  const first = state.project.slides[0];
+  const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
+  return { title: clean(state.project.name), text: clean(first.fields.subtitle || first.fields.body) };
+}
+
+function viewerCanvas(slide, i, cssW) {
+  const L = layoutOf(slide);
+  const c = h('canvas');
+  c.style.aspectRatio = `${L.W} / ${L.H}`;
+  paintSlide(c, slide, i, cssW, { ghost: false });
+  return c;
+}
+
+function buildInstagram(width) {
+  const account = viewerAccount();
+  const slides = state.project.slides;
+  const L = layoutOf(slides[0]);
+  // лента Instagram обрезает высокие кадры до 4:5 — сторис и рилс показываем целиком
+  const track = h('div', { class: 'viewer-track', style: `aspect-ratio:${L.W}/${L.H}` },
+    slides.map((slide, i) => h('div', { class: 'viewer-slide' }, viewerCanvas(slide, i, width))));
+  const dots = h('div', { class: 'ig-dots', 'aria-hidden': 'true' }, slides.length > 1 ? slides.map(() => h('span')) : []);
+  const sync = () => {
+    const i = viewerIndex();
+    viewer.count.textContent = slides.length > 1 ? `${i + 1} / ${slides.length}` : '';
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  track.addEventListener('scroll', sync, { passive: true });
+  viewer.track = track;
+  const cap = viewerCaption();
+  const node = h('div', { class: 'ig' },
+    h('div', { class: 'ig-head' }, viewerAvatar(),
+      h('span', { class: 'ig-name' }, h('b', { text: account.handle }), account.verified ? iconSpan('verified') : null), iconSpan('dots-three')),
+    track, dots,
+    h('div', { class: 'ig-actions', 'aria-hidden': 'true' }, iconSpan('heart'), iconSpan('chat-circle'), iconSpan('paper-plane'), h('span', { class: 'grow' }), iconSpan('bookmark')),
+    h('p', { class: 'ig-caption' }, h('b', { text: account.handle + ' ' }), [cap.title, cap.text].filter(Boolean).join('. ')));
+  return { node, ready: () => { track.scrollLeft = state.current * track.clientWidth; sync(); } };
+}
+
+function buildTelegram(width) {
+  const account = viewerAccount();
+  const slides = state.project.slides;
+  const cap = viewerCaption();
+  viewer.track = null;
+  viewer.count.textContent = '';
+  // альбом, как в Telegram: первый слайд крупно, остальные столбиком/рядом
+  const shown = slides.slice(0, 10);
+  const album = h('div', { class: 'tg-album n' + Math.min(shown.length, 3) + (shown.length > 3 ? ' many' : '') },
+    shown.map((slide, i) => h('div', { class: 'tg-cell' }, viewerCanvas(slide, i, i ? Math.round(width / 2) : width))));
+  const node = h('div', { class: 'tg' },
+    h('div', { class: 'tg-head' }, viewerAvatar(), h('b', { text: account.title })),
+    h('div', { class: 'tg-post' }, album,
+      h('div', { class: 'tg-text' }, h('b', { text: cap.title }), cap.text ? h('span', { text: cap.text }) : null),
+      h('div', { class: 'tg-comment' }, iconSpan('chat-circle'), 'Прокомментировать')));
+  return { node, ready() {} };
+}
+
+function renderViewer() {
+  const account = viewerAccount();
+  if (!account.modes.includes(viewer.mode)) viewer.mode = account.modes[0];
+  viewer.tabs.replaceChildren(account.modes.length > 1
+    ? segControl([['instagram', 'Instagram'], ['telegram', 'Telegram']], viewer.mode,
+      v => { viewer.mode = v; renderViewer(); }, 'Где смотреть')
+    : h('span', { class: 'viewer-title', text: account.modes[0] === 'telegram' ? 'Telegram' : 'Instagram' }));
+  const phone = h('div', { class: 'vm ' + viewer.mode });
+  viewer.stage.replaceChildren(phone);
+  const width = Math.round(phone.clientWidth) || 360;
+  const view = viewer.mode === 'telegram' ? buildTelegram(width) : buildInstagram(width);
+  phone.append(view.node);
+  view.ready();
 }
 
 function openViewer() {
   if (!state.project) return;
   stopPlayback();
-  const slides = state.project.slides;
   viewer.el.hidden = false;
   enterDialog(viewer.el);
-  const boxW = viewer.track.clientWidth, boxH = viewer.track.clientHeight;
-  viewer.track.replaceChildren(...slides.map((slide, i) => {
-    const L = layoutOf(slide);
-    const cssW = Math.floor(Math.min(boxW - 24, (boxH - 24) * L.W / L.H));
-    const c = h('canvas');
-    c.style.width = cssW + 'px';
-    c.style.height = Math.round(cssW * L.H / L.W) + 'px';
-    paintSlide(c, slide, i, cssW, { ghost: false });
-    return h('div', { class: 'viewer-slide' }, c);
-  }));
-  viewer.track.scrollLeft = state.current * viewer.track.clientWidth;
-  viewer.count.textContent = `${state.current + 1} / ${slides.length}`;
+  renderViewer();
 }
 
 function closeViewer() {
   if (viewer.el.hidden) return;
   const i = viewerIndex();
   viewer.el.hidden = true;
-  viewer.track.replaceChildren();
+  viewer.track = null;
+  viewer.stage.replaceChildren();
   leaveDialog();
   selectSlide(i);
 }
 
 /* ---------------------------------------------------------------- помощь */
 
-function openHelp() {
-  const body = h('div', { class: 'help' });
-  body.innerHTML = `
-    <h4>Как собрать пост</h4>
-    <ul>
-      <li>Выберите проект (на телефоне — внизу, на компьютере — слева) и рубрику — откроется обложка и пара карточек по макету.</li>
-      <li>Или «Собрать карусель из текста»: вставьте готовый текст, выберите рубрику — обложка и карточки заполнятся сами (заголовки пунктов, адреса, даты, цены).</li>
-      <li>Пишите текст во вкладке «Текст»: слайд обновляется сразу. Бледный текст на слайде — подсказка, в готовую картинку он не попадёт.</li>
-      <li>Или нажмите на текст прямо на превью: на телефоне под слайдом останется только это поле, превью станет крупнее. ‹ › — соседний текст (и соседний слайд), «Готово» или нажатие мимо текста — обратно.</li>
-      <li>«Добавить фото» на превью или во вкладке «Фото». Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.</li>
-      <li>Кадр двигается пальцем (или мышью) прямо на превью, щипок или колесо — масштаб.</li>
-      <li>Видео ставится в то же место, что и фото. Ползунки «Начало» и «Конец» задают фрагмент (в карусели Instagram — до 60 с), «▶» на превью проигрывает его прямо в макете.</li>
-      <li>«Слайд → Перемешать макеты карточек» перемешивает макеты карточек — карусель становится разнообразнее; ещё раз — другой вариант, ⌘Z — вернуть.</li>
-      <li>«+» в ленте — новый слайд любого макета, в том числе из другой рубрики. Нажмите на текущий слайд в ленте ещё раз — меню: дублировать, переставить, удалить.</li>
-    </ul>
-    <h4>Жирный, курсив, цвет, выравнивание</h4>
+/* ---------------------------------------------------------------- помощь */
+
+const HELP_MORE = [
+  ['text-t', 'Оформление текста', 'Жирный, цвет, маркер, выравнивание', `
     <ul>
       <li>В полях «Текст» и «Подзаголовок» выделите слова и нажмите «Ж» (жирный) или «К» (курсив), повторное нажатие снимает. На компьютере — <kbd>⌘B</kbd> / <kbd>⌘I</kbd>.</li>
-      <li>Там же (и в заголовках) — красный и кремовый цвет слов и маркер «А»: кремовая плашка под словами. Повторное нажатие снимает.</li>
+      <li>Там же (и в заголовках) — красный и кремовый цвет слов и маркер «А»: плашка под словами. Повторное нажатие снимает.</li>
       <li>Текст, скопированный из Заметок, Google Docs, Word или с сайта, вставляется с жирным и курсивом, остальное оформление отбрасывается.</li>
-      <li>«Вид → Выравнивание»: по левому краю, по центру, по правому, по ширине. «Место»: сверху, по центру, снизу. Изначально — как в макете; «Так же на всех слайдах» применит выбор ко всей карусели.</li>
+      <li>«Текст → Выравнивание»: по левому краю, по центру, по правому, по ширине. «Место»: сверху, по центру, снизу. Изначально — как в макете; «Так же на всех слайдах» применит выбор ко всей карусели.</li>
       <li>«Стопка фото» / «Полароид» (карточки «Любимых мест» и «Мероприятий»): ползунки двигают рамку под фото вбок и вверх-вниз и меняют её размер; текст под рамкой едет за ней. «Как в макете» — вернуть на место.</li>
-      <li>«Вид → Логотип»: нажмите одну из 8 точек на схеме — углы или середины сторон. Текст сам отодвигается, чтобы не наезжать на логотип.</li>
+      <li>«Текст → Логотип»: нажмите одну из 8 точек на схеме — углы или середины сторон. Текст сам отодвигается, чтобы не наезжать на логотип.</li>
       <li>На телефоне при выделении текста под ним всплывает панель «Ж · К», цвета и маркер.</li>
-    </ul>
-    <h4>Если текст не помещается или плохо виден</h4>
-    <p>Под превью появится «Текст не помещается» и жёлтая точка на миниатюре. «Уместить» уменьшит кегль, пока текст не влезет, или подвиньте ползунки «Вид → Размер текста».</p>
-    <p>«Текст плохо читается на фото» — под текстом слишком светлое фото. «Затемнить» усилит затемнение, а если мало — сделает темнее само фото. «Нет букв: …» — таких букв нет в шрифте макета, на слайде они будут другим шрифтом.</p>
-    <h4>Фото: поворот, яркость и цвет</h4>
-    <p>Вкладка «Фото»: «Повернуть», «Отразить», «Вверх ногами» и наклон ±45° (выровнять горизонт; работает и для видео), а также яркость, контраст, цвет (влево до упора — ч/б), тепло и быстрые варианты. Держите «оригинал», чтобы сравнить. Оригинал фото не меняется.</p>
-    <h4>Сохранить</h4>
+    </ul>`],
+  ['image', 'Фото и видео', 'Кадр, поворот, яркость, фрагмент', `
+    <ul><li>«Загрузить медиа» на превью или во вкладке «Фото». Можно выбрать сразу несколько — разложатся по слайдам, лишним добавятся новые карточки.</li><li>Кадр двигается пальцем (или мышью) прямо на превью, щипок или колесо — масштаб.</li><li>Видео ставится в то же место, что и фото. Ползунки «Начало» и «Конец» задают фрагмент (в карусели Instagram — до 60 с), «▶» на превью проигрывает его прямо в макете.</li></ul><p>Вкладка «Фото»: «Повернуть», «Отразить», «Вверх ногами» и наклон ±45° (выровнять горизонт; работает и для видео), а также яркость, контраст, цвет (влево до упора — ч/б), тепло и быстрые варианты. Держите «оригинал», чтобы сравнить. Оригинал фото не меняется.</p>`],
+  ['cards', 'Слайды', 'Листать, добавить, переставить', `
+    <ul><li>Пишите текст во вкладке «Текст»: слайд обновляется сразу. Бледный текст на слайде — подсказка, в готовую картинку он не попадёт.</li><li>Или нажмите на текст прямо на превью: на телефоне под слайдом останется только это поле, превью станет крупнее. ‹ › — соседний текст (и соседний слайд), «Готово» или нажатие мимо текста — обратно.</li><li>«Слайд → Перемешать макеты карточек» перемешивает макеты карточек — карусель становится разнообразнее; ещё раз — другой вариант, ⌘Z — вернуть.</li><li>«Слайд → Новый слайд» (на компьютере «+» слева) — любой макет, в том числе из другой рубрики. Там же: дублировать, переставить, удалить. На телефоне соседние слайды видны по краям превью — листайте или нажмите на них.</li></ul>`],
+  ['warning', 'Текст не помещается', 'Что значат предупреждения', `
+    <p>Под превью появится «Текст не помещается» и точка на миниатюре. «Уместить» уменьшит кегль, пока текст не влезет, или подвиньте ползунки «Текст → Размер текста».</p>
+    <p>«Текст плохо читается на фото» — под текстом слишком светлое фото. «Затемнить» усилит затемнение, а если мало — сделает темнее само фото. «Нет букв: …» — таких букв нет в шрифте макета, на слайде они будут другим шрифтом.</p>`],
+  ['download-simple', 'Сохранение и черновики', 'Сторис 9:16, видео, файлы', `
     <p>Значок скачивания вверху. На телефоне — «Сохранить в Фото / отправить»: в системном окне выберите «Сохранить» или сразу Instagram/Telegram. На компьютере — ZIP или по одному файлу, PNG или JPG, 1440×1800 (как в макете) или 1080×1350.</p>
     <p>«Сторис 9:16» вверху окна — посты сохранятся кадром 1080×1920 на размытом фоне. Если вышла новая версия конструктора, там же будет «Обновить».</p>
-    <p>Слайды с видео сохраняются роликом MP4 1080 px со звуком (в Firefox — WEBM). Ролик записывается в реальном времени, поэтому 15-секундный фрагмент пишется 15 секунд — не сворачивайте вкладку.</p>
-    <h4>Черновики</h4>
-    <p>Всё сохраняется само — и тексты, и фото — в этом браузере. Черновики видны на главном экране проекта, «Все» — полный список с удалением. «Слайд → Сохранить файл» — чтобы продолжить на другом устройстве (без фото).</p>
-    <h4>Горячие клавиши</h4>
-    <p><kbd>⌘Z</kbd> отменить, <kbd>⌘⇧Z</kbd> повторить, <kbd>⌘S</kbd> сохранить, <kbd>⌘V</kbd> вставить фото, <kbd>⌘B</kbd> / <kbd>⌘I</kbd> жирный / курсив в поле, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> соседний слайд. На Windows вместо ⌘ — Ctrl.</p>
-    <h4>На телефон</h4>
-    <p>Конструктор ставится как приложение: в Safari «Поделиться → На экран «Домой»», в Chrome — «Установить приложение». Работает и без интернета.</p>`;
+    <p>Слайды с видео сохраняются роликом MP4 1080 px со звуком (в Firefox — WEBM). Ролик записывается в реальном времени, поэтому 15-секундный фрагмент пишется 15 секунд — не сворачивайте вкладку.</p><p>Всё сохраняется само — и тексты, и фото — в этом браузере. Черновики видны на главном экране проекта, «Все» — полный список с удалением. «Слайд → Сохранить файл» — чтобы продолжить на другом устройстве (без фото).</p>`],
+  ['device-mobile', 'Приложение на телефон', 'Работает без интернета', `
+    <p>Конструктор ставится как приложение: в Safari «Поделиться → На экран «Домой»», в Chrome — «Установить приложение». Работает и без интернета.</p><p><kbd>⌘Z</kbd> отменить, <kbd>⌘⇧Z</kbd> повторить, <kbd>⌘S</kbd> сохранить, <kbd>⌘V</kbd> вставить фото, <kbd>⌘B</kbd> / <kbd>⌘I</kbd> жирный / курсив в поле, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> соседний слайд. На Windows вместо ⌘ — Ctrl.</p>`],
+];
+
+const HELP_STEPS = [
+  ['Выберите рубрику', 'Откроется обложка и пара карточек по макету.'],
+  ['Напишите текст', 'Вкладка «Текст» или нажмите на текст прямо на слайде.'],
+  ['Добавьте фото', 'Двигайте кадр пальцем или мышью, масштаб — щипком или колесом.'],
+  ['Сохраните', 'Значок вверху → «Сохранить».'],
+];
+
+function openHelp() {
+  const more = h('div', { class: 'help-more' }, HELP_MORE.map(([icon, title, desc, html]) => {
+    const text = h('div', {});
+    text.innerHTML = html;
+    return h('details', {}, h('summary', {}, h('span', { class: 'help-ico' }, iconSpan(icon)),
+      h('span', { class: 'grow' }, title, h('small', { text: desc })), iconSpan('caret-right')), text);
+  }));
+  const body = h('div', { class: 'help' },
+    h('h4', { text: 'Пост за 4 шага' }),
+    h('ol', { class: 'help-steps' }, HELP_STEPS.map(([title, text], i) => h('li', {},
+      h('span', { class: 'help-num', 'aria-hidden': 'true', text: String(i + 1) }),
+      h('span', {}, h('b', { text: title }), h('span', { class: 'help-sub', text }))))),
+    h('div', { class: 'help-tip' }, h('b', { text: 'Есть готовый текст?' }),
+      '«Собрать карусель из текста» на главном экране заполнит обложку и карточки сама.'),
+    h('h4', { text: 'Подробнее' }), more);
   openSheet('Как пользоваться', body);
 }
 
@@ -6204,7 +6442,7 @@ function openMagicSheet() {
       btn('btn btn-outline btn-sm', 'images', 'Добавить фото (по желанию)', () => photoInput.click()), photoNote, photoInput),
     go);
   refresh();
-  openSheet('Карусель из текста', body);
+  openSheet('Карусель из текста', body, null, { x: true });
   setTimeout(() => area.focus(), 250);
 }
 
@@ -6512,7 +6750,14 @@ function renderNav() {
   const item = (id, wide) => h('button', { type: 'button', class: 'nav-item' + (id === state.hubProject ? ' on' : ''),
     'aria-label': PROJECTS[id].name, title: PROJECTS[id].name, 'aria-current': id === state.hubProject ? 'page' : null,
     onclick: () => openProjectHome(id) }, navMark(id, wide));
-  el.tabBar.replaceChildren(...NAV_PROJECTS.map(id => item(id, false)));
+  // телефон: значок в «пилюле» и подпись под ним
+  el.tabBar.replaceChildren(...NAV_PROJECTS.map(id => {
+    const b = item(id, false);
+    const mark = id === 'wesport' ? iconSpan('soccer-ball') : id === 'vacancy' ? iconSpan('briefcase') : b.firstChild;
+    b.replaceChildren(h('span', { class: 'nav-pill' }, mark),
+      h('span', { class: 'nav-label', text: id === 'vacancy' ? 'Вакансии' : PROJECTS[id].name }));
+    return b;
+  }));
   const edu = partnerSrc('edubridge');
   el.sideProjects.replaceChildren(...NAV_PROJECTS.map(id => item(id, true)),
     h('a', { class: 'nav-item', href: EDUBRIDGE_URL, target: '_blank', rel: 'noopener', 'aria-label': 'EduBridge' },
@@ -6692,19 +6937,41 @@ function openDraftsSheet() {
     h('div', { class: 'drafts-grid' }, drafts.map(d => {
       const card = draftCard(d);
       card.append(h('button', { type: 'button', class: 'draft-del', title: 'Удалить черновик', 'aria-label': 'Удалить черновик', icon: 'trash',
-        onclick: e => { e.stopPropagation(); deleteDraft(d.id); openDraftsSheet(); } }));
+        onclick: async e => { e.stopPropagation(); if (await deleteDraft(d.id)) openDraftsSheet(); } }));
       return card;
     })),
     h('p', { class: 'sheet-note', text: 'Черновики и фото хранятся в этом браузере.' })));
 }
 
-/* Миниатюра рубрики: первый слайд, залитый в квадрат плитки. */
-function rubricArt(r, cls) {
-  const L = LAYOUTS[r.slides[0]];
+/* Миниатюра слайда рубрики, залитая в рамку плитки. */
+function rubricArt(layoutId, cls) {
+  const L = LAYOUTS[layoutId];
   const c = layoutPreview(L.id, 150);
   c.style.aspectRatio = `${L.W} / ${L.H}`;
   c.className = L.W / L.H > 0.8 ? 'fill-h' : 'fill-w';
   return h('span', { class: cls }, c);
+}
+
+/* Цвета плиток рубрик (RGB — прозрачность задаёт стиль, годится для обеих тем). */
+const TILE_TINTS = ['31,95,168', '111,66,193', '186,60,48', '46,125,50', '123,82,190', '0,121,128', '200,100,20', '90,95,110', '178,58,120', '40,110,200'];
+
+/* Плитка вида спорта: квадратик цвета, название и миниатюра карточки. */
+function sportTile(p) {
+  const slide = newSlide('ws-post');
+  Object.assign(slide.fields, { word: p.word, tag: p.label });
+  slide.opts.sport = p.id;
+  const c = h('canvas');
+  requestAnimationFrame(() => paintSlide(c, slide, -1, 160));
+  return h('button', { type: 'button', class: 'sport-tile', style: `--tint:${hexRgb(p.color)}`, onclick: () => createSport(p.id) },
+    h('span', { class: 'sport-name' }, h('span', { class: 'sport-dot', style: `background:${p.color}` }), p.label.replace('\n', ' ')), c);
+}
+function hexRgb(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) || 0).join(','); }
+
+/* Инструменты — на главном экране каждого проекта. */
+function renderTools() {
+  el.toolsGrid.replaceChildren(...SITE_LINKS.map(l =>
+    h('a', { class: 'tool-card', href: l.url, target: '_blank', rel: 'noopener' },
+      h('span', { class: 'tool-text' }, h('b', { text: l.name }), h('small', { text: l.desc })), iconSpan('arrow-up-right'))));
 }
 
 /* WE Sport: сразу проект с выбранным видом спорта. */
@@ -6725,16 +6992,15 @@ function renderStart() {
   el.rubricGrid.className = 'rubric-grid' + (sport ? ' sports' : big ? ' big' : '');
   if (sport) {
     const list = state.allSports ? SPORT_PRESETS : SPORT_PRESETS.slice(0, 10);
-    el.rubricGrid.replaceChildren(...list.map(p => h('button', { type: 'button', class: 'sport-tile', onclick: () => createSport(p.id) },
-      h('span', { class: 'sport-dot', style: `background:${p.color}` }), h('span', { text: p.label.replace('\n', ' ') }))),
+    el.rubricGrid.replaceChildren(...list.map(sportTile),
       h('button', { type: 'button', class: 'link-btn sports-all', text: state.allSports ? 'Свернуть' : `Все ${SPORT_PRESETS.length} вида спорта`,
         onclick: () => { state.allSports = !state.allSports; renderStart(); } }));
     return;
   }
-  el.rubricGrid.replaceChildren(...rubrics.map(r => h('button', { type: 'button', class: 'rubric-tile', onclick: () => createProject(r.id) },
-    rubricArt(r, 'rubric-art'),
-    h('span', { class: 'rubric-text' }, h('span', { class: 'rubric-name', text: r.name }),
-      big ? h('span', { class: 'rubric-desc', text: r.desc }) : null))));
+  el.rubricGrid.replaceChildren(...rubrics.map(r => h('button', { type: 'button', class: 'rubric-tile', title: r.desc,
+    style: `--tint:${TILE_TINTS[RUBRICS.indexOf(r) % TILE_TINTS.length]}`, onclick: () => createProject(r.id) },
+    h('span', { class: 'rubric-name', text: r.name }),
+    h('span', { class: 'rubric-previews' }, r.slides.slice(0, 2).map(id => rubricArt(id, 'rubric-art'))))));
 }
 
 function renderHome() {
@@ -6767,6 +7033,7 @@ function renderHome() {
     h('span', { text: hasRubrics ? 'Выберите рубрику ниже. Черновик сохраняется сам — тексты и фото остаются в этом браузере.'
       : `Когда они появятся, здесь можно будет собрать пост для ${proj.name}.` }));
   renderStart();
+  renderTools();
 }
 
 function showHome() {
@@ -6913,7 +7180,7 @@ function wireEvents() {
       return;
     }
     if (!viewer.el.hidden) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (viewer.track && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
         e.preventDefault();
         const i = clamp(viewerIndex() + (e.key === 'ArrowRight' ? 1 : -1), 0, viewer.track.children.length - 1);
         viewer.track.scrollTo({ left: i * viewer.track.clientWidth, behavior: 'smooth' });

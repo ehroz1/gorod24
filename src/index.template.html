@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Город 24 — конструктор постов</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F9F9FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="__FAVICON__">
 <link rel="apple-touch-icon" href="__APPLE_TOUCH_ICON__">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,11 +34,14 @@ __CSS__
 
 <!-- ================================================== вход (src/auth.js) -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
-  <div class="gate-card">
-    <span class="gate-logo" id="gateLogo"><img src="__FAVICON__" alt=""></span>
-    <h1 id="gateTitle">Конструктор постов WE&nbsp;media&nbsp;group</h1>
-    <p class="gate-text" id="gateText">Проверяем доступ…</p>
-    <div class="gate-actions" id="gateActions"></div>
+  <div class="gate-pic" style="background-image:url(__GATE_IMG__)" aria-hidden="true"></div>
+  <div class="gate-side">
+    <div class="gate-card">
+      <span class="gate-chip">WE&nbsp;media&nbsp;group</span>
+      <h1 id="gateTitle">Конструктор постов</h1>
+      <p class="gate-text" id="gateText">Проверяем доступ…</p>
+      <div class="gate-actions" id="gateActions"></div>
+    </div>
   </div>
 </div>
 
@@ -63,7 +66,7 @@ __CSS__
     <header class="desk-head">
       <h1 id="homeName">Город 24</h1>
       <button type="button" class="desk-more" id="btnMore" title="Ещё" aria-label="Ещё" aria-haspopup="true">
-        <span data-icon="dots-three"></span><span class="adm-badge" hidden></span>
+        <span data-icon="dots-three-vertical"></span><span class="adm-badge" hidden></span>
       </button>
     </header>
 
@@ -83,8 +86,13 @@ __CSS__
       <div class="desk-row start-head">
         <h2>Начать новый</h2>
       </div>
-      <button type="button" class="magic-btn" id="btnMagic"><span data-icon="magic-wand"></span><b>Собрать карусель из текста</b></button>
+      <button type="button" class="magic-btn" id="btnMagic" title="Собрать карусель из текста"><span data-icon="magic-wand"></span><b>Собрать карусель из текста</b></button>
       <div class="rubric-grid" id="rubricGrid"></div>
+    </section>
+
+    <section class="tools">
+      <div class="desk-row"><h2>Инструменты</h2></div>
+      <div class="tools-grid" id="toolsGrid"></div>
     </section>
   </div>
 
@@ -131,9 +139,8 @@ __CSS__
 
     <aside class="panel" id="panel" aria-label="Настройки слайда">
       <div class="tabs" role="tablist" aria-label="Что настраивать">
-        <button type="button" class="tab" data-tab="text" role="tab" aria-label="Текст" title="Текст"><span class="tab-ico tab-aa" aria-hidden="true">Аа</span><span class="tab-name">Текст</span></button>
+        <button type="button" class="tab" data-tab="text" role="tab" aria-label="Текст" title="Текст"><span class="tab-ico" data-icon="text-t"></span><span class="tab-name">Текст</span></button>
         <button type="button" class="tab" data-tab="photo" role="tab" aria-label="Фото" title="Фото"><span class="tab-ico" data-icon="image"></span><span class="tab-name">Фото</span></button>
-        <button type="button" class="tab" data-tab="look" role="tab" aria-label="Вид" title="Вид"><span class="tab-ico" data-icon="sliders-horizontal"></span><span class="tab-name">Вид</span></button>
         <button type="button" class="tab" data-tab="slide" role="tab" aria-label="Слайд" title="Слайд"><span class="tab-ico" data-icon="cards"></span><span class="tab-name">Слайд</span></button>
       </div>
       <div class="panel-body" id="panelBody"></div>
@@ -154,12 +161,13 @@ __CSS__
   </div>
 </div>
 
-<div class="viewer" id="viewer" hidden>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Просмотр поста">
   <div class="viewer-top">
+    <div class="viewer-tabs" id="viewerTabs"></div>
     <span class="viewer-count" id="viewerCount"></span>
     <button type="button" class="icon-btn" id="viewerClose" aria-label="Закрыть просмотр" data-icon="x"></button>
   </div>
-  <div class="viewer-track" id="viewerTrack"></div>
+  <div class="viewer-stage" id="viewerStage"></div>
 </div>
 
 <div class="status" id="status" role="status" aria-live="polite"></div>
