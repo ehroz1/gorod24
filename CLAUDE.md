@@ -620,7 +620,8 @@ against the Figma screenshots and matches (line breaks differ only where
   the project is kept in the hash and in prefs.
 - **Editor UI**: three tabs `text | photo | slide`
   (`buildTextForm` + `appendLook`, `buildPhotoForm`, `buildSlideTab`; the
-  project settings are the bottom of «Слайд»). Phone: icon-only tab bar at
+  «Шрифты и логотип» are at the bottom of
+  «Текст», the project settings at the bottom of «Слайд»). Phone: icon-only tab bar at
   the bottom, fixed-height panel, «Фото» uses dials + one slider
   (`buildDials`, `state.dial`); desktop: tabs on top of the inspector and a
   list of sliders. Range fill is drawn from `--a/--b` set by `paintRange`.
@@ -712,9 +713,16 @@ no extra fonts; no yellow). Source design: the owner's «Material» artifact.
 - `askConfirm(title, text, ok)` replaces `confirm()` everywhere (z above the
   sheet and admin). `openSheet(title, content, onClose, {x, cls})`: `x` —
   cross instead of «Готово» in forms.
-- Viewer (`openViewer`): Instagram / Telegram post mock per project
-  (`VIEW_ACCOUNTS`; WE Sport and Вакансии — Telegram only); only the
-  project's own name, caption and slides — no invented people or counters.
+- Viewer (`openViewer`): a whole phone screen of Instagram / Telegram, copied
+  from the boards: `<template id="tplInstagram|tplTelegram">` in
+  `index.template.html`, filled through `data-slot` and scaled by
+  `fitViewer`. Likes, commenter names, subscriber counts and times are
+  decorative samples from the design (`VIEW_ACCOUNTS`), not real data.
+  WE Sport and Вакансии — Telegram only.
+- The app chrome follows the «Material» artifact one to one; the latest
+  overrides are the «по макету» blocks at the end of `styles.css`. UI font —
+  Roboto subsets `brand/fonts/ui/` (family `G24UI`, added by build.py);
+  icons in `brand/icons/` are Material Symbols.
 - Export sheet lists overflow / low-resolution slides (`buildExportWarns`).
 - Sign-in screen picture: `brand/gate.jpg`, inlined by build.py
   (`__GATE_IMG__`); no «другой аккаунт» before the first sign-in.

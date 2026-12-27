@@ -261,7 +261,7 @@ function gateButton(cls, icon, label, onclick) {
   if (icon) {
     const s = document.createElement('span');
     s.setAttribute('aria-hidden', 'true');
-    s.className = 'gate-ico';
+    s.className = 'gate-ico' + (icon === 'google' ? ' google' : '');
     s.innerHTML = (typeof ICONS !== 'undefined' && ICONS[icon]) || '';
     b.append(s);
   }
@@ -283,11 +283,13 @@ function showGate(mode, detail = '') {
     e.currentTarget.disabled = true;
     signInWithGoogle().catch(err => showGate('signin', 'Не получилось: ' + err.message));
   });
-  const other = gateButton('btn-outline btn-lg btn-block', 'sign-out', 'Войти другим аккаунтом', () => {
+  // одна кнопка — главная (залитая), вторая — поменьше, с обводкой
+  const second = mode !== 'rejected';
+  const other = gateButton(second ? 'btn-outline btn-block gate-second' : 'btn-primary btn-lg btn-block', second ? null : 'sign-out', 'Войти другим аккаунтом', () => {
     dropSession();
     signInWithGoogle(true).catch(err => showGate('signin', 'Не получилось: ' + err.message));
   });
-  const retry = gateButton('btn-outline btn-lg btn-block', 'arrow-clockwise', 'Проверить ещё раз', () => runGate());
+  const retry = gateButton('btn-primary btn-lg btn-block', 'arrow-clockwise', 'Проверить ещё раз', () => runGate());
   const who = email ? ` (${email})` : '';
   const texts = {
     checking: 'Проверяем доступ…',

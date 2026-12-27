@@ -170,7 +170,7 @@ const FIELD_LABELS = {
 
 const el = {};
 ['homeName', 'home', 'editor', 'draftsSection', 'draftsRow', 'rubricGrid', 'fontNoteHome', 'startSection', 'firstRun',
- 'btnAllDrafts', 'btnMagic', 'btnMore', 'btnProfile', 'sideProjects', 'sideLinks', 'tabBar', 'backLabel',
+ 'btnAllDrafts', 'btnMagic', 'btnMore', 'btnProfile', 'sideProjects', 'tabBar', 'backLabel',
  'docName', 'slidesList', 'stage', 'stageInner', 'stageCanvas', 'stageOverlay',
  'warnings', 'slideCounter', 'panel', 'panelBody', 'btnPrev', 'btnNext', 'btnUndo', 'btnRedo',
  'sheet', 'sheetTitle', 'sheetBody', 'status', 'filePicker', 'projectPicker', 'brandPicker', 'dropHint',
@@ -3313,7 +3313,7 @@ function renderPanel() {
   const body = el.panelBody;
   const keepScroll = body.dataset.for === state.tab + ':' + (currentSlide() || {}).id ? body.scrollTop : 0;
   body.replaceChildren(state.quick ? buildQuickForm() : state.tab === 'photo' ? buildPhotoForm()
-    : state.tab === 'slide' ? buildSlideTab() : buildTextForm());
+    : state.tab === 'slide' ? buildSlideTab() : buildTextTab());
   body.dataset.for = state.tab + ':' + (currentSlide() || {}).id;
   body.scrollTop = keepScroll;
   body.querySelectorAll('textarea').forEach(autoGrow);
@@ -4008,7 +4008,13 @@ function layoutRow(L) {
   return h('div', { class: 'card' }, menuRow('layout', 'Макет', { note: L.name, onclick: () => openLayoutSheet('change') }));
 }
 
-/* Вкладка «Текст». */
+/* Вкладка «Текст»: поля и оформление, внизу — шрифты и логотип. */
+function buildTextTab() {
+  const root = buildTextForm();
+  root.append(buildFontsSection());
+  return root;
+}
+
 function buildTextForm() {
   const slide = currentSlide();
   const i = state.current;
@@ -5049,7 +5055,7 @@ function buildPhotoForm() {
   root.append(h('div', { class: 'photo-acts' },
     act('image', 'Заменить', () => pickPhotos()),
     video ? null : act('magic-wand', 'Без фона', () => removeSlideBackground(), 'Убрать фон'),
-    act('arrow-clockwise', 'Повернуть', () => turn(p => { p.rot = (p.rot || 0) + 90 * turnSign(p); p.x = 0; p.y = 0; }), 'Повернуть на 90° вправо'),
+    act('rotate-right', 'Повернуть', () => turn(p => { p.rot = (p.rot || 0) + 90 * turnSign(p); p.x = 0; p.y = 0; }), 'Повернуть на 90° вправо'),
     act('swap', 'Отразить', () => turn(p => { p.flipH = !p.flipH; p.x = -(p.x || 0); }), 'Отразить зеркально'),
     act('trash', 'Убрать', () => removePhoto(), 'Убрать фото')));
   if (video) root.append(h('div', { class: 'trim' }, buildTrimRows(slide, m)));
@@ -5067,9 +5073,9 @@ function buildPhotoForm() {
 
   // реже нужное
   const more = h('div', { class: 'card' },
-    menuRow('arrow-counter-clockwise', 'Повернуть влево', { onclick: () => turn(p => { p.rot = (p.rot || 0) - 90 * turnSign(p); p.x = 0; p.y = 0; }) }),
+    menuRow('rotate-left', 'Повернуть влево', { onclick: () => turn(p => { p.rot = (p.rot || 0) - 90 * turnSign(p); p.x = 0; p.y = 0; }) }),
     menuRow('arrow-down', 'Вверх ногами', { onclick: () => turn(p => { p.flipV = !p.flipV; p.y = -(p.y || 0); }) }),
-    menuRow('x', 'Сбросить кадр', { onclick: () => resetFrame() }),
+    menuRow('reset', 'Сбросить кадр', { onclick: () => resetFrame() }),
     hasTurn(slide.photo) ? menuRow('x', 'Сбросить поворот', { onclick: () => turn(p => { p.rot = 0; p.tilt = 0; p.flipH = false; p.flipV = false; }) }) : null);
   if (!video) {
     // удерживаешь — на превью оригинал
@@ -5105,9 +5111,7 @@ function buildPhotoForm() {
   return root;
 }
 
-function buildSettingsForm() {
-  const root = h('div', { class: 'settings-form' });
-
+function buildFontsSection() {
   const fontLine = (kind, name) => {
     const bundled = BUNDLED_FONTS[kind];
     const user = state.userFonts[kind];
@@ -5128,12 +5132,16 @@ function buildSettingsForm() {
     state.userLogo ? iconBtn('arrow-counter-clockwise', 'Вернуть встроенный', () => resetBrand('logo'), 'sm') : null,
     iconBtn('upload-simple', 'Загрузить логотип', () => pickBrandFile('logo'), 'sm'));
   const missing = missingFonts();
-  root.append(section('Шрифты и логотип', null,
+  return section('Шрифты и логотип', null,
     h('div', { class: 'font-status' }, fontLine('title', 'Bravo Pro'), fontLine('display', 'Nauryz Red Keds'), logoLine),
     h('p', { class: 'field-hint', style: 'margin-top:10px', text: missing.length
       ? 'Пока нет шрифта макета, слайды рисуются похожим запасным. Загруженный файл хранится только в этом браузере — чтобы шрифт был у всех, положите его в brand/fonts и пересоберите (см. README).'
-      : 'Загруженные файлы хранятся только в этом браузере.' })));
+      : 'Загруженные файлы хранятся только в этом браузере.' }));
+}
 
+/* Проект и «О приложении» — низ вкладки «Слайд». */
+function buildSettingsForm() {
+  const root = h('div', { class: 'settings-form' });
   const nameInput = h('input', { class: 'input', type: 'text', value: state.project.name, autocomplete: 'off',
     enterkeyhint: 'done', 'aria-label': 'Название проекта' });
   nameInput.addEventListener('input', () => {
@@ -5934,19 +5942,22 @@ function buildExportWarns(slides) {
  * Закрытие возвращает в редактор на тот слайд, который смотрели.
  */
 const viewer = { el: null, track: null, stage: null, tabs: null, count: null, mode: 'instagram' };
+/* Предпросмотр — макет телефона из дизайна («Material»): разметка лежит в
+   <template> index.template.html, здесь подставляются свои слайды и подписи.
+   Лайки, подписчики и соседний пост — часть картинки, как в макете. */
 const VIEW_ACCOUNTS = {
-  gorod24: { handle: 'gorod24', title: 'Город 24', modes: ['instagram', 'telegram'] },
-  weproject: { handle: 'we_project', title: 'WeProject', modes: ['instagram', 'telegram'], verified: true },
-  thetech: { handle: 'thetech', title: 'TheTech', modes: ['instagram', 'telegram'] },
-  wesport: { handle: 'wesportmedia', title: 'WE Sport', modes: ['telegram'] },
-  vacancy: { handle: 'Вакансии ЦА', title: 'Вакансии ЦА', modes: ['telegram'] },
+  gorod24: { handle: 'gorod24', title: 'Город 24', modes: ['instagram', 'telegram'], likes: 128, subs: '1 840', at: '@gorod24', prev: 'Выходные в городе: куда сходить с друзьями.' },
+  weproject: { handle: 'we_project', title: 'WeProject', modes: ['instagram', 'telegram'], verified: true, likes: 167, subs: '3 120', at: '@we_project', prev: 'Собрали идеи подарков к Новому году.' },
+  thetech: { handle: 'thetech', title: 'TheTech', modes: ['instagram', 'telegram'], likes: 76, subs: '1 215', at: '@thetech', prev: 'IT-афиша недели уже в канале.' },
+  wesport: { handle: 'wesportmedia', title: 'WE Sport', modes: ['telegram'], subs: '290', at: '@wesportmedia', prev: 'признан его самым ценным игроком по версии HLTV.', avatar: ['WE', 'SPORT'] },
+  vacancy: { handle: 'we_vacancy', title: 'Вакансии ЦА', modes: ['telegram'], subs: '760', at: '@we_vacancy', prev: 'Открыта стажировка для начинающих дизайнеров.', avatar: ['WE', 'JOBS'] },
 };
 
 function wireViewer() {
   viewer.el = document.getElementById('viewer');
   viewer.stage = document.getElementById('viewerStage');
   viewer.tabs = document.getElementById('viewerTabs');
-  viewer.count = document.getElementById('viewerCount');
+  window.addEventListener('resize', fitViewer);
   document.getElementById('btnView').addEventListener('click', openViewer);
   document.getElementById('viewerClose').addEventListener('click', closeViewer);
 }
@@ -5961,12 +5972,6 @@ function viewerAccount() {
   return VIEW_ACCOUNTS[rubricProject(rubricOf())] || VIEW_ACCOUNTS.gorod24;
 }
 
-function viewerAvatar() {
-  const id = rubricProject(rubricOf());
-  return h('span', { class: 'vm-avatar' + (id === 'wesport' || id === 'vacancy' ? ' text' : '') },
-    id === 'wesport' ? 'WE' : id === 'vacancy' ? 'ЦА' : navMark(id, false));
-}
-
 /* Подпись к посту из самого проекта: название и подзаголовок обложки. */
 function viewerCaption() {
   const first = state.project.slides[0];
@@ -5975,54 +5980,86 @@ function viewerCaption() {
 }
 
 function viewerCanvas(slide, i, cssW) {
-  const L = layoutOf(slide);
   const c = h('canvas');
-  c.style.aspectRatio = `${L.W} / ${L.H}`;
   paintSlide(c, slide, i, cssW, { ghost: false });
   return c;
 }
 
-function buildInstagram(width) {
+/* Клон макета телефона и его «дырки» по data-slot. */
+function viewerMock(id) {
+  const root = document.getElementById(id).content.firstElementChild.cloneNode(true);
+  const all = name => [...root.querySelectorAll(`[data-slot="${name}"]`)];
   const account = viewerAccount();
-  const slides = state.project.slides;
-  const L = layoutOf(slides[0]);
-  // лента Instagram обрезает высокие кадры до 4:5 — сторис и рилс показываем целиком
-  const track = h('div', { class: 'viewer-track', style: `aspect-ratio:${L.W}/${L.H}` },
-    slides.map((slide, i) => h('div', { class: 'viewer-slide' }, viewerCanvas(slide, i, width))));
-  const dots = h('div', { class: 'ig-dots', 'aria-hidden': 'true' }, slides.length > 1 ? slides.map(() => h('span')) : []);
-  const sync = () => {
-    const i = viewerIndex();
-    viewer.count.textContent = slides.length > 1 ? `${i + 1} / ${slides.length}` : '';
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-  };
-  track.addEventListener('scroll', sync, { passive: true });
-  viewer.track = track;
-  const cap = viewerCaption();
-  const node = h('div', { class: 'ig' },
-    h('div', { class: 'ig-head' }, viewerAvatar(),
-      h('span', { class: 'ig-name' }, h('b', { text: account.handle }), account.verified ? iconSpan('verified') : null), iconSpan('dots-three')),
-    track, dots,
-    h('div', { class: 'ig-actions', 'aria-hidden': 'true' }, iconSpan('heart'), iconSpan('chat-circle'), iconSpan('paper-plane'), h('span', { class: 'grow' }), iconSpan('bookmark')),
-    h('p', { class: 'ig-caption' }, h('b', { text: account.handle + ' ' }), [cap.title, cap.text].filter(Boolean).join('. ')));
-  return { node, ready: () => { track.scrollLeft = state.current * track.clientWidth; sync(); } };
+  const project = rubricProject(rubricOf());
+  for (const a of all('avatar')) {
+    a.replaceChildren(account.avatar
+      ? h('span', { class: 'mock-word' }, account.avatar[0], h('br'), account.avatar[1])
+      : navMark(project, false));
+  }
+  return { root, all, set: (name, text) => all(name).forEach(n => { n.textContent = text; }) };
 }
 
-function buildTelegram(width) {
+function buildInstagram() {
   const account = viewerAccount();
   const slides = state.project.slides;
+  const { root, all, set } = viewerMock('tplInstagram');
+  const cap = viewerCaption();
+  set('handle', account.handle);
+  set('likes', account.likes);
+  set('caption', [cap.title, cap.text].filter(Boolean).join('. '));
+  if (!account.verified) all('verified').forEach(n => n.remove());
+  const track = all('track')[0];
+  track.replaceChildren(...slides.map((slide, i) => h('div', { class: 'viewer-slide' }, viewerCanvas(slide, i, 390))));
+  const dots = slides.length > 1 ? slides.slice(0, 6).map((_, i, list) => h('span', { class: list.length > 2 && i === list.length - 1 ? 'small' : '' })) : [];
+  all('dots')[0].replaceChildren(...dots);
+  const sync = () => { const i = Math.min(viewerIndex(), dots.length - 1); dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
+  track.addEventListener('scroll', sync, { passive: true });
+  viewer.track = track;
+  return { node: root, ready: () => { track.scrollLeft = state.current * track.clientWidth; sync(); } };
+}
+
+/* Альбом Telegram: первый крупно и два столбиком, остальные — рядами по три. */
+function telegramAlbum() {
+  const slides = state.project.slides.slice(0, 10);
+  const cell = (slide, i, w) => {
+    const L = layoutOf(slide);
+    return h('div', { class: 'tg-cell', style: `aspect-ratio:${L.W}/${L.H}` }, viewerCanvas(slide, i, w));
+  };
+  const row = (from, to, w) => h('div', { class: 'tg-row' }, slides.slice(from, to).map((s, k) => cell(s, from + k, w)));
+  if (slides.length < 3) return [row(0, slides.length, slides.length === 1 ? 319 : 160)];
+  const out = [h('div', { class: 'tg-row lead' }, cell(slides[0], 0, 212),
+    h('div', { class: 'tg-col' }, cell(slides[1], 1, 106), cell(slides[2], 2, 106)))];
+  for (let i = 3; i < slides.length; i += 3) out.push(row(i, i + 3, 106));
+  return out;
+}
+
+function buildTelegram() {
+  const account = viewerAccount();
+  const { root, all, set } = viewerMock('tplTelegram');
   const cap = viewerCaption();
   viewer.track = null;
-  viewer.count.textContent = '';
-  // альбом, как в Telegram: первый слайд крупно, остальные столбиком/рядом
-  const shown = slides.slice(0, 10);
-  const album = h('div', { class: 'tg-album n' + Math.min(shown.length, 3) + (shown.length > 3 ? ' many' : '') },
-    shown.map((slide, i) => h('div', { class: 'tg-cell' }, viewerCanvas(slide, i, i ? Math.round(width / 2) : width))));
-  const node = h('div', { class: 'tg' },
-    h('div', { class: 'tg-head' }, viewerAvatar(), h('b', { text: account.title })),
-    h('div', { class: 'tg-post' }, album,
-      h('div', { class: 'tg-text' }, h('b', { text: cap.title }), cap.text ? h('span', { text: cap.text }) : null),
-      h('div', { class: 'tg-comment' }, iconSpan('chat-circle'), 'Прокомментировать')));
-  return { node, ready() {} };
+  set('name', account.title);
+  set('subs', account.subs + ' подписчиков');
+  set('at', account.at);
+  set('prev', account.prev);
+  set('title', cap.title);
+  set('text', cap.text);
+  if (!cap.text) all('text')[0].style.display = 'none';
+  all('album')[0].replaceChildren(...telegramAlbum());
+  return { node: root, ready() {} };
+}
+
+/* Телефон 390×844 целиком: уменьшаем, пока не влезет в окно. */
+function fitViewer() {
+  const phone = viewer.stage.firstElementChild;
+  if (viewer.el.hidden || !phone) return;
+  const wide = isWide();
+  const W = viewer.stage.clientWidth, H = viewer.stage.clientHeight;
+  const k = Math.min(1, (W - 32) / 390, (H - (wide ? 56 : 4)) / 844);
+  phone.style.zoom = '';
+  phone.firstElementChild.style.transform = `scale(${k})`;
+  phone.style.width = 390 * k + 'px';
+  phone.style.height = 844 * k + 'px';
 }
 
 function renderViewer() {
@@ -6031,12 +6068,10 @@ function renderViewer() {
   viewer.tabs.replaceChildren(account.modes.length > 1
     ? segControl([['instagram', 'Instagram'], ['telegram', 'Telegram']], viewer.mode,
       v => { viewer.mode = v; renderViewer(); }, 'Где смотреть')
-    : h('span', { class: 'viewer-title', text: account.modes[0] === 'telegram' ? 'Telegram' : 'Instagram' }));
-  const phone = h('div', { class: 'vm ' + viewer.mode });
-  viewer.stage.replaceChildren(phone);
-  const width = Math.round(phone.clientWidth) || 360;
-  const view = viewer.mode === 'telegram' ? buildTelegram(width) : buildInstagram(width);
-  phone.append(view.node);
+    : '');
+  const view = viewer.mode === 'telegram' ? buildTelegram() : buildInstagram();
+  viewer.stage.replaceChildren(h('div', { class: 'mock-box ' + viewer.mode }, view.node));
+  fitViewer();
   view.ready();
 }
 
@@ -6095,22 +6130,29 @@ const HELP_STEPS = [
   ['Сохраните', 'Значок вверху → «Сохранить».'],
 ];
 
+/* На компьютере вместо установки на телефон — горячие клавиши. */
+const HELP_KEYS = ['info', 'Горячие клавиши', 'Отмена, сохранение, вставка фото', `
+    <p><kbd>⌘Z</kbd> отменить, <kbd>⌘⇧Z</kbd> повторить, <kbd>⌘S</kbd> сохранить, <kbd>⌘V</kbd> вставить фото, <kbd>⌘B</kbd> / <kbd>⌘I</kbd> жирный / курсив в поле, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> соседний слайд. На Windows вместо ⌘ — Ctrl.</p>`];
+
 function openHelp() {
-  const more = h('div', { class: 'help-more' }, HELP_MORE.map(([icon, title, desc, html]) => {
+  const wide = isWide();
+  const topics = wide ? HELP_MORE.map(t => t[0] === 'device-mobile' ? HELP_KEYS : t) : HELP_MORE;
+  const more = h('div', { class: 'help-more' }, topics.map(([icon, title, desc, html]) => {
     const text = h('div', {});
     text.innerHTML = html;
     return h('details', {}, h('summary', {}, h('span', { class: 'help-ico' }, iconSpan(icon)),
       h('span', { class: 'grow' }, title, h('small', { text: desc })), iconSpan('caret-right')), text);
   }));
   const body = h('div', { class: 'help' },
-    h('h4', { text: 'Пост за 4 шага' }),
-    h('ol', { class: 'help-steps' }, HELP_STEPS.map(([title, text], i) => h('li', {},
-      h('span', { class: 'help-num', 'aria-hidden': 'true', text: String(i + 1) }),
-      h('span', {}, h('b', { text: title }), h('span', { class: 'help-sub', text }))))),
-    h('div', { class: 'help-tip' }, h('b', { text: 'Есть готовый текст?' }),
-      '«Собрать карусель из текста» на главном экране заполнит обложку и карточки сама.'),
-    h('h4', { text: 'Подробнее' }), more);
-  openSheet('Как пользоваться', body);
+    h('div', { class: 'help-col' },
+      h('h4', { text: 'Пост за 4 шага' }),
+      h('ol', { class: 'help-steps' }, HELP_STEPS.map(([title, text], i) => h('li', {},
+        h('span', { class: 'help-num', 'aria-hidden': 'true', text: String(i + 1) }),
+        h('span', {}, h('b', { text: title }), h('span', { class: 'help-sub', text }))))),
+      h('div', { class: 'help-tip' }, iconSpan('sparkle'), h('div', {}, h('b', { text: 'Есть готовый текст?' }),
+        '«Собрать карусель из текста» заполнит обложку и карточки сама.'))),
+    h('div', { class: 'help-col' }, h('h4', { text: 'Подробнее' }), more));
+  openSheet('Как пользоваться', body, null, { cls: wide ? 'help-wide' : '' });
 }
 
 /* ------------------------------------------- карусель из текста (главный) */
@@ -6758,12 +6800,20 @@ function renderNav() {
       h('span', { class: 'nav-label', text: id === 'vacancy' ? 'Вакансии' : PROJECTS[id].name }));
     return b;
   }));
-  const edu = partnerSrc('edubridge');
-  el.sideProjects.replaceChildren(...NAV_PROJECTS.map(id => item(id, true)),
-    h('a', { class: 'nav-item', href: EDUBRIDGE_URL, target: '_blank', rel: 'noopener', 'aria-label': 'EduBridge' },
-      edu ? maskLogo(edu, 'edu') : h('span', { class: 'nav-word', text: 'EduBridge' }), iconSpan('arrow-up-right')));
-  el.sideLinks.replaceChildren(...SITE_LINKS.map(l =>
-    h('a', { href: l.url, target: '_blank', rel: 'noopener', title: l.desc }, h('span', { text: l.name }), iconSpan('arrow-up-right'))));
+  // компьютер: значок и название в строке; ссылки на сервисы — в «Инструментах»
+  const icons = { wesport: 'soccer-ball', vacancy: 'briefcase' };
+  const row = (node, ico, label) => {
+    node.replaceChildren(h('span', { class: 'nav-ico' }, ico), h('span', { class: 'nav-label', text: label }));
+    return node;
+  };
+  el.sideProjects.replaceChildren(...NAV_PROJECTS.map(id =>
+    row(item(id, true), icons[id] ? iconSpan(icons[id]) : navMark(id, true), PROJECTS[id].name)),
+    (() => {
+      const a = row(h('a', { class: 'nav-item', href: EDUBRIDGE_URL, target: '_blank', rel: 'noopener', 'aria-label': 'EduBridge' }),
+        iconSpan('school'), 'EduBridge');
+      a.append(iconSpan('arrow-up-right'));
+      return a;
+    })());
 }
 
 function setHash(hash, push) {
@@ -6815,8 +6865,7 @@ function accountRows(after = () => {}) {
 function openMoreSheet() {
   openSheet('Ещё', h('div', { class: 'menu' },
     h('div', { class: 'menu-group' }, menuRow(null, 'EduBridge', { url: EDUBRIDGE_URL })),
-    h('div', { class: 'menu-group' }, accountRows(again => { if (again) openMoreSheet(); })),
-    h('div', { class: 'menu-group' }, SITE_LINKS.map(l => menuRow(null, l.name, { url: l.url, note: l.desc })))));
+    h('div', { class: 'menu-group' }, accountRows(again => { if (again) openMoreSheet(); }))));
 }
 
 function closeProfileMenu() {
@@ -6953,6 +7002,7 @@ function rubricArt(layoutId, cls) {
 }
 
 /* Цвета плиток рубрик (RGB — прозрачность задаёт стиль, годится для обеих тем). */
+const TILE_COLORS = ['#E3EBFA', '#E8DEF8', '#FBE4E2', '#E2F1E6', '#EEE6F8', '#DFF0F2', '#FAE7D9', '#E8EAF0', '#F6E3EE', '#DDEBFB'];
 const TILE_TINTS = ['31,95,168', '111,66,193', '186,60,48', '46,125,50', '123,82,190', '0,121,128', '200,100,20', '90,95,110', '178,58,120', '40,110,200'];
 
 /* Плитка вида спорта: квадратик цвета, название и миниатюра карточки. */
@@ -6998,7 +7048,7 @@ function renderStart() {
     return;
   }
   el.rubricGrid.replaceChildren(...rubrics.map(r => h('button', { type: 'button', class: 'rubric-tile', title: r.desc,
-    style: `--tint:${TILE_TINTS[RUBRICS.indexOf(r) % TILE_TINTS.length]}`, onclick: () => createProject(r.id) },
+    style: `--tint:${TILE_TINTS[RUBRICS.indexOf(r) % TILE_TINTS.length]};--tile:${TILE_COLORS[RUBRICS.indexOf(r) % TILE_COLORS.length]}`, onclick: () => createProject(r.id) },
     h('span', { class: 'rubric-name', text: r.name }),
     h('span', { class: 'rubric-previews' }, r.slides.slice(0, 2).map(id => rubricArt(id, 'rubric-art'))))));
 }
