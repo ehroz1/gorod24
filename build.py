@@ -58,6 +58,9 @@ UI_FONT_RANGES = {
 }
 
 
+mimetypes.add_type("image/webp", ".webp")
+
+
 def data_url(path: Path) -> str:
     mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     if path.suffix.lower() == ".svg":
@@ -253,8 +256,8 @@ def main() -> int:
                 partners.append({"id": p["id"], "name": p["name"], "src": data_url(f)})
     print(f"партнёров: {len(partners)}")
 
-    # фото для превью макетов (brand/previews/*.jpg, источники — SOURCES.txt)
-    previews = {f.stem: data_url(f) for f in sorted((BRAND / "previews").glob("*.jpg"))}
+    # фото для превью макетов (brand/previews/*.webp, источники — SOURCES.txt)
+    previews = {f.stem: data_url(f) for f in sorted((BRAND / "previews").glob("*.webp"))}
     print(f"фото превью: {len(previews)}")
 
     for key, chars in font_missing.items():

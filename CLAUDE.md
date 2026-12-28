@@ -250,10 +250,12 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
 - Decorations drawn in code, not images: background grid (`GRID`, exact line
   origins from Figma `relativeTransform`), shade gradients, arrow, polaroid
   frame, paper clip. Only `brand/photo-stack.png` and the logo are bitmaps.
-- **Layout previews** (rubric tiles, layout picker) use real photos:
-  `brand/previews/*.jpg` (360×450, Unsplash, ids in `SOURCES.txt`) →
-  `BUNDLED_PREVIEWS`; `LAYOUT_PREVIEW` / `RUBRIC_PREVIEW` in `app.js` pick
-  one per layout (`layoutPreview`). Drawn gradient = fallback only.
+- **Layout previews** (rubric tiles, sport tiles, layout picker) use real
+  photos, previews only — new slides stay empty: `brand/previews/*.webp`
+  (300×375, `sport-<id>.webp` = cut-out athletes with alpha; sources in
+  `SOURCES.txt`) → `BUNDLED_PREVIEWS`; `LAYOUT_PREVIEW` / `RUBRIC_PREVIEW`
+  in `app.js` pick one per layout, `previewExtra` fills every slot (collage
+  cells, multi-photo cards). Drawn gradient = fallback only.
 - Logo is a **mask**: `brand/logo.png` is a white mark; `app.js` tints it
   white/black (`tint`) like the Figma mask+fill.
 - **Brand tone** (`slide.opts.tone === 'brand'`, «Фирменный цвет»):
@@ -694,8 +696,8 @@ against the Figma screenshots and matches (line breaks differ only where
   `.editor.typing` shrinks the stage and hides the strip.
 - Phone landscape (`<900px`, height ≤500): preview + strip on the left, the
   panel on the right (last block of `styles.css`).
-- Rubric tiles and the layout sheet draw a placeholder picture in photo slots
-  (`previewPhoto`), otherwise the covers are indistinguishable black boxes.
+- Rubric tiles and the layout sheet put preview photos in photo slots
+  (`previewExtra`), otherwise the covers are indistinguishable black boxes.
 - Inputs use 16px font (iOS won't zoom), `touch-action: manipulation`
   globally, `gesturestart` is prevented on the stage.
 - Tapping the current thumbnail opens the slide menu sheet; the eye button

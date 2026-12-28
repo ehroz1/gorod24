@@ -5278,15 +5278,25 @@ const LAYOUT_PREVIEW = {
   'kino-cover': 'cinema', 'kino-card': 'popcorn',
   'com-cover': 'product', 'com-top': 'dish', 'com-bottom': 'cafe',
   post: 'city', reels: 'street', weather: 'winter',
+  'we-article': 'city',
+  'tech-cover': 'hall', 'tech-cover-news': 'chip', 'tech-cover-wit': 'woman',
+  'tech-person': 'guy', 'tech-text': 'team', 'tech-app': 'phone', 'tech-quote': 'man', 'tech-speakers': 'portrait',
+  'tech-air': 'talk', 'tech-air-story': 'talk', 'tech-air-wide': 'talk',
+  'tech-news': 'code', 'tech-story': 'pair', 'tech-phone': 'phone',
+  'tech-tg': 'laptop', 'tech-tg-side': 'team', 'tech-tg-wide': 'hall',
+  'ws-post': 'sport-football',
 };
 const RUBRIC_PREVIEW = { zav: ['coffee', 'cafe'] };
 const previewImages = new Map(); // имя → Promise<img | null>
 
-/* Макеты без своего фото берут постоянное по id; герои и цитаты — портрет. */
+/* Разные кадры для макетов с несколькими фото: коллажи и карточки людей. */
+const PREVIEW_PEOPLE = ['portrait', 'man', 'woman', 'guy'];
+const PREVIEW_MIX = ['lake', 'coffee', 'city', 'portrait', 'mountains', 'dish', 'terrace', 'crowd', 'street', 'cinema'];
+
+/* Макеты без своего фото берут постоянное по id. */
 function previewName(layoutId) {
   if (LAYOUT_PREVIEW[layoutId]) return LAYOUT_PREVIEW[layoutId];
-  if (/person|speaker|quote|wit|job/.test(layoutId)) return 'man';
-  const names = Object.keys(BUNDLED_PREVIEWS);
+  const names = Object.keys(BUNDLED_PREVIEWS).filter(n => !n.startsWith('sport-'));
   return names[[...layoutId].reduce((n, c) => n + c.charCodeAt(0), 0) % names.length];
 }
 
@@ -5298,20 +5308,30 @@ function previewImage(name) {
   return previewImages.get(name);
 }
 
+/* Фото для всех мест макета. Только для превью: сам слайд остаётся пустым. */
+async function previewExtra(slide, name) {
+  const L = layoutOf(slide);
+  const extra = { ghostAlpha: 1, cardNo: 1 };
+  const load = async n => await previewImage(n) || previewPhoto();
+  const cell = async n => ({ photo: await load(n), transform: {} });
+  if (L.collage) {
+    const shift = COLLAGE_IDS.indexOf(L.id);
+    extra.cells = await Promise.all(collageCells(slide, L).map((c, i) => cell(PREVIEW_MIX[(shift + i) % PREVIEW_MIX.length])));
+  } else if (L.photo) {
+    const slots = photoSlots(L);
+    const names = slots > 1 ? Array.from({ length: slots }, (v, i) => PREVIEW_PEOPLE[i % PREVIEW_PEOPLE.length]) : [name];
+    extra.photo = await load(names[0]);
+    if (slots > 1) extra.more = await Promise.all(names.slice(1).map(cell));
+  }
+  return extra;
+}
+
 function layoutPreview(layoutId, width = 150, name = previewName(layoutId)) {
   const slide = newSlide(layoutId);
   const c = h('canvas');
   const L = LAYOUTS[layoutId];
   c.style.aspectRatio = `${L.W} / ${L.H}`;
-  requestAnimationFrame(async () => {
-    const extra = { ghostAlpha: 1, cardNo: 1 };
-    // коллаж оставляем с номерами ячеек
-    if (L.photo && !L.collage) {
-      extra.photo = await previewImage(name) || previewPhoto();
-      if (photoSlots(L) > 1) extra.more = Array.from({ length: photoSlots(L) - 1 }, () => ({ photo: extra.photo, transform: {} }));
-    }
-    paintSlide(c, slide, -1, width, extra);
-  });
+  requestAnimationFrame(async () => paintSlide(c, slide, -1, width, await previewExtra(slide, name)));
   return c;
 }
 
@@ -7044,7 +7064,8 @@ function sportTile(p) {
   Object.assign(slide.fields, { word: p.word, tag: p.label });
   slide.opts.sport = p.id;
   const c = h('canvas');
-  requestAnimationFrame(() => paintSlide(c, slide, -1, 160));
+  // ghostAlpha здесь не нужен: слово и плашка уже заполнены
+  requestAnimationFrame(async () => paintSlide(c, slide, -1, 160, { photo: (await previewExtra(slide, 'sport-' + p.id)).photo }));
   return h('button', { type: 'button', class: 'sport-tile', style: `--tint:${hexRgb(p.color)}`, onclick: () => createSport(p.id) },
     h('span', { class: 'sport-name' }, h('span', { class: 'sport-dot', style: `background:${p.color}` }), p.label.replace('\n', ' ')), c);
 }
