@@ -253,6 +253,10 @@ def main() -> int:
                 partners.append({"id": p["id"], "name": p["name"], "src": data_url(f)})
     print(f"партнёров: {len(partners)}")
 
+    # фото для превью макетов (brand/previews/*.jpg, источники — SOURCES.txt)
+    previews = {f.stem: data_url(f) for f in sorted((BRAND / "previews").glob("*.jpg"))}
+    print(f"фото превью: {len(previews)}")
+
     for key, chars in font_missing.items():
         sample = "".join(c for c in chars if c.islower())[:24]
         if sample:
@@ -260,6 +264,7 @@ def main() -> int:
     bundled_js = (
         "const BUNDLED_BRAND = " + json.dumps(brand) + ";\n"
         "const BUNDLED_FONTS = " + json.dumps(bundled) + ";\n"
+        "const BUNDLED_PREVIEWS = " + json.dumps(previews) + ";\n"
         "const BUNDLED_PARTNERS = " + json.dumps(partners, ensure_ascii=False) + ";\n"
         # каких букв нет в шрифтах — приложение предупреждает под полем
         "const FONT_MISSING = " + json.dumps(font_missing, ensure_ascii=False) + ";\n"

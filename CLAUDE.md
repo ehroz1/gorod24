@@ -250,6 +250,10 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
 - Decorations drawn in code, not images: background grid (`GRID`, exact line
   origins from Figma `relativeTransform`), shade gradients, arrow, polaroid
   frame, paper clip. Only `brand/photo-stack.png` and the logo are bitmaps.
+- **Layout previews** (rubric tiles, layout picker) use real photos:
+  `brand/previews/*.jpg` (360×450, Unsplash, ids in `SOURCES.txt`) →
+  `BUNDLED_PREVIEWS`; `LAYOUT_PREVIEW` / `RUBRIC_PREVIEW` in `app.js` pick
+  one per layout (`layoutPreview`). Drawn gradient = fallback only.
 - Logo is a **mask**: `brand/logo.png` is a white mark; `app.js` tints it
   white/black (`tint`) like the Figma mask+fill.
 - **Brand tone** (`slide.opts.tone === 'brand'`, «Фирменный цвет»):

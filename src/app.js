@@ -5265,17 +5265,50 @@ function previewPhoto() {
   return c;
 }
 
-function layoutPreview(layoutId, width = 150) {
+/*
+ * Фото в превью макетов — настоящие снимки (BUNDLED_PREVIEWS из
+ * brand/previews). Свои для макета; на плитке рубрики можно задать другие
+ * (один макет карточки стоит в разных рубриках). Пока картинка не
+ * раскодирована или её нет в списке — рисованная заглушка previewPhoto().
+ */
+const LAYOUT_PREVIEW = {
+  'zav-cover': 'coffee', 'new-cover': 'terrace', 'new-card': 'restaurant',
+  'int-cover': 'portrait', 'fav-cover': 'lake', 'fav-card': 'mountains',
+  'ev-cover': 'confetti', 'ev-cover2': 'crowd', 'ev-card': 'crowd',
+  'kino-cover': 'cinema', 'kino-card': 'popcorn',
+  'com-cover': 'product', 'com-top': 'dish', 'com-bottom': 'cafe',
+  post: 'city', reels: 'street', weather: 'winter',
+};
+const RUBRIC_PREVIEW = { zav: ['coffee', 'cafe'] };
+const previewImages = new Map(); // имя → Promise<img | null>
+
+/* Макеты без своего фото берут постоянное по id; герои и цитаты — портрет. */
+function previewName(layoutId) {
+  if (LAYOUT_PREVIEW[layoutId]) return LAYOUT_PREVIEW[layoutId];
+  if (/person|speaker|quote|wit|job/.test(layoutId)) return 'man';
+  const names = Object.keys(BUNDLED_PREVIEWS);
+  return names[[...layoutId].reduce((n, c) => n + c.charCodeAt(0), 0) % names.length];
+}
+
+function previewImage(name) {
+  if (!previewImages.has(name)) {
+    previewImages.set(name, BUNDLED_PREVIEWS[name]
+      ? loadImage(BUNDLED_PREVIEWS[name]).catch(() => null) : Promise.resolve(null));
+  }
+  return previewImages.get(name);
+}
+
+function layoutPreview(layoutId, width = 150, name = previewName(layoutId)) {
   const slide = newSlide(layoutId);
   const c = h('canvas');
   const L = LAYOUTS[layoutId];
   c.style.aspectRatio = `${L.W} / ${L.H}`;
-  requestAnimationFrame(() => {
+  requestAnimationFrame(async () => {
     const extra = { ghostAlpha: 1, cardNo: 1 };
     // коллаж оставляем с номерами ячеек
     if (L.photo && !L.collage) {
-      extra.photo = previewPhoto();
-      if (photoSlots(L) > 1) extra.more = Array.from({ length: photoSlots(L) - 1 }, () => ({ photo: previewPhoto(), transform: {} }));
+      extra.photo = await previewImage(name) || previewPhoto();
+      if (photoSlots(L) > 1) extra.more = Array.from({ length: photoSlots(L) - 1 }, () => ({ photo: extra.photo, transform: {} }));
     }
     paintSlide(c, slide, -1, width, extra);
   });
@@ -6993,9 +7026,9 @@ function openDraftsSheet() {
 }
 
 /* Миниатюра слайда рубрики, залитая в рамку плитки. */
-function rubricArt(layoutId, cls) {
+function rubricArt(layoutId, cls, photo) {
   const L = LAYOUTS[layoutId];
-  const c = layoutPreview(L.id, 150);
+  const c = layoutPreview(L.id, 150, photo);
   c.style.aspectRatio = `${L.W} / ${L.H}`;
   c.className = L.W / L.H > 0.8 ? 'fill-h' : 'fill-w';
   return h('span', { class: cls }, c);
@@ -7050,7 +7083,7 @@ function renderStart() {
   el.rubricGrid.replaceChildren(...rubrics.map(r => h('button', { type: 'button', class: 'rubric-tile', title: r.desc,
     style: `--tint:${TILE_TINTS[RUBRICS.indexOf(r) % TILE_TINTS.length]};--tile:${TILE_COLORS[RUBRICS.indexOf(r) % TILE_COLORS.length]}`, onclick: () => createProject(r.id) },
     h('span', { class: 'rubric-name', text: r.name }),
-    h('span', { class: 'rubric-previews' }, r.slides.slice(0, 2).map(id => rubricArt(id, 'rubric-art'))))));
+    h('span', { class: 'rubric-previews' }, r.slides.slice(0, 2).map((id, i) => rubricArt(id, 'rubric-art', (RUBRIC_PREVIEW[r.id] || [])[i]))))));
 }
 
 function renderHome() {
