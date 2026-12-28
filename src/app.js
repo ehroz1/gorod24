@@ -1851,6 +1851,7 @@ function pushUndo(key = null) {
   syncUndoButtons();
 }
 function restoreSnapshot(snap) {
+  ribbonReset();
   const d = JSON.parse(snap);
   state.project.slides = normalizeSlides(d.slides);
   state.current = clamp(d.current || 0, 0, state.project.slides.length - 1);
@@ -1890,7 +1891,7 @@ function selectSlide(index, { scroll = true } = {}) {
   if (!state.project) return;
   index = clamp(index, 0, state.project.slides.length - 1);
   const changed = index !== state.current;
-  if (changed) stopPlayback();
+  if (changed) { stopPlayback(); ribbonLeaveSlide(); }
   state.current = index;
   state.panHintAt = 0;
   showClipStart(state.project.slides[index]);
@@ -2330,7 +2331,7 @@ async function addPhotos(files, startIndex = state.current, startSlot = 0) {
       if (m.duration > videoLimit(target) + 0.05) longVideo = videoLimit(target);
     }
     done++;
-    if (idx === state.current) state.panHintAt = Date.now();
+    if (idx === state.current) { state.panHintAt = Date.now(); ribbonPhotoAdded(target, place); }
     commit({ structure: true });
   }
   if (longVideo) say(`Видео длиннее ${longVideo} с — взял первые ${longVideo} с, фрагмент поправьте в блоке «Видео»`, 6000);
@@ -2481,17 +2482,18 @@ function renderStage() {
   const L = layoutOf(slide);
   const box = stageBox();
   // телефон: по краям выглядывают соседние слайды — оставляем им место
-  const peek = !isWide() && !state.quick ? 40 : 0;
-  const cssW = Math.floor(Math.min(box.w - peek * 2, box.h * L.W / L.H));
+  const peek = !isWide() && !state.quick ? (useRibbon() ? RB_PEEK : 40) : 0;
+  const cssW = ribbonEditWidth(box, L) || Math.floor(Math.min(box.w - peek * 2, box.h * L.W / L.H));
   const cssH = Math.round(cssW * L.H / L.W);
   el.stageCanvas.style.width = cssW + 'px';
   el.stageCanvas.style.height = cssH + 'px';
-  const res = paintSlide(el.stageCanvas, slide, state.current, cssW, { cellMark: true });
+  const res = paintSlide(el.stageCanvas, slide, state.current, cssW, { cellMark: true, skipKey: ribbonEditKey() });
   state.lastRender = { res, cssW, cssH, scale: cssW / L.W, layout: L };
   describeStage(slide, L);
   state.overflow[state.current] = Boolean(res.overflow);
   renderOverlay();
   renderTextMarks();
+  ribbonAfterRender();
   state.glyphs = glyphIssues(slide, res.texts);
   syncGlyphWarnings();
   if (state.contrastFor !== slide.id) { state.contrast = []; state.contrastFor = slide.id; }
@@ -2514,6 +2516,7 @@ function scheduleSides() {
   sideTimer = setTimeout(renderSides, 80);
 }
 function renderSides() {
+  if (useRibbon()) { sideSig = ''; renderRibbonSides(); return; }
   if (state.screen !== 'editor' || !state.project || !state.lastRender) return;
   const slides = state.project.slides;
   const { cssW, cssH } = state.lastRender;
@@ -2593,7 +2596,7 @@ function renderOverlay() {
   if (!hasPhoto) {
     // узкое превью (коллаж, высокий кадр на телефоне боком) — кнопка значком
     const tiny = (L.collage && area.w * r.scale < 220) || el.stageOverlay.clientWidth < 150 || (L.id === 'weather' && !isWide());
-    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
+    const pill = btn('photo-pill', 'image', loading ? 'Загружаю…' : tiny ? '' : (L.collage ? 'Добавить фото' : useRibbon() && area.w * r.scale < 190 ? 'Фото' : isWide() ? 'Загрузить медиа' : 'Фото или видео'), e => {
       e.stopPropagation();
       pickPhotos();
     });
@@ -2700,6 +2703,7 @@ function renderThumbs() {
     thumbSig.set(slide.id, sig);
     updateSlideDot(i);
   });
+  ribbonDocThumbs();
 }
 
 function updateSlideDot(i) {
@@ -2731,6 +2735,7 @@ function renderSlidesList() {
   invalidateThumbs();
   syncSlideSelection(true);
   scheduleThumbs();
+  ribbonSlidesChanged();
 }
 
 function buildSlideItem(slide, i) {
@@ -2954,7 +2959,7 @@ function fixContrast() {
     if (adj) slide.photo.adj = adj;
   }
   commit({ panel: true });
-  const what = [shade > shade0 ? 'затемнение сильнее' : '', bright < bright0 ? 'фото темнее (вкладка «Фото»)' : ''].filter(Boolean).join(', ');
+  const what = [shade > shade0 ? 'затемнение сильнее' : '', bright < bright0 ? useRibbon() ? 'фото темнее' : 'фото темнее (вкладка «Фото»)' : ''].filter(Boolean).join(', ');
   say(done ? 'Готово: ' + what : 'Затемнил, сколько можно — попробуйте сдвинуть фото или выбрать другое', 5000);
 }
 
@@ -3003,6 +3008,7 @@ function editText(key) {
 
 function finishTextEdit() {
   if (!state.quick) return;
+  ribbonSelectText(state.quick);
   state.quick = null;
   renderPanel();
   scheduleRender();
@@ -3091,7 +3097,7 @@ function renderTextMarks() {
   const box = el.textMarks;
   if (!box) return;
   const a = document.activeElement;
-  const active = state.quick || (a && el.panelBody.contains(a) && a.dataset ? a.dataset.field : null);
+  const active = state.quick || ribbonTextKey() || (a && el.panelBody.contains(a) && a.dataset ? a.dataset.field : null);
   const texts = (r && r.res.texts) || [];
   const show = state.quick ? texts : texts.filter(t => t.key === active);
   while (box.children.length < show.length) box.append(h('div', { class: 'text-mark' }));
@@ -3173,9 +3179,11 @@ function settleFrame(slot = 0) {
 function wireStage() {
   const stage = el.stage;
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button, a')) return;
+    // в новом интерфейсе листать можно и начав с кнопки «Фото или видео» — она посреди слайда
+    const pill = useRibbon() && e.target.closest('.photo-pills');
+    if (!pill && e.target.closest('button, a, .rb-text')) return;
     if (!state.lastRender) return;
-    try { stage.setPointerCapture(e.pointerId); } catch { /* ок */ }
+    if (!pill) try { stage.setPointerCapture(e.pointerId); } catch { /* ок */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const slide = currentSlide();
     if (isCollage(slide) && pointers.size === 1) {
@@ -3190,6 +3198,7 @@ function wireStage() {
     if (pointers.size === 2) {
       // щипок — то фото, на котором начали жест
       const k = gesture && gesture.slot > 0 ? gesture.slot : 0;
+      ribbonPinch(k);
       const p = photoAt(slide, k);
       if (p && media.has(p.id)) gesture = { type: 'pinch', slot: k, d0: pinchDistance(), zoom0: p.zoom || 1, undone: false };
       return;
@@ -3201,7 +3210,7 @@ function wireStage() {
     const p = photoAt(slide, Math.max(slot, 0));
     const hasPhoto = Boolean(p && media.has(p.id));
     gesture = {
-      type: hasPhoto && inside ? 'pan' : 'swipe',
+      type: hasPhoto && inside && ribbonCanPan(slot) ? 'pan' : 'swipe',
       x0: e.clientX, y0: e.clientY, inside, slot: Math.max(slot, 0),
       tx: hasPhoto ? p.x : 0, ty: hasPhoto ? p.y : 0,
       moved: false, undone: false, mouse: e.pointerType === 'mouse',
@@ -3231,6 +3240,7 @@ function wireStage() {
       state.panHintAt = 0;
       scheduleRender();
     }
+    if (gesture.type === 'swipe') ribbonDrag(dx, dy);
   });
 
   const end = e => {
@@ -3249,6 +3259,7 @@ function wireStage() {
     // экрана не попадёт в поле, оказавшееся под пальцем
     if (!g.moved) { stageTap = { x: g.x0, y: g.y0, inside: g.inside, slot: g.slot, at: Date.now() }; return; }
     if (g.type === 'pan') return;
+    if (useRibbon()) { ribbonDragEnd(e.clientX - g.x0, e.clientY - g.y0); return; }
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.mouse && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
       selectSlide(state.current + (dx < 0 ? 1 : -1));
@@ -3258,7 +3269,8 @@ function wireStage() {
   stage.addEventListener('click', e => {
     const t = stageTap;
     stageTap = null;
-    if (!t || Date.now() - t.at > 800 || e.target.closest('button, a')) return;
+    if (!t || Date.now() - t.at > 800 || e.target.closest('button, a, .rb-text')) return;
+    if (useRibbon() && !state.quick) { ribbonTap(t); return; }
     // нажали на текст — правим его; мимо текста в быстрой правке — выходим
     const key = textAt(toDesign(t.x, t.y));
     if (key) { editText(key); return; }
@@ -3268,7 +3280,7 @@ function wireStage() {
     const p = photoAt(slide, t.slot);
     if (t.inside && layoutOf(slide).photo && !(p && media.has(p.id))) pickPhotos(state.current, t.slot);
   });
-  stage.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); gesture = null; });
+  stage.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (gesture && gesture.type === 'swipe') ribbonDragEnd(0, 0); gesture = null; });
 
   let wheelTimer = null;
   stage.addEventListener('wheel', e => {
@@ -3309,6 +3321,7 @@ function hideDropHint() { el.dropHint.hidden = true; }
 function renderPanel() {
   if (!state.project) return;
   syncQuick();
+  if (renderRibbon()) return;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === state.tab));
   const body = el.panelBody;
   const keepScroll = body.dataset.for === state.tab + ':' + (currentSlide() || {}).id ? body.scrollTop : 0;
@@ -3359,6 +3372,13 @@ function autoGrow(ta) {
   ta.style.height = (ta.scrollHeight + 2) + 'px';
 }
 
+/* full — жирный, курсив, цвет, маркер (поля Inter); color — только цвет и
+   маркер (заголовки: у Bravo Pro и Nauryz нет жирного и курсива); null — обычное поле. */
+function fieldMode(L, base) {
+  const rich = FIELD_INFO[base].rich;
+  return rich === true && !(L.plain || []).includes(base) ? 'full' : rich ? 'color' : null;
+}
+
 function buildField(slide, key, index) {
   const L = layoutOf(slide);
   const base = baseKey(key);   // title2 → title
@@ -3366,9 +3386,7 @@ function buildField(slide, key, index) {
   const info = L.hints && L.hints[base] ? { ...FIELD_INFO[base], hint: L.hints[base] } : FIELD_INFO[base];
   const label = (FIELD_LABELS[L.id] && FIELD_LABELS[L.id][base]) || info.label;
   const ph = placeholderFor(L, key, { cardNo: cardNo(index) }).replace(/\n/g, ' ');
-  // full — жирный, курсив, цвет, маркер (поля Inter); color — только цвет и
-  // маркер (заголовки: у Bravo Pro и Nauryz нет жирного и курсива)
-  const mode = info.rich === true && !(L.plain || []).includes(base) ? 'full' : info.rich ? 'color' : null;
+  const mode = fieldMode(L, base);
   if (mode) return buildRichField(slide, key, label, ph, info, mode);
   const value = slide.fields[key] || '';
   let control;
@@ -3590,7 +3608,8 @@ function htmlToRich(html) {
   return { text: outC.join(''), runs: flagsToRuns(outF.map((f, i) => (outC[i] === '\n' ? 0 : f))) };
 }
 
-function buildRichField(slide, key, label, ph, info, mode = 'full') {
+/* Само поле ввода с форматированием — в форме и поверх слайда (ribbon.js). */
+function richEditor(slide, key, label, ph, info, mode) {
   const value = slide.fields[key] || '';
   let runs = fieldRuns(slide, key, value);
   if (runs && mode === 'color') runs = stripStyle(runs);
@@ -3628,7 +3647,11 @@ function buildRichField(slide, key, label, ph, info, mode = 'full') {
     else document.execCommand('insertText', false, plain.replace(/\r\n?/g, '\n'));
     save();
   });
+  return editor;
+}
 
+function buildRichField(slide, key, label, ph, info, mode = 'full') {
+  const editor = richEditor(slide, key, label, ph, info, mode);
   const tools = h('span', { class: 'fmt-tools', role: 'toolbar', 'aria-label': 'Начертание' },
     mode === 'full' ? fmtButton(editor, 'bold', 'Ж', 'Жирный (⌘B)') : null,
     mode === 'full' ? fmtButton(editor, 'italic', 'К', 'Курсив (⌘I)') : null,
@@ -3820,7 +3843,7 @@ let fmtDockEditor = null;   // поле, к которому относится 
 let fmtDockPicking = false;
 let fmtDockFrame = 0;
 
-function useFmtDock() { return isTouch() && !isWide(); }
+function useFmtDock() { return (isTouch() || useRibbon()) && !isWide(); }
 
 function dockButton(cls, content, title, act) {
   const b = h('button', { type: 'button', class: 'dock-btn ' + cls, title, 'aria-label': title }, content);
@@ -3869,6 +3892,7 @@ function buildFmtDock() {
   input.addEventListener('blur', () => setTimeout(() => { fmtDockPicking = false; syncFmtDock(); }, 400));
   colors.append(any);
   const main = h('div', { class: 'dock-main' },
+    ribbonDockButtons(),
     dockButton('dock-bold fmt-bold', 'Ж', 'Жирный', () => fmt('bold')),
     dockButton('dock-italic fmt-italic', 'К', 'Курсив', () => fmt('italic')),
     dockButton('dock-marker fmt-marker', 'А', 'Маркер', () => fmt('marker')),
@@ -3908,6 +3932,7 @@ function syncFmtDock() {
   // у заголовков нет «Ж» и «К»
   const colorOnly = fmtDockEditor.dataset.mode === 'color';
   fmtDock.querySelectorAll('.dock-bold, .dock-italic').forEach(b => { b.hidden = colorOnly; });
+  syncRibbonDock();
   fmtDock.hidden = false;
   if (focused) syncFmtStates(ed);
 }
@@ -4069,14 +4094,11 @@ function buildColorRow(slide) {
   return h('div', { class: 'look-row colors-row' }, h('span', { class: 'lbl', text: 'Цвет' }), row);
 }
 
-/* Нижняя часть вкладки «Текст»: выравнивание, логотип, цвет, затемнение, размер текста. */
-function appendLook(root, slide) {
-  const i = state.current;
+/* Ряды «Оформления» по частям: старая форма ставит их подряд, лента (ribbon.js) — по инструментам. */
+function lookParts(slide) {
   const L = layoutOf(slide);
-  if (L.collage) return;
-
-  // оформление
-  const look = [];
+  const parts = { place: [], logo: [], color: [], extras: [], shade: [] };
+  let look = parts.place;
   // выравнивание и расположение текста (по умолчанию — как в макете)
   const align = textAlign(slide, L), valign = textVAlign(slide, L);
   if (!L.fixedAlign) look.push(h('div', { class: 'look-row' }, h('span', { class: 'lbl', text: 'Выравнивание' }),
@@ -4092,6 +4114,7 @@ function appendLook(root, slide) {
     look.push(btn('btn btn-ghost btn-sm look-all', null, 'Так же на всех слайдах', () => setTextLayoutAll()));
   }
   // логотип: одна из 8 точек на схеме слайда
+  look = parts.logo;
   if (!L.noLogo) {
     const spot = logoSpot(slide, L);
     look.push(h('div', { class: 'look-row logo-row' },
@@ -4115,6 +4138,7 @@ function appendLook(root, slide) {
           id && !(p && p.asset) ? h('span', { class: 'field-hint', text: 'Логотипа партнёра нет на этом устройстве' }) : null),
         pick));
     }
+    look = parts.color;
     look.push(buildColorRow(slide));
     // предлагаем распространить выбор, только если другие слайды отличаются
     const on = brandTone(slide);
@@ -4122,13 +4146,26 @@ function appendLook(root, slide) {
       look.push(btn('btn btn-ghost btn-sm look-all', null, on ? 'Этот цвет на всех слайдах' : 'Белый на всех слайдах', () => setToneAll(on)));
     }
   }
+  look = parts.extras;
   if (L.ny) look.push(switchRow('Новогоднее оформление', nyTheme(slide), v => setNewYear(v)));
   if (L.arrow) look.push(switchRow('Стрелка «листай»', arrowOn(slide, L), v => setOpt('arrow', v)));
+  look = parts.shade;
   if (L.shade) {
     const v = Math.round(shadeStrength(slide, L) * 100);
     look.push(rangeRow('Затемнение', { min: 0, max: 100, value: v, unit: '%', key: 'shade',
       onInput: x => setOpt('shade', x / 100, 'shade:' + slide.id) }));
   }
+  return parts;
+}
+
+/* Нижняя часть вкладки «Текст»: выравнивание, логотип, цвет, затемнение, размер текста. */
+function appendLook(root, slide) {
+  const i = state.current;
+  const L = layoutOf(slide);
+  if (L.collage) return;
+
+  const p = lookParts(slide);
+  const look = [...p.place, ...p.logo, ...p.color, ...p.extras, ...p.shade];
   if (L.sport) root.append(buildSportLook(slide));
   else if (look.length && !L.noLook) root.append(h('div', { class: 'card look' }, look));
 
@@ -5026,6 +5063,36 @@ function buildSlotRows(slide, L) {
   return rows.length ? h('div', { class: 'card slot-rows' }, rows) : null;
 }
 
+function adjCompareRow(slide) {
+  // удерживаешь — на превью оригинал
+  const cmp = menuRow('eye', 'Удерживайте — оригинал');
+  cmp.classList.add('adj-compare');
+  cmp.disabled = !photoAdj(slide);
+  const hold = on => { if (state.adjOff === on) return; state.adjOff = on; cmp.classList.toggle('on', on); scheduleRender(); };
+  cmp.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cmp.addEventListener(t, () => hold(false));
+  cmp.addEventListener('contextmenu', e => e.preventDefault());
+  cmp.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
+  cmp.addEventListener('keyup', () => hold(false));
+  return cmp;
+}
+
+function adjAllRow(slide) {
+  const sig = adjSig(slide.photo.adj || {});
+  // те же настройки на остальные фото проекта
+  const others = state.project.slides.filter(x => x !== slide && isPhotoSlide(x) && adjSig(x.photo.adj || {}) !== sig);
+  if (!others.length) return null;
+  return menuRow('copy', photoAdj(slide) ? 'Так же на всех фото' : 'Убрать коррекцию со всех фото', { onclick: () => {
+    pushUndo();
+    for (const x of others) {
+      if (photoAdj(slide)) x.photo.adj = Object.assign({}, slide.photo.adj);
+      else delete x.photo.adj;
+    }
+    commit({ panel: true });
+    say(`Готово: ещё ${others.length} фото`);
+  } });
+}
+
 function buildPhotoForm() {
   const slide = currentSlide();
   const L = layoutOf(slide);
@@ -5078,30 +5145,9 @@ function buildPhotoForm() {
     menuRow('reset', 'Сбросить кадр', { onclick: () => resetFrame() }),
     hasTurn(slide.photo) ? menuRow('x', 'Сбросить поворот', { onclick: () => turn(p => { p.rot = 0; p.tilt = 0; p.flipH = false; p.flipV = false; }) }) : null);
   if (!video) {
-    // удерживаешь — на превью оригинал
-    const cmp = menuRow('eye', 'Удерживайте — оригинал');
-    cmp.classList.add('adj-compare');
-    cmp.disabled = !photoAdj(slide);
-    const hold = on => { if (state.adjOff === on) return; state.adjOff = on; cmp.classList.toggle('on', on); scheduleRender(); };
-    cmp.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); });
-    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cmp.addEventListener(t, () => hold(false));
-    cmp.addEventListener('contextmenu', e => e.preventDefault());
-    cmp.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
-    cmp.addEventListener('keyup', () => hold(false));
-    more.append(cmp);
-    // те же настройки на остальные фото проекта
-    const others = state.project.slides.filter(x => x !== slide && isPhotoSlide(x) && adjSig(x.photo.adj || {}) !== sig);
-    if (others.length) {
-      more.append(menuRow('copy', photoAdj(slide) ? 'Так же на всех фото' : 'Убрать коррекцию со всех фото', { onclick: () => {
-        pushUndo();
-        for (const x of others) {
-          if (photoAdj(slide)) x.photo.adj = Object.assign({}, slide.photo.adj);
-          else delete x.photo.adj;
-        }
-        commit({ panel: true });
-        say(`Готово: ещё ${others.length} фото`);
-      } }));
-    }
+    more.append(adjCompareRow(slide));
+    const all = adjAllRow(slide);
+    if (all) more.append(all);
   }
   if (L.frame) root.append(buildFrameSection(slide, L));
   root.append(more);
@@ -6189,7 +6235,7 @@ const HELP_KEYS = ['info', 'Горячие клавиши', 'Отмена, со�
 
 function openHelp() {
   const wide = isWide();
-  const topics = wide ? HELP_MORE.map(t => t[0] === 'device-mobile' ? HELP_KEYS : t) : HELP_MORE;
+  const topics = wide ? HELP_MORE.map(t => t[0] === 'device-mobile' ? HELP_KEYS : t) : useRibbon() ? ribbonHelp() : HELP_MORE;
   const more = h('div', { class: 'help-more' }, topics.map(([icon, title, desc, html]) => {
     const text = h('div', {});
     text.innerHTML = html;
@@ -6199,7 +6245,7 @@ function openHelp() {
   const body = h('div', { class: 'help' },
     h('div', { class: 'help-col' },
       h('h4', { text: 'Пост за 4 шага' }),
-      h('ol', { class: 'help-steps' }, HELP_STEPS.map(([title, text], i) => h('li', {},
+      h('ol', { class: 'help-steps' }, (useRibbon() ? RB_HELP_STEPS : HELP_STEPS).map(([title, text], i) => h('li', {},
         h('span', { class: 'help-num', 'aria-hidden': 'true', text: String(i + 1) }),
         h('span', {}, h('b', { text: title }), h('span', { class: 'help-sub', text }))))),
       h('div', { class: 'help-tip' }, iconSpan('sparkle'), h('div', {}, h('b', { text: 'Есть готовый текст?' }),
@@ -6952,6 +6998,7 @@ function openSettings() {
       // аккаунт и список доступа — src/auth.js
       menuRow('info', 'Идея или проблема', { onclick: () => openFeedback('idea') }),
       menuRow('sign-out', 'Выйти', { onclick: () => { closeSheet(); confirmSignOut(); } })),
+    uiSwitchGroup(),
     auth.me && auth.me.email ? h('p', { class: 'sheet-note', text: 'Вы вошли как ' + auth.me.email }) : null));
 }
 
@@ -7148,6 +7195,7 @@ function showHome() {
     deleteProjectMedia(state.project.id, keep);
   }
   closeSheet();
+  ribbonReset(true);
   state.quick = null;
   el.editor.classList.remove('quick');
   state.screen = 'home';
@@ -7235,7 +7283,7 @@ function wireEvents() {
     if (e.target.closest && !e.target.closest('#profileMenu, #btnProfile')) closeProfileMenu();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProfileMenu(); });
-  document.getElementById('btnHome').addEventListener('click', showHome);
+  document.getElementById('btnHome').addEventListener('click', () => { if (!ribbonBack()) showHome(); });
   // «Назад» браузера / Android и ссылки вида #weproject
   window.addEventListener('popstate', () => {
     const id = projectByHash(location.hash) || 'gorod24';
@@ -7268,6 +7316,7 @@ function wireEvents() {
   el.docName.addEventListener('keydown', e => { if (e.key === 'Enter') el.docName.blur(); });
 
   wireStage();
+  wireRibbon();
   wireTyping();
   wireViewer();
   // iOS Safari: щипок на превью — масштаб фото, а не страницы

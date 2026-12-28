@@ -81,6 +81,8 @@ function eventLabel(ev) {
       (d.story ? ' · сторис' : '') + (d.format ? ' · ' + String(d.format).toUpperCase() : '') + (d.rubric ? ' · ' + rubricName(d.rubric) : '');
     case 'export_fail': return 'Выгрузка не удалась · ' + (d.msg || '');
     case 'bg_removed': return 'Убран фон с фото';
+    case 'ui_mode': return d.mode === 'new' ? 'Включён новый интерфейс' : 'Возвращён старый интерфейс';
+    case 'ui_review': return 'Оценка интерфейса: ' + (d.stars || '?') + ' из 5';
     case 'load_error': return 'Не загрузилось: ' + (d.what || '?') + (d.msg ? ' · ' + d.msg : '');
     default: return ev.type;
   }

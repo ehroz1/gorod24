@@ -313,6 +313,7 @@ function telemetryStart() {
   });
   window.addEventListener('pagehide', flushOnHide);
   showNews();
+  uiStart();
 }
 
 /* Ловушки ставим сразу — ошибки старта тоже попадут в журнал (уйдут после входа). */

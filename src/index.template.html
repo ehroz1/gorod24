@@ -104,6 +104,7 @@ __CSS__
     <button type="button" class="back-btn" id="btnHome" title="Назад" aria-label="Назад"><span data-icon="arrow-left"></span><span class="back-label" id="backLabel"></span></button>
     <div class="doc-title">
       <input type="text" id="docName" aria-label="Название проекта" spellcheck="false" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="rb-pill" id="rbLayout" aria-label="Макет слайда"><span class="rb-pill-text" id="rbLayoutName"></span><span data-icon="caret-right"></span></button>
     </div>
     <div class="top-actions">
       <button type="button" class="icon-btn" id="btnUndo" title="Отменить (⌘Z)" aria-label="Отменить" data-icon="undo" disabled></button>
@@ -116,6 +117,7 @@ __CSS__
   <div class="workspace">
     <aside class="slides-pane" aria-label="Слайды">
       <div class="slides-list" id="slidesList"></div>
+      <button type="button" class="rb-doc-btn" id="rbDocBtn"><span data-icon="text-align-left"></span>Весь текст</button>
     </aside>
 
     <section class="stage-pane">
@@ -143,6 +145,7 @@ __CSS__
         <button type="button" class="tab" data-tab="slide" role="tab" aria-label="Слайд" title="Слайд"><span class="tab-ico" data-icon="cards"></span><span class="tab-name">Слайд</span></button>
       </div>
       <div class="panel-body" id="panelBody"></div>
+      <div class="rb-tools" id="rbTools" role="toolbar" aria-label="Инструменты"></div>
     </aside>
   </div>
 </main>

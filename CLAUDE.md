@@ -44,7 +44,7 @@ reach Playwright's router.
 ## Architecture
 
 Plain scripts concatenated into one `<script>` (shared globals, order:
-`ICONS`/`BUNDLED_*` → `render.js` → `tech.js` → `app.js` → `telemetry.js` → `admin.js`
+`ICONS`/`BUNDLED_*` → `render.js` → `tech.js` → `app.js` → `ribbon.js` → `telemetry.js` → `admin.js`
 → `auth.js`; the last three are joined into `__AUTH_JS__` by build.py).
 
 ### `src/auth.js` — Google sign-in and the access list
@@ -122,6 +122,32 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   (`g24_admin_news_save`), Версии (`g24_admin_health`: who runs an old
   build, load errors). All RPCs check `g24_is_admin()` server-side; schema
   and functions in `supabase/g24_admin.sql` (events purged after 180 days).
+
+### `src/ribbon.js` — «Лента», the new phone editor (default for new users)
+
+- Phones only (`useRibbon()` = `ui.mode === 'new' && !isWide()`); class
+  `.editor.ribbon`, all its CSS is under that class. The **old phone UI (tabs
+  «Текст / Фото / Слайд») must stay working** — it is switched on in «Настройки
+  и аккаунт» (`uiSwitchGroup`). app.js calls the `ribbon*` hooks, which are
+  no-ops in the old UI. A new setting in the editor has to be reachable in
+  both: old forms and `rbTools()`.
+- `renderRibbon()` (from `renderPanel`): `rb.sel` = null (slide) / text / photo
+  picks the tools row (`rbTools`, `rbTextTools`, `rbPhotoTools`); a tool has
+  either `act` or `panel` (blocks reused from app.js: `lookParts`,
+  `buildSizeRows`, `buildDials`…). `rb.tool` = the open one.
+- **Text on the slide** (`rbEdit`): `richEditor` laid over the canvas in design
+  units with a CSS `scale` (font > 16px, no iOS zoom), geometry from
+  `res.texts` (`capTop`, `wrapW`, `lead`, `stretch`…), the field itself is not
+  painted (`env.skipKey`). Fields drawn not as typed (`asTyped` false: emoji,
+  prices) or non-rich use the old quick mode (`state.quick`).
+- Photo pans only while selected, otherwise a drag swipes slides (`--dx`).
+  «Макет» = `rb.lay` (live preview in every layout, one undo step), «Весь
+  текст» = `rb.doc`, long press on a thumbnail = reorder.
+- `g24.ui.v1` `{mode, known, triedAt, offers, offerNext, reviewed, reviewShown,
+  reviewNext}` per device: detected before sign-in from existing keys (`known`
+  → old UI + offer, up to 3 times, once a day; otherwise new UI). 7 days after
+  trying → 1–5 stars (`uiReview`) → `g24_feedback_send` (kind other) + event
+  `ui_review`; switching = `ui_mode`.
 
 ### `src/tech.js` — The Tech layouts (Figma page `304:191`)
 

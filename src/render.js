@@ -324,7 +324,7 @@ function textBlock(ctx, text, st, scale = 1, maxWidth = 1e6, runs = null) {
 function drawBlock(ctx, b, x, capTop, color, align = 'left', alpha = 1, boxW = b && b.maxWidth) {
   if (!b || !b.lines.length) return;
   if (textHits && b.key) recordTextHit(b, x, capTop, align, boxW, color);
-  if (skipText) return;
+  if (skipText || (skipKey && b.key === skipKey)) return;
   ctx.save();
   ctx.font = b.font;
   setTracking(ctx, b.track);
@@ -369,6 +369,7 @@ function drawPiece(ctx, b, text, x, base) {
  * единицах макета, по видимым строкам (с запасом на выносные элементы).
  */
 let textHits = null;
+let skipKey = null;     // env.skipKey: это поле правят прямо на слайде — его рисует поле ввода (ribbon.js)
 let skipText = false;   // env.noText: всё, кроме текста (фон под ним — для проверки контраста)
 
 function recordTextHit(b, x, capTop, align, boxW, color) {
@@ -385,7 +386,10 @@ function recordTextHit(b, x, capTop, align, boxW, color) {
   const top = capTop - b.size * 0.12;
   const bottom = capTop + b.height + b.size * 0.24;
   textHits.push({ key: b.key, x: x0, y: top, w: Math.max(0, x1 - x0), h: bottom - top,
-    font: b.st.font, size: b.size, lead: b.lead, group: b.group, color, ghost: Boolean(b.ghost) });
+    font: b.st.font, size: b.size, lead: b.lead, group: b.group, color, ghost: Boolean(b.ghost),
+    // для поля ввода поверх слайда (ribbon.js): колонка, строка прописных, стиль
+    align, colX: x, colW: boxW, wrapW: b.maxWidth, capTop, cap: b.cap, track: b.track, stretch: b.stretch,
+    st: b.st, alpha: b.alpha, asTyped: b.asTyped });
 }
 
 /* Строка по кускам: смена начертания / цвета, маркер и (при выравнивании
@@ -1004,6 +1008,7 @@ function fieldBlock(ctx, slide, env, layout, key, st, group, maxWidth, transform
   b.key = key;
   b.group = group;
   b.ghost = f.ghost;
+  b.asTyped = !transform;   // на слайде ровно то, что набрали (без эмодзи и знаков)
   // маркер кремовый; если слайд уже кремовый (фирменный цвет) — белый
   b.markerColor = brandTone(slide) ? WHITE : BRAND_CREAM;
   b.alpha = f.ghost ? (typeof env.ghostAlpha === 'number' ? env.ghostAlpha : GHOST_ALPHA) : 1;
@@ -2210,12 +2215,14 @@ function renderSlide(ctx, slide, env) {
   let res;
   textHits = [];
   skipText = Boolean(env.noText);
+  skipKey = env.skipKey || null;
   try {
     res = L.render(ctx, slide, env, L) || {};
     res.texts = textHits;
   } finally {
     textHits = null;
     skipText = false;
+    skipKey = null;
     if (HAS_LETTER_SPACING) ctx.letterSpacing = '0px';
     ctx.restore();
   }
