@@ -72,7 +72,7 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
   promise + Web Lock (two tabs must not reuse a token). Only 400/401/403
   drop the session; `g24.email.v1` (last account, cleared only by an explicit
   sign-out) goes to Google as `login_hint` instead of the account chooser; `supa()` turns 408/429/5xx into `NetError`. `redirect_to` must be in the project's Auth
-  «Redirect URLs» (`https://gorod24.picta.cc/**`, `http://localhost:8000/**`)
+  «Redirect URLs» (the site's current address — `CNAME`, now `https://we-maker.picta.cc/**`; `gorod24.picta.cc` redirects there — and `http://localhost:8000/**`)
   or GoTrue sends the user to atlas's site URL.
 - **Known device opens at once**: `knownAccess()` (access confirmed within
   `OFFLINE_DAYS`, not expired, session present) → `openKnown()` starts the
@@ -186,7 +186,7 @@ Plain scripts concatenated into one `<script>` (shared globals, order:
 - `LAYOUTS` is the single source of truth: `fields` (form order), `photo`,
   `shade`, `arrow` (`'on'` = shown by default), `ph` (placeholders; may be a
   function of `env`, used for «02. Заголовок» numbering) and `render`.
-  16 layouts = every frame of the Figma page (page `277:2` plus the
+  49 layouts in total; the first 16 = every frame of the Figma page (page `277:2` plus the
   «Киноафиша» section `304:192`), plus `weather` (see below). Covers share `renderCover`
   (bottom-anchored stack: last baseline at y=1650, `gap` — 60 by default —
   between title and subtitle; `logo` overrides the logo box, e.g. the
